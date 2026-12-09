@@ -118,6 +118,12 @@ export default function PrivacyPage() {
           încorporat (mod privacy-enhanced / nocookie).
         </li>
         <li>
+          <strong>Google Forms (Google)</strong> — formularul de feedback de
+          pe pagina /feedback. Primește doar răspunsurile pe care alegi să le
+          trimiți, plus date tehnice (adresa IP, browser), și doar după ce
+          deschizi formularul.
+        </li>
+        <li>
           Eventual un server WebSocket pe un host separat (când e activ pentru
           jocuri live) — tot în UE, pe cât posibil.
         </li>

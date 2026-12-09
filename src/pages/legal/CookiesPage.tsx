@@ -72,7 +72,7 @@ export default function CookiesPage() {
         </table>
       </div>
 
-      <h2>3. YouTube</h2>
+      <h2>3. YouTube și Google Forms</h2>
       <p>
         Unele pagini pot include video prin{" "}
         <code>youtube-nocookie.com</code>. Pe toate paginile, inclusiv pe
@@ -80,6 +80,12 @@ export default function CookiesPage() {
         <strong>doar după ce apeși play</strong>. Până atunci nu se trimite
         nimic către YouTube. După ce apeși play, Google / YouTube primesc
         adresa ta IP și pot salva date în browser conform politicilor lor.
+      </p>
+      <p>
+        La fel și formularul de feedback (Google Forms) de pe pagina{" "}
+        <code>/feedback</code>: se deschide sau se încarcă{" "}
+        <strong>doar după ce apeși pe el</strong>. Până atunci nu se trimite
+        nimic către Google.
       </p>
 
       <h2>4. Cum controlezi</h2>

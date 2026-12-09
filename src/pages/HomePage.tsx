@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Leaf, TriangleAlert } from "lucide-react";
+import { Leaf, MessageSquareHeart, TriangleAlert } from "lucide-react";
 import ColabMeLogo from "../components/ColabMeLogo";
 import { ColabMeLogoFocus } from "../components/ColabMeWordPart";
 import YouTubeEmbed from "../components/media/YouTubeEmbed";
@@ -210,6 +210,21 @@ export default function HomePage() {
         poți încerca ce există deja în <Link to="/lectii">Lumea Lecțiilor</Link>{" "}
         și în <Link to="/lobby">Lumea Online</Link>.
       </p>
+
+      <Link to="/feedback" className="home-feedback">
+        <MessageSquareHeart
+          className="home-feedback-icon"
+          size={26}
+          aria-hidden="true"
+        />
+        <span className="home-feedback-text">
+          <strong>Ne ajuți cu părerea ta?</strong>
+          <span>Un formular scurt, de câteva minute.</span>
+        </span>
+        <span className="home-feedback-arrow" aria-hidden="true">
+          →
+        </span>
+      </Link>
 
       <section className="home-block home-block--why">
         <h2 className="home-heading">De ce facem asta?</h2>

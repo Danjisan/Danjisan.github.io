@@ -6,7 +6,12 @@ import { authPath, safeNextPath } from "../lib/safeNextPath";
 import { supabase } from "../lib/supabase";
 import type { UserRole } from "../lib/types";
 
-const NAV_ITEMS: { to: string; label: string; title?: string }[] = [
+const NAV_ITEMS: {
+  to: string;
+  label: string;
+  title?: string;
+  highlight?: boolean;
+}[] = [
   { to: "/", label: "Acasă" },
   { to: "/despre", label: "Despre ColabMe" },
   { to: "/roadmap", label: "Roadmap" },
@@ -19,6 +24,7 @@ const NAV_ITEMS: { to: string; label: string; title?: string }[] = [
         },
       ]
     : []),
+  { to: "/feedback", label: "Feedback", highlight: true },
   { to: "/contact", label: "Contact" },
   { to: "/lectii", label: "Lumea Lectiilor" },
   { to: "/lobby", label: "Lumea Online" },
@@ -74,7 +80,13 @@ export default function Header() {
             key={item.to}
             to={item.to}
             className={({ isActive }) =>
-              isActive ? "nav-link active" : "nav-link"
+              [
+                "nav-link",
+                item.highlight && "nav-link--highlight",
+                isActive && "active",
+              ]
+                .filter(Boolean)
+                .join(" ")
             }
             end={item.to === "/"}
             title={item.title}

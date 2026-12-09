@@ -33,6 +33,10 @@ export default function ContactPage() {
           <LegalValue value={LEGAL_ORG.dpoOrContactName} />)
         </p>
         <p>
+          Ai o părere despre ColabMe? Completează{" "}
+          <Link to="/feedback">formularul de feedback</Link>.
+        </p>
+        <p>
           Documente: <Link to="/privacy">Confidențialitate</Link>
           {" · "}
           <Link to="/cookies">Cookies</Link>

@@ -5924,3 +5924,132 @@ body.circuit-is-dragging * {
   pointer-events: none;
   z-index: 9;
 }
+
+/* ── Feedback ─────────────────────────────────────── */
+
+.nav-link--highlight {
+  color: var(--gold);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: var(--gold-soft);
+}
+
+.nav-link--highlight:hover {
+  color: var(--gold);
+  background: rgba(251, 191, 36, 0.24);
+}
+
+.nav-link--highlight.active {
+  color: var(--gold);
+  background: rgba(251, 191, 36, 0.28);
+}
+
+.home-feedback {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  max-width: 40rem;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: linear-gradient(100deg, var(--gold-soft), var(--accent-soft));
+  color: var(--text);
+  text-decoration: none;
+  animation: home-fade-up 0.75s ease both;
+  animation-delay: 0.38s;
+  transition: border-color 0.15s ease, filter 0.15s ease;
+}
+
+.home-feedback:hover {
+  border-color: var(--gold);
+  filter: brightness(1.12);
+}
+
+.home-feedback-icon {
+  flex: none;
+  color: var(--gold);
+}
+
+.home-feedback-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  line-height: 1.4;
+}
+
+.home-feedback-text span {
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.home-feedback-arrow {
+  flex: none;
+  color: var(--gold);
+  font-size: 1.3rem;
+  transition: transform 0.15s ease;
+}
+
+.home-feedback:hover .home-feedback-arrow {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-feedback {
+    animation: none;
+  }
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin: 24px 0;
+}
+
+.feedback-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+  text-decoration: none;
+}
+
+.feedback-open-btn:hover {
+  filter: brightness(1.1);
+}
+
+.feedback-embed-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}
+
+.feedback-embed-btn:hover {
+  color: var(--gold);
+}
+
+.feedback-embed {
+  max-width: 48rem;
+  margin: 0 0 24px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #fff;
+}
+
+.feedback-embed iframe {
+  display: block;
+  width: 100%;
+  height: max(600px, 80vh);
+  border: 0;
+}
+
+.page .feedback-note {
+  font-size: 0.95rem;
+}
