@@ -12,7 +12,6 @@ const NAV_ITEMS: {
   title?: string;
   highlight?: boolean;
 }[] = [
-  { to: "/", label: "Acasă" },
   { to: "/despre", label: "Despre ColabMe" },
   { to: "/roadmap", label: "Roadmap" },
   ...(import.meta.env.DEV
@@ -56,7 +55,12 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="header-bar">
-        <NavLink to="/" className="brand" onClick={() => setMenuOpen(false)}>
+        <NavLink
+          to="/"
+          className="brand"
+          aria-label="ColabMe — pagina de start"
+          onClick={() => setMenuOpen(false)}
+        >
           <ColabMeLogo className="colabme-logo--header" />
         </NavLink>
         <button
@@ -88,7 +92,6 @@ export default function Header() {
                 .filter(Boolean)
                 .join(" ")
             }
-            end={item.to === "/"}
             title={item.title}
             onClick={() => setMenuOpen(false)}
           >
