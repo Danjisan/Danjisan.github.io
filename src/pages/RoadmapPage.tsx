@@ -1,14 +1,16 @@
-import RoadmapPath from "../components/RoadmapPath";
-import { MILESTONES } from "../data/roadmap";
+import RoadmapStory from "../components/RoadmapStory";
+import { ROADMAP_CHAPTERS } from "../data/roadmap";
 
 export default function RoadmapPage() {
   return (
     <section className="page">
-      <h1>Roadmap</h1>
+      <h1>Povestea ColabMe</h1>
       <p>
-        Drumul ColabMe, pas cu pas. Apasă pe un milestone pentru detalii.
+        De unde am plecat, unde suntem și încotro mergem. TRL este o scară de la
+        1 la 9 care arată cât de matură e o tehnologie: de la idee până la un
+        produs folosit zi de zi.
       </p>
-      <RoadmapPath milestones={MILESTONES} />
+      <RoadmapStory chapters={ROADMAP_CHAPTERS} />
     </section>
   );
 }
