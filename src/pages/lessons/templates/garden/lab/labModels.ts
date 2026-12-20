@@ -1,6 +1,7 @@
 import { clamp01 } from "../engine/curves";
 import { EMERGED_STAGE, NODULE_STAGE } from "../engine/step";
 import type { PlantState } from "../engine/types";
+import type { MicroZone } from "../microscope/slides";
 
 /** Modele de probă generate cu tools/blender/garden_drafts.py; cele finale le vor înlocui la aceleași căi. */
 const DRAFT = "/garden/fasole/draft/";
@@ -19,14 +20,16 @@ interface StageModel {
   url: string;
   /** Înălțimea tulpinii deasupra solului în model (m); 0 = încă sub pământ */
   heightM: number;
+  /** Zonele de microscop; modelul are un nod `hotspot_<zonă>` pentru fiecare */
+  zones: MicroZone[];
 }
 
 const PLANT_MODELS: StageModel[] = [
-  { min: 0, url: `${DRAFT}fasole_germ.glb`, heightM: 0 },
-  { min: EMERGED_STAGE, url: `${DRAFT}fasole_sprout.glb`, heightM: 0.1 },
-  { min: 0.45, url: `${DRAFT}fasole_grow.glb`, heightM: 0.25 },
-  { min: 0.7, url: `${DRAFT}fasole_flower.glb`, heightM: 0.38 },
-  { min: 0.95, url: `${DRAFT}fasole_mature.glb`, heightM: 0.45 },
+  { min: 0, url: `${DRAFT}fasole_germ.glb`, heightM: 0, zones: ["seed"] },
+  { min: EMERGED_STAGE, url: `${DRAFT}fasole_sprout.glb`, heightM: 0.1, zones: ["seed", "leaf"] },
+  { min: 0.45, url: `${DRAFT}fasole_grow.glb`, heightM: 0.25, zones: ["seed", "leaf"] },
+  { min: 0.7, url: `${DRAFT}fasole_flower.glb`, heightM: 0.38, zones: ["leaf"] },
+  { min: 0.95, url: `${DRAFT}fasole_mature.glb`, heightM: 0.45, zones: ["leaf"] },
 ];
 
 export const ALL_MODEL_URLS = [POT_URL, SEED_URL, ...PLANT_MODELS.map((m) => m.url)];
@@ -37,6 +40,11 @@ export function plantModelFor(plant: PlantState): StageModel | null {
   let chosen = PLANT_MODELS[0];
   for (const m of PLANT_MODELS) if (plant.stage >= m.min) chosen = m;
   return chosen;
+}
+
+/** Unde se poate privi la microscop acum: sămânța până cad cotiledoanele, frunza de când apare. */
+export function microZonesFor(plant: PlantState): MicroZone[] {
+  return plantModelFor(plant)?.zones ?? ["seed"];
 }
 
 /** Cum arată planta: culori pe material, morph targets și scara părții de deasupra solului. */
@@ -52,7 +60,7 @@ export interface PlantLook {
   frameTopM: number;
 }
 
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const pa = parseInt(a.slice(1), 16);
   const pb = parseInt(b.slice(1), 16);
   const k = clamp01(t);

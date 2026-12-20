@@ -292,7 +292,7 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
 3. 🟡 **Laboratorul v1:** beta pe site, cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
 4. 🟡 **Primul capitol:** schema de date + mini-lecția „Lumina”, beta pe site, cu progres local. Lipsește XP-ul pe server.
-5. ⬜ **Microscopul v1:** frunză (cloroplaste, stomate) + rădăcină (perișori, nodozități), 2D din parametri.
+5. 🟡 **Microscopul v1:** frunza (cloroplaste) și sămânța (amidon colorat cu iod), ×100 / ×400, „Compară”, puncte de atins pe planta 3D, pasul `microscope` în „Lumina”. Lipsesc stomatele, rădăcina (perișori, nodozități) și etichetele de Nivel 2.
 6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
 7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
 8. ⬜ **Grădina mea** pe motorul v2 (migrație în repo-ul de backend) + alegerea orașului + uneltele câștigate + buruieni / mulci.
@@ -306,7 +306,7 @@ Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 ### Cum rulezi
 
 - `npm run dev`, apoi `/lectii/planta-tamagotchi` (lecția trebuie să fie publicată în Supabase). Filele, în `PlantTamagotchiTemplate.tsx`:
-  - **Lecții** (implicit) — capitolul „Fasolea” cu mini-lecția „Lumina” (merge și fără cont).
+  - **Lecții** (implicit) — capitolul „Fasolea” cu mini-lecția „Lumina”, 5 pași: concept, predicție, luxmetru, microscop, experiment (merge și fără cont).
   - **Laborator** — ghivecele A (dulap) și B (pervaz): schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci (merge și fără cont).
   - **Grădina mea** — modul vechi în timp real, cu login; codul lui nu s-a schimbat (`MyGarden` în același fișier).
 - Modelele de probă se regenerează cu Blender 5.x:
@@ -321,8 +321,9 @@ Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 | `src/pages/lessons/templates/garden/engine/` | Simularea v2, funcții pure: `types.ts`, `curves.ts` (trapez), `fasoleCurves.ts` (valorile fasolei), `environment.ts` (`PLACES`, `SOILS`, condițiile pe oră), `step.ts` (o oră de simulare), `run.ts` (`runPot` cu evenimente: udat, schimbare de mediu) |
 | `.../garden/lab/potTimeline.ts` | Un ghiveci = setări de start + schimbări pe ore; `simulatePot` recalculează de la zero (ieftin: ~1700 de pași) |
 | `.../garden/lab/useLabClock.ts` | Ceasul virtual: viteză, oprire la o oră dată (`stopAt`), pornire de la o oră dată |
-| `.../garden/lab/LabScene.tsx`, `PotPlant.tsx`, `labModels.ts` | Scena 3D unică: ghivecele, camera care se reîncadrează, alegerea modelului pe etapă și culorile / deformările din starea plantei |
+| `.../garden/lab/LabScene.tsx`, `PotPlant.tsx`, `labModels.ts` | Scena 3D unică: ghivecele, camera care se reîncadrează (butoanele A / B / Ambele, atingi un ghiveci, ↺), alegerea modelului pe etapă, culorile / deformările din starea plantei și punctele de microscop (`microZonesFor` spune ce zone are fiecare etapă) |
 | `.../garden/lab/PlaceProps.tsx` | Recuzita locului, din forme simple: dulap cu ușa deschisă (ghiveciul se vede la umbră), fereastră (pervaz), lampă de creștere și raza de lumină, cu intensitatea luminii de acum (în lecție, cât timp rulează, lumina de zi a locului, ca să nu clipească) |
+| `.../garden/microscope/` | `slides.ts` (imaginile din microscop ca forme SVG, generate din `chlorophyll` / `starchReserve`; funcții pure, testate), `MicroscopeLens.tsx` (lentila peste scenă: ×100 / ×400, „Compară” jumătate-jumătate, Escape închide doar lentila) |
 | `.../garden/lessons/` | `GardenChapterView` (harta capitolului), `GardenLessonPlayer` (pașii), `labSetup.ts` (condiții, luxmetru, mesaje de eșec) |
 | `src/content/garden/chapters/` | Conținutul ca date: `types.ts` (schema pașilor), `fasole-lumina.ts`, `index.ts` (`CHAPTER_FASOLE`) |
 | `.../garden/lab/BeanLab.tsx` | Laboratorul liber (fila „Laborator”) |
@@ -336,12 +337,13 @@ Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clase
 - **Simularea e deterministă.** Un pas de lecție care pornește din ziua N arată exact ca și cum ai fi rulat de la zero, așa că pașii nu își transmit starea între ei.
 - **Pașii de lecție pornesc și se opresc la prânz** (`dayToHour` = ziua × 24 + 4; ora 0 a experimentului e 08:00), ca scena să fie luminată. Cât timp ceasul rulează în lecție, scena rămâne luminată, ca ziua și noaptea să nu clipească.
 - **Conținutul e verificat prin simulare** (`lessons/__tests__/chapters.test.ts`): varianta corectă de la `predict` trebuie să iasă (câmpul `truth`), `solution` de la `experiment` trebuie să câștige, iar „nu fac nimic” să piardă. Dacă recalibrezi motorul și un test pică, textul lecției nu mai e adevărat.
+- **Punctele de microscop** pornesc de la empties `hotspot_leaf` / `hotspot_seed`, puse pe planta nedeformată. În `PotPlant.tsx` le legăm de cel mai apropiat vârf al plantei, ca să urmeze frunza când planta se ofilește, se alungește sau e scalată. Pe plantă apare un singur punct odată (zona aleasă), ca să nu se suprapună.
 - **Modelele finale** (făcute de Claude Code în Blender) trebuie să păstreze contractul celor de probă: numele materialelor (`fasole_leaf`, `fasole_stem`, `fasole_cotyledon`, `fasole_root`, `fasole_nodule`, `pot_glass`, `soil` etc.), shape keys `wilt` și `etiolated`, obiectul separat `fasole_nodules`, empties `hotspot_*`, axa plantei în x = 0, y = 0, lipită de sticlă. Sursa de adevăr pentru detalii e scriptul `garden_drafts.py`.
 
 ### O mini-lecție nouă
 
 1. Fișier nou în `src/content/garden/chapters/` (vezi `fasole-lumina.ts`), adăugat în `CHAPTER_FASOLE.lessons` în ordinea din „Capitolul de bază”.
-2. Dacă e nevoie de un tip de pas sau de o acțiune nouă (ex. udare, sol), extinzi `types.ts` și `GardenLessonPlayer.tsx`; testele de conținut acoperă automat pașii `predict` și `experiment`.
+2. Dacă e nevoie de un tip de pas sau de o acțiune nouă (ex. udare, sol), extinzi `types.ts` și `GardenLessonPlayer.tsx`; testele de conținut acoperă automat pașii `predict`, `microscope` și `experiment`.
 3. Explorezi întâi în simulare ce iese de fapt (înălțimi, ziua în care moare planta), apoi scrii textul.
 4. Pentru XP pe cont: id-ul mini-lecției și XP-ul trebuie adăugate în lista albă din migrația `lesson_item_progress` din `colabme-server` (vezi testul `circuit/logic/__tests__/serverItems.test.ts`).
 
@@ -349,7 +351,7 @@ Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clase
 
 1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci cu o singură mini-lecție „Lumina” ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
 2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
-3. **Microscopul v1** și pasul `microscope` (în „Lumina”: cloroplastele).
+3. **Microscopul, zonele următoare:** stomatele (lecția „Apa”), vârful rădăcinii și nodozitățile (lecția „Solul”); `hotspot_root_tip` și `hotspot_nodule` există deja în modele.
 4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
 5. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
 6. **Deblocarea:** în plan, laboratorul liber se deschide după primele lecții; în beta toate filele sunt deschise.

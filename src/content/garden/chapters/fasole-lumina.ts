@@ -61,6 +61,33 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         "Pe pervaz primește 12 ore de lumină pe zi.",
     },
     {
+      kind: "microscope",
+      id: "cloroplaste",
+      goal: "Ai primit un microscop. Atinge frunza fiecărei plante și uită-te la celulele ei.",
+      lab: {
+        pots: [
+          { id: "A", place: "dulap" },
+          { id: "B", place: "pervaz" },
+        ],
+        day: 14,
+      },
+      zone: "leaf",
+      look_at: ["A", "B"],
+      question: "De ce e palidă planta din dulap?",
+      options: [
+        { text: "Celulele ei au foarte puține cloroplaste verzi", correct: true },
+        { text: "Frunza ei are mai puține celule" },
+        { text: "Celulele ei sunt mai mici" },
+      ],
+      truth: [
+        { is: "max_chlorophyll", pot: "A", value: 0.2 },
+        { is: "min_chlorophyll", pot: "B", value: 0.75 },
+      ],
+      explain_after:
+        "Cloroplastele sunt boabele verzi din celule: în ele se face fotosinteza. La întuneric planta nu le " +
+        "înverzește, așa că frunza rămâne gălbuie și nu își poate face hrana.",
+    },
+    {
       kind: "experiment",
       id: "salveaza-planta",
       goal: "Planta din dulap e palidă și slăbită. Salveaz-o: mut-o unde crezi că e mai bine și pornește timpul până în ziua 28.",
@@ -72,7 +99,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         day: 14,
       },
       move: { pot: "A", places: ["dulap", "camera", "pervaz"] },
-      tools: ["luxmeter"],
+      tools: ["luxmeter", "microscope"],
       run_to_day: 28,
       win: [
         { is: "alive", pot: "A" },
@@ -101,7 +128,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     },
   ],
   summary:
-    "Plantele au nevoie de lumină ca să își facă hrana (fotosinteză). Fără lumină, răsadul se lungește, " +
-    "rămâne palid și moare când i se termină rezerva din sămânță.",
-  unlocksTools: ["luxmeter"],
+    "Plantele au nevoie de lumină ca să își facă hrana (fotosinteză), în cloroplastele din frunze. " +
+    "Fără lumină, răsadul se lungește, rămâne palid și moare când i se termină rezerva din sămânță.",
+  unlocksTools: ["luxmeter", "microscope"],
 };

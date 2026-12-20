@@ -1,17 +1,24 @@
-import { useLayoutEffect, useMemo } from "react";
-import { Center, useGLTF } from "@react-three/drei";
+import { useLayoutEffect, useMemo, useState } from "react";
+import { Center, Html, useGLTF } from "@react-three/drei";
 import { Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import type { PlantState } from "../engine/types";
+import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import {
   ALL_MODEL_URLS,
   CROWN_DEPTH,
   POT_URL,
   SEED_DEPTH,
   SEED_URL,
+  microZonesFor,
   plantLook,
   plantModelFor,
   type PlantLook,
 } from "./labModels";
+
+/** Punctul atins e în coordonatele ghiveciului. */
+export type MicroPick = (zone: MicroZone, point: Vector3) => void;
+
+type Point = [number, number, number];
 
 for (const url of ALL_MODEL_URLS) useGLTF.preload(url);
 
@@ -73,8 +80,71 @@ function Pot({ soilColor, shade }: { soilColor: string; shade: number }) {
   return <primitive object={root} />;
 }
 
-function Plant({ url, look, shade }: { url: string; look: PlantLook; shade: number }) {
+interface Anchor {
+  mesh: Mesh;
+  index: number;
+}
+
+/**
+ * Nodurile `hotspot_*` sunt puse pe planta nedeformată; le legăm de cel mai apropiat vârf al plantei,
+ * ca markerul să urmeze frunza când planta se ofilește, se alungește sau e scalată.
+ */
+function findAnchors(root: Object3D, zones: MicroZone[]): Partial<Record<MicroZone, Anchor>> {
+  root.updateMatrixWorld(true);
+  const meshes: Mesh[] = [];
+  forEachNamed(root, "fasole_plant", (o) =>
+    o.traverse((c) => {
+      if ((c as Mesh).isMesh) meshes.push(c as Mesh);
+    }),
+  );
+  const anchors: Partial<Record<MicroZone, Anchor>> = {};
+  const v = new Vector3();
+  for (const zone of zones) {
+    const node = root.getObjectByName(`hotspot_${zone}`);
+    if (!node) continue;
+    const target = node.getWorldPosition(new Vector3());
+    let best = Infinity;
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const d = v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld).distanceToSquared(target);
+        if (d < best) {
+          best = d;
+          anchors[zone] = { mesh, index: i };
+        }
+      }
+    }
+  }
+  return anchors;
+}
+
+function Hotspot({ zone, position, onPick }: { zone: MicroZone; position: Point; onPick: MicroPick }) {
+  return (
+    <Html position={position} center zIndexRange={[20, 10]}>
+      <button
+        type="button"
+        className="micro-hotspot"
+        aria-label={`${ZONE_LABEL[zone]} la microscop`}
+        onClick={() => onPick(zone, new Vector3(...position))}
+      >
+        <span aria-hidden />
+      </button>
+    </Html>
+  );
+}
+
+function Plant({ url, look, shade, zones, onPick }: {
+  url: string;
+  look: PlantLook;
+  shade: number;
+  zones: MicroZone[];
+  onPick?: MicroPick;
+}) {
   const root = useOwnCopy(url);
+  const anchors = useMemo(() => findAnchors(root, ["leaf", "seed"]), [root]);
+  const [points, setPoints] = useState<Partial<Record<MicroZone, Point>>>({});
+  const showMarkers = onPick !== undefined;
+
   useLayoutEffect(() => {
     // Scalăm în jurul coletului, nu al solului, ca baza tulpinii să rămână lipită de rădăcini.
     forEachNamed(root, "fasole_plant", (o) => {
@@ -92,35 +162,68 @@ function Plant({ url, look, shade }: { url: string; look: PlantLook; shade: numb
       if (dict.wilt !== undefined) influences[dict.wilt] = look.wilt;
       if (dict.etiolated !== undefined) influences[dict.etiolated] = look.etiolated;
     });
-  }, [root, look, shade]);
-  return <primitive object={root} />;
+
+    if (!showMarkers) return;
+    root.updateMatrixWorld(true);
+    const toRoot = root.matrixWorld.clone().invert();
+    const next: Partial<Record<MicroZone, Point>> = {};
+    for (const zone of Object.keys(anchors) as MicroZone[]) {
+      const { mesh, index } = anchors[zone]!;
+      const p = mesh.getVertexPosition(index, new Vector3()).applyMatrix4(mesh.matrixWorld).applyMatrix4(toRoot);
+      next[zone] = [p.x, p.y, p.z];
+    }
+    setPoints(next);
+  }, [root, look, shade, anchors, showMarkers]);
+
+  return (
+    <>
+      <primitive object={root} />
+      {onPick &&
+        zones.map((zone) => {
+          const p = points[zone];
+          return p ? <Hotspot key={zone} zone={zone} position={p} onPick={onPick} /> : null;
+        })}
+    </>
+  );
 }
 
-function Seed({ scale, shade }: { scale: number; shade: number }) {
+function Seed({ scale, shade, onPick }: { scale: number; shade: number; onPick?: MicroPick }) {
   const root = useOwnCopy(SEED_URL);
   useLayoutEffect(() => {
     forEachMesh(root, (_, material) => paint(material, shade));
   }, [root, shade]);
   return (
-    <group position={[0, -SEED_DEPTH, 0]} quaternion={SEED_ROTATION} scale={scale}>
-      <Center>
-        <primitive object={root} />
-      </Center>
-    </group>
+    <>
+      <group position={[0, -SEED_DEPTH, 0]} quaternion={SEED_ROTATION} scale={scale}>
+        <Center>
+          <primitive object={root} />
+        </Center>
+      </group>
+      {onPick && <Hotspot zone="seed" position={[0, -SEED_DEPTH, 0.004]} onPick={onPick} />}
+    </>
   );
 }
 
-export default function PotPlant({ plant, shade = 1 }: {
+export default function PotPlant({ plant, shade = 1, microZone, onMicroPick }: {
   plant: PlantState;
   /** 1 = lumina scenei; mai puțin = ghiveci la întuneric (ex. în dulap) */
   shade?: number;
+  /** Zona al cărei punct de microscop apare pe plantă (câte una, ca punctele să nu se suprapună) */
+  microZone?: MicroZone;
+  onMicroPick?: MicroPick;
 }) {
   const look = useMemo(() => plantLook(plant), [plant]);
   const model = plantModelFor(plant);
+  const zones = microZonesFor(plant).filter((z) => z === microZone);
+  const onPick = zones.length > 0 ? onMicroPick : undefined;
   return (
     <group>
       <Pot soilColor={look.colors.soil} shade={shade} />
-      {model ? <Plant url={model.url} look={look} shade={shade} /> : <Seed scale={look.seedScale} shade={shade} />}
+      {model ? (
+        <Plant url={model.url} look={look} shade={shade} zones={zones} onPick={onPick} />
+      ) : (
+        <Seed scale={look.seedScale} shade={shade} onPick={onPick} />
+      )}
     </group>
   );
 }

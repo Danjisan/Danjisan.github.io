@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHAPTER_FASOLE } from "../../../../../../content/garden/chapters";
 import type { ExperimentStep, GardenCondition, GardenStep } from "../../../../../../content/garden/chapters/types";
 import type { PlaceId } from "../../engine/environment";
+import { microZonesFor } from "../../lab/labModels";
 import { withChange } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
 import { checkConditions, dayToHour, failFeedback, plantsAt, setupToPots } from "../labSetup";
@@ -41,7 +42,7 @@ describe("capitolul fasole — structură", () => {
     const ids = step.lab.pots.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     const conditions: GardenCondition[] =
-      step.kind === "predict"
+      step.kind === "predict" || step.kind === "microscope"
         ? step.truth
         : step.kind === "experiment"
           ? [...step.win, ...(step.fail_feedback ?? []).flatMap((f) => f.when)]
@@ -60,6 +61,17 @@ describe("capitolul fasole — simulare", () => {
       it(`${name}: varianta corectă chiar se întâmplă`, () => {
         expect(step.options.filter((o) => o.correct)).toHaveLength(1);
         const plants = plantsAt(setupToPots(step.lab), dayToHour(step.run_to_day));
+        expect(checkConditions(step.truth, plants)).toBe(true);
+      });
+    }
+    if (step.kind === "microscope") {
+      it(`${name}: zona se vede la ghivecele cerute, iar imaginea arată răspunsul corect`, () => {
+        expect(step.options.filter((o) => o.correct)).toHaveLength(1);
+        const plants = plantsAt(setupToPots(step.lab), dayToHour(step.lab.day));
+        for (const id of step.look_at) {
+          expect(plants[id], id).toBeDefined();
+          expect(microZonesFor(plants[id]), id).toContain(step.zone);
+        }
         expect(checkConditions(step.truth, plants)).toBe(true);
       });
     }

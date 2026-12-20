@@ -3,10 +3,12 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { Color, MathUtils, Vector3 } from "three";
 import type { PlantState } from "../engine/types";
-import { plantLook } from "./labModels";
+import type { PlaceId } from "../engine/environment";
+import MicroscopeLens, { type LensView } from "../microscope/MicroscopeLens";
+import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
+import { microZonesFor, plantLook } from "./labModels";
 import PlaceProps, { propExtent } from "./PlaceProps";
 import PotPlant from "./PotPlant";
-import type { PlaceId } from "../engine/environment";
 
 export interface LabPot {
   id: string;
@@ -114,15 +116,29 @@ function hintSeen(): boolean {
 }
 
 /** Butoanele de cadru, peste scenă: un ghiveci, ambele și, după rotire manuală, reîncadrare. */
-function ViewControls({ ids, focus, manual, onFocus, onReframe }: {
+function ViewControls({ ids, focus, manual, onFocus, onReframe, microOn, onToggleMicro }: {
   ids: string[];
   focus: string;
   manual: boolean;
   onFocus: (id: string) => void;
   onReframe: () => void;
+  microOn: boolean;
+  /** Lipsește când microscopul nu e disponibil */
+  onToggleMicro?: () => void;
 }) {
   return (
     <div className="lab-scene-views" role="group" aria-label="Ce privești">
+      {onToggleMicro && (
+        <button
+          type="button"
+          className="lab-scene-view"
+          aria-pressed={microOn}
+          aria-label="Microscop: arată punctele de pe plante"
+          onClick={onToggleMicro}
+        >
+          🔬
+        </button>
+      )}
       {manual && (
         <button type="button" className="lab-scene-view" onClick={onReframe} aria-label="Încadrează din nou">
           ↺
@@ -145,17 +161,42 @@ function ViewControls({ ids, focus, manual, onFocus, onReframe }: {
   );
 }
 
-export default function LabScene({ pots, focus: requested, onFocus, daylight }: {
+export interface LabMicroscope {
+  /** Punctele de pe plante apar de la început (ex. în pasul de microscop din lecție) */
+  startOn?: boolean;
+  /** Zona fixată de lecție; altfel elevul alege între frunză și sămânță */
+  zone?: MicroZone;
+  /** Elevul a deschis lentila pe ghivecele date */
+  onLook?: (potIds: string[], zone: MicroZone) => void;
+}
+
+interface Look {
+  potId: string;
+  zone: MicroZone;
+  point: Vector3;
+}
+
+/** Cât de aproape vine camera de punctul ales la microscop (jumătate din cadru, m). */
+const LOOK_HALF = 0.045;
+const MICRO_ZONES: MicroZone[] = ["leaf", "seed"];
+
+export default function LabScene({ pots, focus: requested, onFocus, daylight, microscope }: {
   pots: LabPot[];
   /** Id-ul ghiveciului încadrat sau "all" pentru comparație */
   focus: string;
   onFocus: (id: string) => void;
   daylight: number;
+  /** Lipsește când elevul nu are încă microscopul */
+  microscope?: LabMicroscope;
 }) {
   const focus = pots.some((p) => p.id === requested) ? requested : "all";
   const [manual, setManual] = useState(false);
   const [reframes, setReframes] = useState(0);
   const [showHint, setShowHint] = useState(() => !hintSeen());
+  const [microOn, setMicroOn] = useState(microscope?.startOn ?? false);
+  const [chosenZone, setChosenZone] = useState<MicroZone>("leaf");
+  const [look, setLook] = useState<Look | null>(null);
+  const [comparing, setComparing] = useState(false);
   const takeOver = useCallback(() => setManual(true), []);
 
   const dismissHint = () => {
@@ -179,19 +220,64 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight }: 
     const props = propExtent(p.place, plantTop);
     return { ...p, x: potX(i, pots.length), plantTop, top: Math.max(plantTop, props.top), side: props.halfWidth };
   });
+
+  const withZone = (zone: MicroZone) => pots.filter((p) => microZonesFor(p.plant).includes(zone)).slice(0, 2);
+  const zoneAvailable = (zone: MicroZone) => withZone(zone).length > 0;
+  // Dacă zona aleasă nu există încă (frunze) sau nu mai există (cotiledoane), arătăm cealaltă.
+  const microZone =
+    microscope?.zone ?? (zoneAvailable(chosenZone) ? chosenZone : (MICRO_ZONES.find(zoneAvailable) ?? chosenZone));
+  const openLook = (potId: string, zone: MicroZone, local: Vector3) => {
+    const x = laidOut.find((p) => p.id === potId)?.x ?? 0;
+    setLook({ potId, zone, point: local.clone().add(new Vector3(x, 0, 0)) });
+    setComparing(false);
+    setManual(false);
+    dismissHint();
+    microscope?.onLook?.([potId], zone);
+  };
+  const closeLook = useCallback(() => {
+    setLook(null);
+    setComparing(false);
+    setManual(false);
+    setReframes((n) => n + 1);
+  }, []);
+  const toggleCompare = () => {
+    if (!look) return;
+    if (!comparing) microscope?.onLook?.(withZone(look.zone).map((p) => p.id), look.zone);
+    setComparing(!comparing);
+  };
+  const toggleMicro = () => {
+    if (microOn) closeLook();
+    setMicroOn(!microOn);
+  };
+
   const focused = laidOut.filter((p) => focus === "all" || p.id === focus);
   const top = Math.max(...focused.map((p) => p.top));
   const minX = Math.min(...focused.map((p) => p.x - p.side));
   const maxX = Math.max(...focused.map((p) => p.x + p.side));
-  const halfWidth = (maxX - minX) / 2 + Math.max(0.1, top * 0.32);
-  const halfHeight = ((top - FRAME_BOTTOM) / 2) * 1.12;
-  const cx = (minX + maxX) / 2;
-  const cy = (top + FRAME_BOTTOM) / 2;
-  const center = useMemo(() => new Vector3(cx, cy, 0), [cx, cy]);
+  const cx = look ? look.point.x : (minX + maxX) / 2;
+  const cy = look ? look.point.y : (top + FRAME_BOTTOM) / 2;
+  const cz = look ? look.point.z : 0;
+  const halfWidth = look ? LOOK_HALF : (maxX - minX) / 2 + Math.max(0.1, top * 0.32);
+  const halfHeight = look ? LOOK_HALF : ((top - FRAME_BOTTOM) / 2) * 1.12;
+  const center = useMemo(() => new Vector3(cx, cy, cz), [cx, cy, cz]);
+  const frameKey = look ? `look:${look.potId}:${look.zone}` : `${focus}:${reframes}`;
+
+  const lensViews: LensView[] = look
+    ? (comparing ? withZone(look.zone) : pots.filter((p) => p.id === look.potId)).map((p) => ({
+        potId: p.id,
+        label: p.label,
+        plant: p.plant,
+      }))
+    : [];
 
   return (
     <div className="lab-scene" onPointerDown={dismissHint}>
-      <Canvas camera={{ position: [0.3, 0.3, 1.4], fov: FOV, near: 0.01, far: 20 }} dpr={[1, 2]}>
+      {/* `isolation`: etichetele din scenă (Html) rămân sub butoane și sub lentilă. */}
+      <Canvas
+        camera={{ position: [0.3, 0.3, 1.4], fov: FOV, near: 0.01, far: 20 }}
+        dpr={[1, 2]}
+        style={{ isolation: "isolate" }}
+      >
         <Daylight daylight={daylight} />
         <mesh position={[0, POT_BOTTOM - 0.01, 0.02]}>
           <boxGeometry args={[1.4, 0.02, 0.5]} />
@@ -210,7 +296,12 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight }: 
           >
             <PlaceProps place={p.place} light={p.light} daylight={daylight} plantTopM={p.plantTop} />
             <Suspense fallback={null}>
-              <PotPlant plant={p.plant} shade={p.place === "dulap" ? CABINET_SHADE : 1} />
+              <PotPlant
+                plant={p.plant}
+                shade={p.place === "dulap" ? CABINET_SHADE : 1}
+                microZone={microZone}
+                onMicroPick={microOn && !look ? (zone, point) => openLook(p.id, zone, point) : undefined}
+              />
             </Suspense>
             <Html position={[0, POT_BOTTOM - 0.035, 0.06]} center className="bean-lab-tag">
               {p.label}
@@ -221,7 +312,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight }: 
           center={center}
           halfWidth={halfWidth}
           halfHeight={halfHeight}
-          focusKey={`${focus}:${reframes}`}
+          focusKey={frameKey}
           onTakeOver={takeOver}
         />
         <OrbitControls makeDefault enablePan={false} minDistance={0.2} maxDistance={3} maxPolarAngle={Math.PI * 0.62} />
@@ -232,11 +323,49 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight }: 
         manual={manual}
         onFocus={pick}
         onReframe={() => pick(focus)}
+        microOn={microOn}
+        onToggleMicro={microscope ? toggleMicro : undefined}
       />
-      {showHint && (
-        <p className="lab-scene-hint" aria-hidden>
-          Trage ca să rotești · ciupește ca să apropii · atinge un ghiveci
+      {microOn && !look && !microscope?.zone && (
+        <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
+          {MICRO_ZONES.map((zone) => (
+            <button
+              key={zone}
+              type="button"
+              className="lab-scene-view"
+              aria-pressed={microZone === zone}
+              disabled={!zoneAvailable(zone)}
+              onClick={() => setChosenZone(zone)}
+            >
+              {ZONE_LABEL[zone]}
+            </button>
+          ))}
+        </div>
+      )}
+      {microOn && !look ? (
+        <p className="lab-scene-hint" aria-live="polite">
+          {microZone === chosenZone || microscope?.zone
+            ? "🔬 Atinge cercul de pe plantă ca să vezi celulele"
+            : chosenZone === "leaf"
+              ? "🔬 Plantele nu au încă frunze: atinge cercul de la sămânță"
+              : "🔬 Cotiledoanele au căzut: atinge cercul de pe frunză"}
         </p>
+      ) : (
+        showHint && (
+          <p className="lab-scene-hint" aria-hidden>
+            Trage ca să rotești · ciupește ca să apropii · atinge un ghiveci
+          </p>
+        )
+      )}
+      {look && lensViews.length > 0 && (
+        <MicroscopeLens
+          zone={look.zone}
+          views={lensViews}
+          canCompare={withZone(look.zone).length > 1}
+          comparing={comparing}
+          onToggleCompare={toggleCompare}
+          onClose={closeLook}
+        />
       )}
     </div>
   );

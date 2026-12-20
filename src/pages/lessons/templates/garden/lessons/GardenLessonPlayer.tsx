@@ -7,9 +7,12 @@ import type {
   GardenStep,
   LabSetup,
   MeasureStep,
+  MicroscopeStep,
   PredictStep,
   ToolId,
 } from "../../../../../content/garden/chapters/types";
+import type { LabMicroscope } from "../lab/LabScene";
+import { ZONE_LABEL } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
 import { PLACES, type PlaceId } from "../engine/environment";
@@ -31,7 +34,14 @@ const LabScene = lazy(() => import("../lab/LabScene"));
 /** În lecții, două săptămâni trec în ~6 secunde. */
 const LESSON_SPEED = 48;
 
-const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul" };
+/** În experiment microscopul e la îndemână, dar pornește închis. */
+const EXPERIMENT_MICROSCOPE: LabMicroscope = {};
+
+const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", microscope: "microscopul" };
+
+function listRo(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} și ${items[items.length - 1]}`;
+}
 
 interface GardenLessonPlayerProps {
   lesson: GardenMiniLesson;
@@ -131,7 +141,7 @@ function LessonEnd({ lesson, alreadyDone, onExit, onNext }: {
       <p className="circuit-lesson-end-xp">
         {alreadyDone ? "Ai primit deja XP-ul pentru asta." : `+${XP_BY_DIFFICULTY[lesson.difficulty]} XP`}
       </p>
-      {tools.length > 0 && <p className="circuit-lesson-end-summary">Rămâi cu: {tools.join(", ")}.</p>}
+      {tools.length > 0 && <p className="circuit-lesson-end-summary">Rămâi cu: {listRo(tools)}.</p>}
       <p className="circuit-lesson-end-summary">
         <strong>Ce ai învățat:</strong> {lesson.summary}
       </p>
@@ -198,6 +208,8 @@ function StepView({ step, ...rest }: StepProps<GardenStep>) {
       return <PredictView step={step} {...rest} />;
     case "measure":
       return <MeasureView step={step} {...rest} />;
+    case "microscope":
+      return <MicroscopeView step={step} {...rest} />;
     case "experiment":
       return <ExperimentView step={step} {...rest} />;
   }
@@ -216,7 +228,7 @@ function Feedback({ ok, children }: { ok: boolean; children: ReactNode }) {
   );
 }
 
-function LabStage({ lab, children }: { lab: StepLab; children?: ReactNode }) {
+function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: LabMicroscope; children?: ReactNode }) {
   const { clock, pots, plants } = lab;
   const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
@@ -240,6 +252,7 @@ function LabStage({ lab, children }: { lab: StepLab; children?: ReactNode }) {
             focus={focus}
             onFocus={setFocus}
             daylight={daylight}
+            microscope={microscope}
           />
         </Suspense>
         <p className="garden-lesson-day" aria-live="off">
@@ -436,6 +449,88 @@ function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
   );
 }
 
+function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) {
+  const lab = useStepLab(step.lab);
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const [chosen, setChosen] = useState<number | null>(null);
+  const allSeen = step.look_at.every((id) => seen.has(id));
+  const done = chosen !== null;
+  const correct = done && step.options[chosen].correct === true;
+
+  useEffect(() => {
+    if (done) onCompleted();
+  }, [done, onCompleted]);
+
+  const microscope = useMemo<LabMicroscope>(
+    () => ({
+      startOn: true,
+      zone: step.zone,
+      onLook: (potIds, zone) => {
+        if (zone === step.zone) setSeen((prev) => new Set([...prev, ...potIds]));
+      },
+    }),
+    [step.zone],
+  );
+
+  return (
+    <>
+      <section className="circuit-lesson-text">
+        <p className="circuit-lesson-kind">🔬 Microscop</p>
+        <h3>
+          <RichInline text={step.goal} />
+        </h3>
+        <ul className="garden-lesson-seen" aria-label="La ce te-ai uitat">
+          {step.look_at.map((id) => (
+            <li key={id} className={seen.has(id) ? "is-seen" : ""}>
+              {seen.has(id) ? "✓" : "○"} {ZONE_LABEL[step.zone]} {id}
+            </li>
+          ))}
+        </ul>
+        {allSeen && (
+          <>
+            <p className="garden-lesson-question">
+              <RichInline text={step.question} />
+            </p>
+            <div className="circuit-lesson-options" role="group" aria-label="Variante">
+              {step.options.map((o, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={[
+                    "circuit-lesson-option",
+                    done && o.correct ? "correct" : "",
+                    done && i === chosen && !o.correct ? "wrong" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  disabled={done}
+                  aria-pressed={i === chosen}
+                  onClick={() => setChosen(i)}
+                >
+                  <RichInline text={o.text} />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {done && (
+          <Feedback ok={correct}>
+            {correct ? "Exact! " : "Nu chiar. "}
+            <RichInline text={step.explain_after} />
+          </Feedback>
+        )}
+      </section>
+      <LabStage lab={lab} microscope={microscope}>
+        <PotChips lab={lab} />
+      </LabStage>
+      <footer className="circuit-lesson-bar">
+        <span />
+        {next}
+      </footer>
+    </>
+  );
+}
+
 function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep>) {
   const lab = useStepLab(step.lab);
   const { clock } = lab;
@@ -470,7 +565,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
           </Feedback>
         )}
       </section>
-      <LabStage lab={lab}>
+      <LabStage lab={lab} microscope={step.tools?.includes("microscope") ? EXPERIMENT_MICROSCOPE : undefined}>
         <PotChips lab={lab} extra={step.tools?.includes("luxmeter") ? luxmeter.control : undefined} />
         <div className="garden-lesson-move" role="group" aria-label={`Mută ghiveciul ${step.move.pot}`}>
           <span>Mută ghiveciul {step.move.pot}:</span>

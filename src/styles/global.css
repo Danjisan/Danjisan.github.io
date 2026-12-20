@@ -5317,6 +5317,11 @@ body.circuit-is-dragging * {
   color: #fff;
 }
 
+.lab-scene-view:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .lab-scene-view:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -5337,6 +5342,161 @@ body.circuit-is-dragging * {
   font-size: 0.78rem;
   text-align: center;
   pointer-events: none;
+}
+
+.lab-scene-zones {
+  position: absolute;
+  top: 56px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.micro-hotspot {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.micro-hotspot span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: rgba(124, 92, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(14, 10, 24, 0.55);
+  animation: micro-pulse 1.6s ease-in-out infinite;
+}
+
+.micro-hotspot:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+@keyframes micro-pulse {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .micro-hotspot span {
+    animation: none;
+  }
+}
+
+.micro-lens-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(8, 6, 16, 0.72);
+  animation: micro-in 0.5s ease-out both;
+}
+
+/* Lentila apare după ce camera a apucat să se apropie de punctul ales. */
+@keyframes micro-in {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.micro-lens {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 460px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.micro-lens-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+.micro-lens-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.micro-lens-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.micro-lens-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.micro-lens-glass {
+  width: min(100%, 52vh);
+  aspect-ratio: 1;
+  height: auto;
+}
+
+.micro-lens-side {
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #1b1726;
+  stroke: #fff;
+  stroke-width: 3px;
+  paint-order: stroke;
+}
+
+.micro-lens-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.micro-lens-note,
+.micro-lens-caption,
+.micro-lens-levels {
+  width: 100%;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.micro-lens-note {
+  color: var(--text-dim);
+}
+
+.micro-lens-levels {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
 }
 
 .bean-lab-tag {
@@ -5542,6 +5702,27 @@ body.circuit-is-dragging * {
   min-height: 180px;
   background: var(--bg-soft);
   touch-action: none;
+}
+
+.garden-lesson-seen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.garden-lesson-seen .is-seen {
+  color: #7ad58a;
+  opacity: 1;
+}
+
+.garden-lesson-question {
+  margin: 10px 0 6px;
+  font-weight: 600;
 }
 
 .garden-lesson-day {

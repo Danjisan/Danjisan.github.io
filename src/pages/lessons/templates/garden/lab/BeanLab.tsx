@@ -17,9 +17,13 @@ import {
   type PotSettings,
   type PotTimeline,
 } from "./potTimeline";
+import type { LabMicroscope } from "./LabScene";
 import { LAB_SPEEDS, useLabClock } from "./useLabClock";
 
 const LabScene = lazy(() => import("./LabScene"));
+
+/** În beta, microscopul e disponibil în laborator de la început. */
+const LAB_MICROSCOPE: LabMicroscope = {};
 
 /** Laboratorul liber (pasul 3 din docs/garden-lab-plan.md): două ghivece, schimbi condițiile și derulezi timpul. */
 
@@ -132,6 +136,7 @@ export default function BeanLab() {
             focus={focus}
             onFocus={setFocus}
             daylight={daylight}
+            microscope={LAB_MICROSCOPE}
           />
         </Suspense>
       </div>

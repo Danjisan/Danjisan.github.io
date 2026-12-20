@@ -5,6 +5,7 @@
  */
 import type { PlaceId, SoilId } from "../../../pages/lessons/templates/garden/engine/environment";
 import type { Watering } from "../../../pages/lessons/templates/garden/engine/types";
+import type { MicroZone } from "../../../pages/lessons/templates/garden/microscope/slides";
 
 export interface PotSetup {
   id: string;
@@ -28,7 +29,7 @@ export type GardenCondition =
   | { is: "taller"; a: string; b: string };
 
 /** Instrumentele se primesc din lecții, pe rând. */
-export type ToolId = "luxmeter";
+export type ToolId = "luxmeter" | "microscope";
 
 export interface ConceptStep {
   kind: "concept";
@@ -64,6 +65,22 @@ export interface MeasureStep {
   explain_after: string;
 }
 
+/** Elevul se uită la microscop la aceeași zonă din mai multe ghivece, apoi răspunde la o întrebare. */
+export interface MicroscopeStep {
+  kind: "microscope";
+  id: string;
+  goal: string;
+  lab: LabSetup;
+  zone: MicroZone;
+  /** Ghivecele la care trebuie să se uite înainte să poată răspunde */
+  look_at: string[];
+  question: string;
+  options: { text: string; correct?: boolean }[];
+  /** Ce trebuie să fie adevărat în ziua pasului, ca imaginea să arate răspunsul corect (verificat în teste) */
+  truth: GardenCondition[];
+  explain_after: string;
+}
+
 /** Elevul poate muta un ghiveci între locurile date, cât timp ceasul e oprit. */
 export interface MoveAction {
   pot: string;
@@ -90,7 +107,7 @@ export interface ExperimentStep {
   solution: { day: number; place: PlaceId };
 }
 
-export type GardenStep = ConceptStep | PredictStep | MeasureStep | ExperimentStep;
+export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep;
 
 export interface GardenMiniLesson {
   id: string;
