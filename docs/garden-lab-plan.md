@@ -1,6 +1,6 @@
 # Grădina — Laboratorul de fasole (plan v2)
 
-Status: **prototip în lucru**, doar pe rutele de dezvoltare (`npm run dev`); pe site-ul live nu s-a schimbat nimic. Ce e gata și cum continui: secțiunea [„Stadiul și cum continui”](#stadiul-și-cum-continui). Pașii de implementare sunt la final.
+Status: **beta pe site**: lecția cu fasolea (`/lectii/planta-tamagotchi`) are filele „Lecții (beta)”, „Laborator (beta)” și „Grădina mea” (modul vechi, neschimbat). Ce e gata și cum continui: secțiunea [„Stadiul și cum continui”](#stadiul-și-cum-continui). Pașii de implementare sunt la final.
 
 Documente înrudite:
 - Asset-uri 3D fasole: [`garden-fasole-assets.md`](./garden-fasole-assets.md)
@@ -290,8 +290,8 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 
 1. ✅ **Verificare:** lecția de acum încă merge (login, tabelele `garden_*` în Supabase).
 2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
-3. 🟡 **Laboratorul v1:** prototip cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
-4. 🟡 **Primul capitol:** schema de date + mini-lecția „Lumina”, cu progres local. Lipsesc XP-ul pe server și legarea de pagina reală a lecției.
+3. 🟡 **Laboratorul v1:** beta pe site, cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
+4. 🟡 **Primul capitol:** schema de date + mini-lecția „Lumina”, beta pe site, cu progres local. Lipsește XP-ul pe server.
 5. ⬜ **Microscopul v1:** frunză (cloroplaste, stomate) + rădăcină (perișori, nodozități), 2D din parametri.
 6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
 7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
@@ -301,16 +301,17 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 
 ## Stadiul și cum continui
 
-Actualizat la 2026-12-20. Tot ce e mai jos merge doar local: rutele sunt înregistrate în `src/App.tsx` numai când `import.meta.env.DEV` e adevărat, fiindcă folosesc modelele de probă, care nu sunt în repo.
+Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu modelele de probă (în repo, ~560 KB, necomprimate).
 
 ### Cum rulezi
 
-- `npm run dev`, apoi:
-  - `/laborator/fasole` — laboratorul: ghivecele A (dulap) și B (pervaz), schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci.
-  - `/laborator/fasole/lumina` — capitolul „Fasolea” cu mini-lecția „Lumina” (merge și fără cont).
-- Modelele de probă (necesare pentru ambele rute) se generează cu Blender 5.x:
+- `npm run dev`, apoi `/lectii/planta-tamagotchi` (lecția trebuie să fie publicată în Supabase). Filele, în `PlantTamagotchiTemplate.tsx`:
+  - **Lecții** (implicit) — capitolul „Fasolea” cu mini-lecția „Lumina” (merge și fără cont).
+  - **Laborator** — ghivecele A (dulap) și B (pervaz): schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci (merge și fără cont).
+  - **Grădina mea** — modul vechi în timp real, cu login; codul lui nu s-a schimbat (`MyGarden` în același fișier).
+- Modelele de probă se regenerează cu Blender 5.x:
   `blender -b --factory-startup --python tools/blender/garden_drafts.py`
-  Scriu în `public/garden/fasole/draft/` (ignorat de git): `garden_pot_glass.glb` și etapele `fasole_germ`, `fasole_sprout`, `fasole_grow`, `fasole_flower`, `fasole_mature`.
+  Scriu în `public/garden/fasole/draft/` (în repo): `garden_pot_glass.glb` și etapele `fasole_germ`, `fasole_sprout`, `fasole_grow`, `fasole_flower`, `fasole_mature`.
 - `npm test` — testele motorului (`engine/__tests__`) și ale conținutului lecțiilor (`lessons/__tests__`).
 
 ### Harta fișierelor
@@ -323,7 +324,8 @@ Actualizat la 2026-12-20. Tot ce e mai jos merge doar local: rutele sunt înregi
 | `.../garden/lab/LabScene.tsx`, `PotPlant.tsx`, `labModels.ts` | Scena 3D unică: ghivecele, camera care se reîncadrează, alegerea modelului pe etapă și culorile / deformările din starea plantei |
 | `.../garden/lessons/` | `GardenChapterView` (harta capitolului), `GardenLessonPlayer` (pașii), `labSetup.ts` (condiții, luxmetru, mesaje de eșec) |
 | `src/content/garden/chapters/` | Conținutul ca date: `types.ts` (schema pașilor), `fasole-lumina.ts`, `index.ts` (`CHAPTER_FASOLE`) |
-| `src/pages/lessons/BeanLabPage.tsx`, `BeanLessonPage.tsx` | Paginile de dezvoltare |
+| `.../garden/lab/BeanLab.tsx` | Laboratorul liber (fila „Laborator”) |
+| `src/pages/lessons/templates/PlantTamagotchiTemplate.tsx` | Pagina lecției: filele Lecții / Laborator / Grădina mea |
 | `tools/blender/garden_drafts.py` | Generatorul modelelor de probă |
 
 Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clasele CSS `circuit-chapter-*` / `circuit-lesson-*`, `CircuitEditorFrame` (cadrul pe tot ecranul), `RichText` și hook-ul de progres `useChapterProgress`.
@@ -344,12 +346,12 @@ Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clase
 
 ### Ce urmează (în ordine)
 
-1. **XP pe server:** migrație în `colabme-server` cu `fasole-lumina` (20 XP). Până atunci, progresul rămâne local și pentru cei logați (hook-ul trece singur pe localStorage).
-2. **Legarea de pagina reală:** capitolul se deschide din lecția cu fasolea (`/lectii/...`, `PlantTamagotchiTemplate`), probabil prin `metadata.chapter`, ca la circuite; „Grădina mea” rămâne modul în timp real.
-3. **Modelele finale** în `public/garden/fasole/` și schimbarea căilor din `labModels.ts` (azi `DRAFT`). Abia apoi rutele pot ieși din „doar dev”.
-4. **Microscopul v1** și pasul `microscope` (în „Lumina”: cloroplastele).
-5. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
-6. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
+1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci cu o singură mini-lecție „Lumina” ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
+2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
+3. **Microscopul v1** și pasul `microscope` (în „Lumina”: cloroplastele).
+4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
+5. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
+6. **Deblocarea:** în plan, laboratorul liber se deschide după primele lecții; în beta toate filele sunt deschise.
 7. **Componentele comune** (cadru, text, hook de progres, stiluri) mutate din `circuit/` într-un loc comun, când apare al treilea tip de lecții.
 
 ## Întrebări deschise

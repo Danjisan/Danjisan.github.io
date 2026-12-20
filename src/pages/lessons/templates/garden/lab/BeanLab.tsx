@@ -1,8 +1,8 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { PLACES, SOILS, START_HOUR_OF_DAY, conditionsAt, type PlaceId, type SoilId } from "./templates/garden/engine/environment";
-import type { PotRun } from "./templates/garden/engine/run";
-import type { Watering } from "./templates/garden/engine/types";
-import { stageLabel } from "./templates/garden/species";
+import { PLACES, SOILS, START_HOUR_OF_DAY, conditionsAt, type PlaceId, type SoilId } from "../engine/environment";
+import type { PotRun } from "../engine/run";
+import type { Watering } from "../engine/types";
+import { stageLabel } from "../species";
 import {
   STATUS_LABEL,
   WATERING_LABEL,
@@ -15,15 +15,12 @@ import {
   type PotChange,
   type PotSettings,
   type PotTimeline,
-} from "./templates/garden/lab/potTimeline";
-import { LAB_SPEEDS, useLabClock } from "./templates/garden/lab/useLabClock";
+} from "./potTimeline";
+import { LAB_SPEEDS, useLabClock } from "./useLabClock";
 
-const LabScene = lazy(() => import("./templates/garden/lab/LabScene"));
+const LabScene = lazy(() => import("./LabScene"));
 
-/**
- * Prototipul laboratorului (pasul 3 din docs/garden-lab-plan.md).
- * Rută doar pentru `npm run dev`: folosește modelele de lucru din public/garden/fasole/draft/.
- */
+/** Laboratorul liber (pasul 3 din docs/garden-lab-plan.md): două ghivece, schimbi condițiile și derulezi timpul. */
 
 const INITIAL_POTS: PotTimeline[] = [
   { id: "A", start: { place: "dulap", soil: "neutru", watering: "normal" }, changes: [] },
@@ -94,7 +91,7 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
   );
 }
 
-export default function BeanLabPage() {
+export default function BeanLab() {
   const clock = useLabClock();
   const [pots, setPots] = useState<PotTimeline[]>(INITIAL_POTS);
   const [focus, setFocus] = useState<string>("all");
@@ -117,12 +114,9 @@ export default function BeanLabPage() {
 
   return (
     <section className="bean-lab">
-      <header className="bean-lab-head">
-        <h1>Laborator: fasole</h1>
-        <p className="garden-muted">
-          Prototip — aceeași sămânță în două ghivece. Schimbă un singur lucru și pornește timpul.
-        </p>
-      </header>
+      <p className="garden-muted">
+        Aceeași sămânță în două ghivece. Schimbă un singur lucru și pornește timpul.
+      </p>
 
       <div className="bean-lab-stage">
         <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>

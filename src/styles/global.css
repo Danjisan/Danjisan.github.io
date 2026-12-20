@@ -5202,7 +5202,59 @@ body.circuit-is-dragging * {
   margin-top: 8px;
 }
 
-/* Laboratorul de fasole (prototip, /laborator/fasole) */
+/* Lecția cu fasolea: filele Lecții / Laborator / Grădina mea */
+
+.garden-modes-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.garden-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.garden-modes .bean-lab-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.garden-beta {
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--gold);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 600px) {
+  .garden-modes {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .garden-modes .bean-lab-chip {
+    flex-direction: row;
+    padding: 0 14px;
+  }
+
+  .garden-beta {
+    margin: 0 0 0 6px;
+  }
+}
+
+/* Laboratorul de fasole */
 
 .bean-lab {
   display: flex;

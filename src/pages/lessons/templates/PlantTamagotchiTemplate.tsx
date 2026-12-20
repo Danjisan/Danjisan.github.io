@@ -34,6 +34,9 @@ import {
 } from "./garden/api";
 import { resolvePlantGlb } from "./garden/visualAssets";
 import { GardenCareDock, GardenEmojiStage } from "./garden/GardenCareDock";
+import BeanLab from "./garden/lab/BeanLab";
+import GardenChapterView from "./garden/lessons/GardenChapterView";
+import { CHAPTER_FASOLE } from "../../../content/garden/chapters";
 
 const STATUS_LABEL: Record<string, string> = {
   growing: "În creștere",
@@ -47,7 +50,52 @@ function pct(n: number) {
   return `${Math.round(n * 100)}%`;
 }
 
-export default function PlantTamagotchiTemplate({ lesson }: TemplateProps) {
+type GardenMode = "lessons" | "lab" | "garden";
+
+const GARDEN_MODES: { id: GardenMode; label: string; beta?: true }[] = [
+  { id: "lessons", label: "Lecții", beta: true },
+  { id: "lab", label: "Laborator", beta: true },
+  { id: "garden", label: "Grădina mea" },
+];
+
+/**
+ * Lecția cu fasolea: capitolul de mini-lecții și laboratorul (timp accelerat, merg fără cont)
+ * plus „Grădina mea” (timp real, pe cont). Vezi docs/garden-lab-plan.md.
+ */
+export default function PlantTamagotchiTemplate(props: TemplateProps) {
+  const [mode, setMode] = useState<GardenMode>("lessons");
+  return (
+    <div className="garden-modes-shell">
+      <div className="garden-modes" role="group" aria-label="Ce faci cu fasolea">
+        {GARDEN_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className="bean-lab-chip"
+            aria-pressed={mode === m.id}
+            onClick={() => setMode(m.id)}
+          >
+            {m.label}
+            {m.beta && <span className="garden-beta">beta</span>}
+          </button>
+        ))}
+      </div>
+      {mode === "lessons" && (
+        <GardenChapterView
+          chapter={CHAPTER_FASOLE}
+          lessonId={props.lesson.id}
+          userId={props.userId ?? null}
+          onProgressChange={props.onProgressChange}
+        />
+      )}
+      {mode === "lab" && <BeanLab />}
+      {mode === "garden" && <MyGarden {...props} />}
+    </div>
+  );
+}
+
+/** Grădina în timp real, salvată pe cont (modul vechi, neschimbat). */
+function MyGarden({ lesson }: TemplateProps) {
   const { user, loading: authLoading } = useAuth();
   const [plot, setPlot] = useState<GardenPlotRow | null>(null);
   const [plants, setPlants] = useState<GardenPlantRow[]>([]);

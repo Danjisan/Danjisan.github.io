@@ -28,13 +28,6 @@ import NotFoundPage from "./pages/NotFoundPage";
 const ProjectsPage = import.meta.env.DEV
   ? lazy(() => import("./pages/ProjectsPage"))
   : null;
-// Prototipul laboratorului de fasole: folosește modele de lucru care există doar local.
-const BeanLabPage = import.meta.env.DEV
-  ? lazy(() => import("./pages/lessons/BeanLabPage"))
-  : null;
-const BeanLessonPage = import.meta.env.DEV
-  ? lazy(() => import("./pages/lessons/BeanLessonPage"))
-  : null;
 
 export default function App() {
   return (
@@ -51,26 +44,6 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <ProjectsPage />
-                </Suspense>
-              }
-            />
-          ) : null}
-          {BeanLabPage ? (
-            <Route
-              path="/laborator/fasole"
-              element={
-                <Suspense fallback={null}>
-                  <BeanLabPage />
-                </Suspense>
-              }
-            />
-          ) : null}
-          {BeanLessonPage ? (
-            <Route
-              path="/laborator/fasole/lumina"
-              element={
-                <Suspense fallback={null}>
-                  <BeanLessonPage />
                 </Suspense>
               }
             />

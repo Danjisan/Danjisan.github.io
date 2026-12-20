@@ -2,7 +2,7 @@ import { clamp01 } from "../engine/curves";
 import { EMERGED_STAGE, NODULE_STAGE } from "../engine/step";
 import type { PlantState } from "../engine/types";
 
-/** Modele de lucru generate local cu tools/blender/garden_drafts.py (nu sunt în repo). */
+/** Modele de probă generate cu tools/blender/garden_drafts.py; cele finale le vor înlocui la aceleași căi. */
 const DRAFT = "/garden/fasole/draft/";
 
 export const POT_URL = `${DRAFT}garden_pot_glass.glb`;
