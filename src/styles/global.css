@@ -5284,6 +5284,61 @@ body.circuit-is-dragging * {
   padding: 16px;
 }
 
+.lab-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.lab-scene-views {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.lab-scene-view {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(14, 10, 24, 0.72);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.lab-scene-view[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.lab-scene-view:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.lab-scene-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: rgba(14, 10, 24, 0.82);
+  color: var(--text);
+  font-size: 0.78rem;
+  text-align: center;
+  pointer-events: none;
+}
+
 .bean-lab-tag {
   padding: 2px 8px;
   border-radius: 999px;

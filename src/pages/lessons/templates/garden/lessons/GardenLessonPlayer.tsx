@@ -14,7 +14,15 @@ import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
 import { PLACES, type PlaceId } from "../engine/environment";
 import type { PlantState } from "../engine/types";
-import { daylightAt, leafTone, settingsAt, simulatePot, withChange, type PotTimeline } from "../lab/potTimeline";
+import {
+  daylightAt,
+  leafTone,
+  lightNow,
+  settingsAt,
+  simulatePot,
+  withChange,
+  type PotTimeline,
+} from "../lab/potTimeline";
 import { useLabClock } from "../lab/useLabClock";
 import { checkConditions, dayToHour, failFeedback, luxmeterReading, setupToPots } from "./labSetup";
 
@@ -210,6 +218,7 @@ function Feedback({ ok, children }: { ok: boolean; children: ReactNode }) {
 
 function LabStage({ lab, children }: { lab: StepLab; children?: ReactNode }) {
   const { clock, pots, plants } = lab;
+  const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
   const daylight = clock.playing ? 1 : daylightAt(clock.hour);
   return (
@@ -217,12 +226,19 @@ function LabStage({ lab, children }: { lab: StepLab; children?: ReactNode }) {
       <div className="garden-lesson-stage">
         <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
           <LabScene
-            pots={pots.map((pot) => ({
-              id: pot.id,
-              label: `${pot.id} · ${PLACES[settingsAt(pot, clock.hour).place].short}`,
-              plant: plants[pot.id],
-            }))}
-            focus="all"
+            pots={pots.map((pot) => {
+              const place = settingsAt(pot, clock.hour).place;
+              return {
+                id: pot.id,
+                label: `${pot.id} · ${PLACES[place].short}`,
+                plant: plants[pot.id],
+                place,
+                // Cât timp rulează repede, raza arată lumina de zi a locului, ca să nu clipească.
+                light: clock.playing ? PLACES[place].light : lightNow(pot, clock.hour),
+              };
+            })}
+            focus={focus}
+            onFocus={setFocus}
             daylight={daylight}
           />
         </Suspense>
@@ -367,10 +383,30 @@ function LuxBadge({ place }: { place: PlaceId }) {
   );
 }
 
+/** Luxmetrul la fiecare ghiveci; o citire rămâne valabilă doar cât ghiveciul stă în locul măsurat. */
+function useLuxmeter(lab: StepLab) {
+  const [measuredAt, setMeasuredAt] = useState<Record<string, PlaceId>>({});
+  const placeOf = (pot: PotTimeline) => settingsAt(pot, lab.clock.hour).place;
+  const isMeasured = (pot: PotTimeline) => measuredAt[pot.id] === placeOf(pot);
+  const control = (pot: PotTimeline) =>
+    isMeasured(pot) ? (
+      <LuxBadge place={placeOf(pot)} />
+    ) : (
+      <button
+        type="button"
+        className="bean-lab-chip garden-lesson-measure"
+        onClick={() => setMeasuredAt((prev) => ({ ...prev, [pot.id]: placeOf(pot) }))}
+      >
+        Măsoară lumina
+      </button>
+    );
+  return { control, allMeasured: lab.pots.every(isMeasured) };
+}
+
 function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
   const lab = useStepLab(step.lab);
-  const [measured, setMeasured] = useState<Set<string>>(() => new Set());
-  const done = lab.pots.every((p) => measured.has(p.id));
+  const luxmeter = useLuxmeter(lab);
+  const done = luxmeter.allMeasured;
 
   useEffect(() => {
     if (done) onCompleted();
@@ -390,22 +426,7 @@ function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
         )}
       </section>
       <LabStage lab={lab}>
-        <PotChips
-          lab={lab}
-          extra={(pot) =>
-            measured.has(pot.id) ? (
-              <LuxBadge place={settingsAt(pot, lab.clock.hour).place} />
-            ) : (
-              <button
-                type="button"
-                className="bean-lab-chip garden-lesson-measure"
-                onClick={() => setMeasured((prev) => new Set(prev).add(pot.id))}
-              >
-                Măsoară lumina
-              </button>
-            )
-          }
-        />
+        <PotChips lab={lab} extra={luxmeter.control} />
       </LabStage>
       <footer className="circuit-lesson-bar">
         <span />
@@ -419,6 +440,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
   const lab = useStepLab(step.lab);
   const { clock } = lab;
   const [hintsShown, setHintsShown] = useState(0);
+  const luxmeter = useLuxmeter(lab);
   const endHour = dayToHour(step.run_to_day);
   const ended = !clock.playing && clock.hour >= endHour;
   const won = ended && checkConditions(step.win, lab.plants);
@@ -449,7 +471,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
         )}
       </section>
       <LabStage lab={lab}>
-        <PotChips lab={lab} />
+        <PotChips lab={lab} extra={step.tools?.includes("luxmeter") ? luxmeter.control : undefined} />
         <div className="garden-lesson-move" role="group" aria-label={`Mută ghiveciul ${step.move.pot}`}>
           <span>Mută ghiveciul {step.move.pot}:</span>
           {step.move.places.map((place) => (

@@ -322,6 +322,7 @@ Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 | `.../garden/lab/potTimeline.ts` | Un ghiveci = setări de start + schimbări pe ore; `simulatePot` recalculează de la zero (ieftin: ~1700 de pași) |
 | `.../garden/lab/useLabClock.ts` | Ceasul virtual: viteză, oprire la o oră dată (`stopAt`), pornire de la o oră dată |
 | `.../garden/lab/LabScene.tsx`, `PotPlant.tsx`, `labModels.ts` | Scena 3D unică: ghivecele, camera care se reîncadrează, alegerea modelului pe etapă și culorile / deformările din starea plantei |
+| `.../garden/lab/PlaceProps.tsx` | Recuzita locului, din forme simple: dulap cu ușa deschisă (ghiveciul se vede la umbră), fereastră (pervaz), lampă de creștere și raza de lumină, cu intensitatea luminii de acum (în lecție, cât timp rulează, lumina de zi a locului, ca să nu clipească) |
 | `.../garden/lessons/` | `GardenChapterView` (harta capitolului), `GardenLessonPlayer` (pașii), `labSetup.ts` (condiții, luxmetru, mesaje de eșec) |
 | `src/content/garden/chapters/` | Conținutul ca date: `types.ts` (schema pașilor), `fasole-lumina.ts`, `index.ts` (`CHAPTER_FASOLE`) |
 | `.../garden/lab/BeanLab.tsx` | Laboratorul liber (fila „Laborator”) |

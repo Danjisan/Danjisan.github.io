@@ -1,5 +1,13 @@
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
-import { PLACES, SOILS, START_HOUR_OF_DAY, makeEnvironment, type PlaceId, type SoilId } from "../engine/environment";
+import {
+  PLACES,
+  SOILS,
+  START_HOUR_OF_DAY,
+  conditionsAt,
+  makeEnvironment,
+  type PlaceId,
+  type SoilId,
+} from "../engine/environment";
 import { runPot, type PotEvent, type PotRun } from "../engine/run";
 import { EMERGED_STAGE } from "../engine/step";
 import type { Environment, PlantState, Watering } from "../engine/types";
@@ -75,6 +83,11 @@ export function withChange(pot: PotTimeline, change: Omit<PotChange, "at">, hour
 
 export function placeLabel(pot: PotTimeline, hour: number): string {
   return PLACES[settingsAt(pot, hour).place].label;
+}
+
+/** Lumina care ajunge acum la ghiveci (depinde doar de loc și de ora din zi). */
+export function lightNow(pot: PotTimeline, hour: number): number {
+  return conditionsAt(makeEnvironment(settingsAt(pot, hour).place), hour).light;
 }
 
 /** Cât de luminoasă e scena (fundal, lumini), independent de ghivece. */

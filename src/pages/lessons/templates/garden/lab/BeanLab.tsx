@@ -8,6 +8,7 @@ import {
   WATERING_LABEL,
   daylightAt,
   leafTone,
+  lightNow,
   placeLabel,
   settingsAt,
   simulatePot,
@@ -121,8 +122,15 @@ export default function BeanLab() {
       <div className="bean-lab-stage">
         <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
           <LabScene
-            pots={pots.map((pot, i) => ({ id: pot.id, label: `${pot.id} · ${placeLabel(pot, clock.hour)}`, plant: runs[i].plant }))}
+            pots={pots.map((pot, i) => ({
+              id: pot.id,
+              label: `${pot.id} · ${placeLabel(pot, clock.hour)}`,
+              plant: runs[i].plant,
+              place: settingsAt(pot, clock.hour).place,
+              light: lightNow(pot, clock.hour),
+            }))}
             focus={focus}
+            onFocus={setFocus}
             daylight={daylight}
           />
         </Suspense>
@@ -167,18 +175,7 @@ export default function BeanLab() {
         />
       </div>
 
-      <div className="bean-lab-tabs" role="group" aria-label="Ce privești">
-        {[...pots.map((p) => p.id), "all"].map((id) => (
-          <button
-            key={id}
-            type="button"
-            className="bean-lab-chip"
-            aria-pressed={focus === id}
-            onClick={() => setFocus(id)}
-          >
-            {id === "all" ? "Compară" : `Ghiveci ${id}`}
-          </button>
-        ))}
+      <div className="bean-lab-tabs">
         <button type="button" className="garden-btn-secondary bean-lab-reset" onClick={reset}>
           Ia-o de la capăt
         </button>

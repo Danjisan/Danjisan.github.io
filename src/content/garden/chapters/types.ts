@@ -76,6 +76,8 @@ export interface ExperimentStep {
   goal: string;
   lab: LabSetup;
   move: MoveAction;
+  /** Instrumente pe care elevul le poate folosi la fiecare ghiveci înainte să pornească timpul */
+  tools?: ToolId[];
   run_to_day: number;
   win: GardenCondition[];
   /** Dezvăluite pe rând, la cerere */

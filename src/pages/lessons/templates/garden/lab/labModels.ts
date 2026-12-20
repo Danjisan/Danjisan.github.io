@@ -10,6 +10,8 @@ export const SEED_URL = "/garden/fasole/fasole_seed.glb";
 
 /** Adâncimea seminței sub sol, aceeași ca în modelele din Blender. */
 export const SEED_DEPTH = 0.026;
+/** Unde se întâlnesc tulpina și rădăcinile (`CROWN_Z` din garden_drafts.py), sub sol. */
+export const CROWN_DEPTH = 0.02;
 
 interface StageModel {
   /** `stage` minim, inclusiv */

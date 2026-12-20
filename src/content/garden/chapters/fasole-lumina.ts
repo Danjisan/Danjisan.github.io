@@ -72,13 +72,14 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         day: 14,
       },
       move: { pot: "A", places: ["dulap", "camera", "pervaz"] },
+      tools: ["luxmeter"],
       run_to_day: 28,
       win: [
         { is: "alive", pot: "A" },
         { is: "min_chlorophyll", pot: "A", value: 0.75 },
       ],
       hints: [
-        "Gândește-te ce a arătat luxmetrul în fiecare loc.",
+        "Mută ghiveciul A și măsoară lumina în fiecare loc înainte să pornești timpul.",
         "Pe pervaz, planta B a primit lumină potrivită 12 ore pe zi.",
       ],
       explain_after:

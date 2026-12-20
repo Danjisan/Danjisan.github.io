@@ -1,8 +1,17 @@
 import { useLayoutEffect, useMemo } from "react";
 import { Center, useGLTF } from "@react-three/drei";
-import { Matrix4, Quaternion, Vector3, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import { Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
 import type { PlantState } from "../engine/types";
-import { ALL_MODEL_URLS, POT_URL, SEED_DEPTH, SEED_URL, plantLook, plantModelFor, type PlantLook } from "./labModels";
+import {
+  ALL_MODEL_URLS,
+  CROWN_DEPTH,
+  POT_URL,
+  SEED_DEPTH,
+  SEED_URL,
+  plantLook,
+  plantModelFor,
+  type PlantLook,
+} from "./labModels";
 
 for (const url of ALL_MODEL_URLS) useGLTF.preload(url);
 
@@ -21,8 +30,18 @@ function useOwnCopy(url: string): Object3D {
       if (!mesh.isMesh) return;
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
     });
+    forEachMesh(root, (_, material) => {
+      material.userData.baseColor = material.color.clone();
+    });
     return root;
   }, [scene]);
+}
+
+/** Culoarea din model (sau cea dată), întunecată cu `shade` (1 = lumină normală). */
+function paint(material: MeshStandardMaterial, shade: number, color?: string) {
+  if (color) material.color.set(color);
+  else material.color.copy(material.userData.baseColor as Color);
+  material.color.multiplyScalar(shade);
 }
 
 function forEachMesh(root: Object3D, fn: (mesh: Mesh, material: MeshStandardMaterial) => void) {
@@ -39,43 +58,49 @@ function forEachNamed(root: Object3D, name: string, fn: (o: Object3D) => void) {
   });
 }
 
-function Pot({ soilColor }: { soilColor: string }) {
+function Pot({ soilColor, shade }: { soilColor: string; shade: number }) {
   const root = useOwnCopy(POT_URL);
   useLayoutEffect(() => {
     forEachMesh(root, (_, material) => {
-      if (material.name === "soil") material.color.set(soilColor);
+      paint(material, shade, material.name === "soil" ? soilColor : undefined);
       if (material.name === "pot_glass") {
         material.transparent = true;
         material.opacity = 0.16;
         material.depthWrite = false;
       }
     });
-  }, [root, soilColor]);
+  }, [root, soilColor, shade]);
   return <primitive object={root} />;
 }
 
-function Plant({ url, look }: { url: string; look: PlantLook }) {
+function Plant({ url, look, shade }: { url: string; look: PlantLook; shade: number }) {
   const root = useOwnCopy(url);
   useLayoutEffect(() => {
-    forEachNamed(root, "fasole_plant", (o) => o.scale.setScalar(look.plantScale));
+    // Scalăm în jurul coletului, nu al solului, ca baza tulpinii să rămână lipită de rădăcini.
+    forEachNamed(root, "fasole_plant", (o) => {
+      o.scale.setScalar(look.plantScale);
+      o.position.y = -CROWN_DEPTH * (1 - look.plantScale);
+    });
     forEachNamed(root, "fasole_nodules", (o) => {
       o.visible = look.showNodules;
     });
     forEachMesh(root, (mesh, material) => {
-      const color = look.colors[material.name];
-      if (color) material.color.set(color);
+      paint(material, shade, look.colors[material.name]);
       const dict = mesh.morphTargetDictionary;
       const influences = mesh.morphTargetInfluences;
       if (!dict || !influences) return;
       if (dict.wilt !== undefined) influences[dict.wilt] = look.wilt;
       if (dict.etiolated !== undefined) influences[dict.etiolated] = look.etiolated;
     });
-  }, [root, look]);
+  }, [root, look, shade]);
   return <primitive object={root} />;
 }
 
-function Seed({ scale }: { scale: number }) {
+function Seed({ scale, shade }: { scale: number; shade: number }) {
   const root = useOwnCopy(SEED_URL);
+  useLayoutEffect(() => {
+    forEachMesh(root, (_, material) => paint(material, shade));
+  }, [root, shade]);
   return (
     <group position={[0, -SEED_DEPTH, 0]} quaternion={SEED_ROTATION} scale={scale}>
       <Center>
@@ -85,13 +110,17 @@ function Seed({ scale }: { scale: number }) {
   );
 }
 
-export default function PotPlant({ plant }: { plant: PlantState }) {
+export default function PotPlant({ plant, shade = 1 }: {
+  plant: PlantState;
+  /** 1 = lumina scenei; mai puțin = ghiveci la întuneric (ex. în dulap) */
+  shade?: number;
+}) {
   const look = useMemo(() => plantLook(plant), [plant]);
   const model = plantModelFor(plant);
   return (
     <group>
-      <Pot soilColor={look.colors.soil} />
-      {model ? <Plant url={model.url} look={look} /> : <Seed scale={look.seedScale} />}
+      <Pot soilColor={look.colors.soil} shade={shade} />
+      {model ? <Plant url={model.url} look={look} shade={shade} /> : <Seed scale={look.seedScale} shade={shade} />}
     </group>
   );
 }
