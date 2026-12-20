@@ -12,6 +12,9 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
+# Modele de lucru generate local (tools/blender/garden_drafts.py)
+public/garden/fasole/draft/
+
 # Env files — niciodată secrete în repo
 .env
 .env.local

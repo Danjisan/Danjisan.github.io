@@ -1,0 +1,110 @@
+/**
+ * Schema capitolelor din grădină (vezi docs/garden-lab-plan.md, „Lecțiile”).
+ * Doar date: simularea e deterministă, deci un pas care pornește din ziua N
+ * arată exact cum ar fi arătat ghivecele dacă rulai de la zero.
+ */
+import type { PlaceId, SoilId } from "../../../pages/lessons/templates/garden/engine/environment";
+import type { Watering } from "../../../pages/lessons/templates/garden/engine/types";
+
+export interface PotSetup {
+  id: string;
+  place: PlaceId;
+  soil?: SoilId;
+  watering?: Watering;
+}
+
+/** Ghivecele unui pas și ziua din care pornește timpul (ora 08:00). */
+export interface LabSetup {
+  pots: PotSetup[];
+  day: number;
+}
+
+/** Condiții verificate pe starea plantelor la sfârșitul pasului. */
+export type GardenCondition =
+  | { is: "alive"; pot: string }
+  | { is: "dead"; pot: string }
+  | { is: "min_chlorophyll"; pot: string; value: number }
+  | { is: "max_chlorophyll"; pot: string; value: number }
+  | { is: "taller"; a: string; b: string };
+
+/** Instrumentele se primesc din lecții, pe rând. */
+export type ToolId = "luxmeter";
+
+export interface ConceptStep {
+  kind: "concept";
+  id: string;
+  title?: string;
+  /** Scurt: 1–2 fraze. Restul merge în `aside`. */
+  text: string;
+  aside?: string;
+  /** Ghivece „vii” de privit (timpul stă pe loc) */
+  lab?: LabSetup;
+}
+
+export interface PredictStep {
+  kind: "predict";
+  id: string;
+  question: string;
+  lab: LabSetup;
+  options: { text: string; correct?: boolean }[];
+  /** După alegere, timpul rulează până în ziua asta */
+  run_to_day: number;
+  /** Ce trebuie să fie adevărat la final, ca varianta corectă chiar să se vadă (verificat în teste) */
+  truth: GardenCondition[];
+  explain_after: string;
+}
+
+export interface MeasureStep {
+  kind: "measure";
+  id: string;
+  /** Instrumentul primit acum; pasul e gata după ce măsori fiecare ghiveci */
+  tool: ToolId;
+  goal: string;
+  lab: LabSetup;
+  explain_after: string;
+}
+
+/** Elevul poate muta un ghiveci între locurile date, cât timp ceasul e oprit. */
+export interface MoveAction {
+  pot: string;
+  places: PlaceId[];
+}
+
+export interface ExperimentStep {
+  kind: "experiment";
+  id: string;
+  goal: string;
+  lab: LabSetup;
+  move: MoveAction;
+  run_to_day: number;
+  win: GardenCondition[];
+  /** Dezvăluite pe rând, la cerere */
+  hints: string[];
+  explain_after: string;
+  /** Când ajungi la final și nu ai reușit: primul mesaj al cărui `when` e adevărat, altfel `explain_fail` */
+  fail_feedback?: { when: GardenCondition[]; text: string }[];
+  explain_fail: string;
+  /** O soluție: unde și în ce zi muți ghiveciul (doar pentru teste) */
+  solution: { day: number; place: PlaceId };
+}
+
+export type GardenStep = ConceptStep | PredictStep | MeasureStep | ExperimentStep;
+
+export interface GardenMiniLesson {
+  id: string;
+  title: string;
+  /** XP: 1 → 10, 2 → 20, 3 → 30 */
+  difficulty: 1 | 2 | 3;
+  steps: GardenStep[];
+  /** Ce ai învățat — o frază, la final */
+  summary: string;
+  /** Instrumentele care rămân la tine după ce termini */
+  unlocksTools?: ToolId[];
+}
+
+export interface GardenChapter {
+  id: string;
+  title: string;
+  intro: string;
+  lessons: GardenMiniLesson[];
+}

@@ -1,0 +1,358 @@
+# Grădina — Laboratorul de fasole (plan v2)
+
+Status: **prototip în lucru**, doar pe rutele de dezvoltare (`npm run dev`); pe site-ul live nu s-a schimbat nimic. Ce e gata și cum continui: secțiunea [„Stadiul și cum continui”](#stadiul-și-cum-continui). Pașii de implementare sunt la final.
+
+Documente înrudite:
+- Asset-uri 3D fasole: [`garden-fasole-assets.md`](./garden-fasole-assets.md)
+- UX expand / dock (rămâne valabil pentru „Grădina mea”): [`garden-3d-ux-plan.md`](./garden-3d-ux-plan.md)
+- Referințe foto: [`garden-reference-photos.md`](./garden-reference-photos.md)
+
+---
+
+## Decizii închise
+
+| Subiect | Decizie |
+|---|---|
+| Timp | **Ambele moduri**: laborator cu timp accelerat (lecții, experimente) + „Grădina mea” în timp real (modul existent) |
+| Vârstă | **Adaptiv**: nivel simplu la început, unități reale mai târziu (vezi „Niveluri”) |
+| Microscop | **Ilustrații 2D generate din starea plantei**, într-o lentilă rotundă. 3D rămâne pentru plantă |
+| Cont | Laboratorul merge **și fără cont**; progresul și XP se salvează pe cont doar dacă ești logat |
+| Specii | Întâi **fasole**; restul se adaugă prin date, fără rescrierea simulării |
+| Scena 3D | **O singură scenă** (un `<Canvas>`) cu toate ghivecele; swipe și „Compară” mută camera, nu deschid alte scene |
+| Nivelul 2 | Îl deblochează **elevul**, după ce termină capitolul simplu |
+| Locație (Grădina mea) | Elevul își **alege orașul / zona**; de aici vin latitudinea și longitudinea pentru soare |
+
+---
+
+## De ce schimbăm
+
+Ce e live acum (`PlantTamagotchiTemplate` + `garden/*`):
+
+- Timp real: fasolea se maturizează în 14 zile reale, cu recuperare de cel mult 72h. Într-o sesiune nu se vede nimic, iar asta omoară jucabilitatea.
+- Variabile: umiditatea solului, buruienile și soarele. Soarele e calculat pentru Alexandria, deci nu se poate controla. Lipsesc temperatura, pH-ul și cantitatea de lumină.
+- O singură parcelă, cu aceleași condiții pentru toate plantele, așa că nu poți compara.
+- Un singur GLB (`fasole_seed.glb`); restul etapelor apar ca emoji.
+
+Ideea de bază rămâne: **planta crește în funcție de cum e îngrijită și la ce e expusă.** Pe lângă ea adăugăm experimentul controlat (schimbi o singură variabilă și compari) și diagnosticul (măsori, te uiți la microscop și deduci cauza).
+
+---
+
+## Cele trei moduri
+
+| Mod | Ce e | Timp | Cont |
+|---|---|---|---|
+| **Lecții** (capitolul „Fasolea”) | Mini-lecții ghidate, cu XP, ca la circuite | Accelerat, controlat de lecție | Opțional |
+| **Laborator liber** | 2–4 ghivece, setezi orice condiții, compari | Accelerat, controlat de elev | Opțional |
+| **Grădina mea** | Modul existent: plantele trăiesc în timp real pe cont | Real | Obligatoriu |
+
+Laboratorul liber și Grădina mea se deblochează după primele lecții. În Grădina mea primești uneltele câștigate în lecții (instrumente, microscop).
+
+---
+
+## Laboratorul
+
+### Ghivecele
+
+- 2–4 ghivece cu **un perete de sticlă** (ca experimentul cu fasolea în borcan): se văd rădăcinile, nodozitățile și sămânța.
+- Fiecare ghiveci are **mediul lui**, setabil la început (sau fixat de lecție):
+  - **Loc / lumină:** dulap (întuneric), cameră, pervaz, afară la soare, lampă de creștere
+  - **Temperatura** aerului și a solului (cameră rece / cameră / cald / lângă calorifer)
+  - **Udare:** manuală sau automată (puțin / normal / mult)
+  - **Sol:** acid / neutru / bazic (pH)
+- Eticheta ghiveciului arată ce variabilă diferă, de exemplu „A — întuneric”, „B — pervaz”.
+
+### O singură scenă
+
+Toate ghivecele stau într-o **singură scenă 3D**, pe un raft sau o masă de laborator:
+
+- Mai multe `<Canvas>` = mai multe contexte WebGL, fiecare cu shaderele, texturile și GLB-urile lui și cu propria buclă de randare (browserele limitează și numărul de contexte). O scenă cu 2–4 plante de 1–5k triunghiuri e mult mai ieftină.
+- GLB-ul se încarcă o dată și se clonează per ghiveci. **Materialele se clonează per plantă**, ca fiecare să aibă culoarea și morph target-urile ei.
+- **Swipe** între ghivece = camera trece la ghiveciul următor. **„Compară”** = camera se depărtează până încap ghivecele alese.
+- Luminile, pământul și fundalul sunt comune. Lumina diferită per ghiveci (dulap vs. pervaz) se arată prin elemente locale (ușă de dulap, lampă) și prin starea plantei, nu prin scene separate.
+
+### Controlul timpului
+
+- Play / pauză / viteză: ×1 (1 zi ≈ 20 s), ×4, „sari la ziua N”.
+- **Cursor de zile** pentru derulare înapoi: simularea e deterministă, deci orice zi se poate recalcula. Nu stocăm fiecare cadru, ci doar evenimentele (udări, schimbări de mediu).
+- Ciclul zi/noapte se vede în lumina scenei 3D.
+
+### Instrumentele
+
+| Instrument | Măsoară | Nivel 1 (simplu) | Nivel 2 (unități reale) |
+|---|---|---|---|
+| Ochiul (implicit) | Aspectul plantei | culoare, ofilire, înălțime aproximativă | — |
+| Riglă | Înălțimea | „cât o palmă” / bare | cm |
+| Umidometru | Umiditatea solului | uscat / bine / ud | % |
+| Termometru (aer + sol) | Temperatura | rece / bine / cald | °C |
+| Luxmetru | Lumina | puțină / potrivită / multă + ore de lumină | lux + ore/zi |
+| pH-metru | Aciditatea solului | hârtie indicatoare: acru / neutru / bazic (culoare) | pH 4–9 |
+| Microscop | Celule | vezi secțiunea „Microscopul” | aceleași imagini + etichete științifice |
+
+Instrumentele **se deblochează din lecții**. Bara de jos (`GardenCareDock`) arată doar ce ai deblocat. O citire se poate **trece în jurnal** printr-un tap.
+
+### Jurnalul de laborator
+
+- Tabel pe zile × ghivece, cu citirile salvate de elev.
+- Grafic: înălțimea în timp, câte o linie pe ghiveci, aceeași axă. Ăsta e momentul de „comparație”.
+- La finalul unui experiment: întrebarea de concluzie (alegere multiplă) + rezumatul.
+
+### Niveluri (adaptiv)
+
+- **Nivel 1 — Explorator:** valori calitative, culori și pictograme, maximum o variabilă schimbată, lecții scurte.
+- **Nivel 2 — Cercetător:** unități reale, mai multe ghivece, grafice cu axe numerotate, diagnostic cu cauze combinate.
+- Nivelul 2 îl deblochează **elevul**, după ce termină capitolul de bază (comutator în laborator; alegerea se ține minte).
+- Simularea e **aceeași** pe ambele niveluri; se schimbă doar cum afișăm valorile.
+
+---
+
+## Microscopul
+
+### Principiu
+
+Microscopul e **unealta de diagnostic**: planta arată ceva în neregulă, iar celulele spun de ce. Imaginea **depinde de starea simulată a plantei**, nu e o poză fixă.
+
+### Interacțiune
+
+1. Pe planta 3D apar puncte pe care poți apăsa (frunză, rădăcină, nodozitate, sămânță, floare), doar unde are sens la etapa curentă.
+2. Tap → camera se apropie de zonă → se deschide o **lentilă rotundă** peste scenă (pe mobil aproape tot ecranul).
+3. În lentilă: ilustrație 2D (SVG / canvas) generată din parametri; două niveluri de mărire (×100, ×400) și etichete la Nivel 2.
+4. Butonul „Compară” arată aceeași zonă de la două ghivece, una lângă alta.
+
+### Ce se vede
+
+| Zonă | Ce se vede | Parametru din simulare | Ce înțelegi |
+|---|---|---|---|
+| Cotiledon / sămânță | Celule cu granule de amidon, care se golesc în timp | `starchReserve` | Până are frunze, planta trăiește din rezerva din sămânță |
+| Vârful rădăcinii | Perișori absorbanți și celule care se divid | `rootVigor`, `soilMoisture` | Pe unde intră apa; rădăcina caută apa |
+| Nodozitate | Celule cu bacterii *Rhizobium* (roz). Lipsesc la pH nepotrivit | `nodulation` | Fasolea își ia azotul cu ajutorul bacteriilor (legătură cu capitolul Microorganisme) |
+| Frunză (secțiune) | Cloroplaste: multe la lumină, puține la întuneric | `chlorophyll` | De ce planta ținută la întuneric e palidă, înaltă și firavă |
+| Frunză (epidermă) | Stomate deschise / închise | `stomataOpen` (apă + temperatură) | Planta se apără de uscăciune și căldură |
+| Celule cu / fără apă | Turgescente / plasmolizate | `turgor` | De ce se ofilește planta |
+| Tulpină | Vase conducătoare (xilem spiralat) | — (static) | Pe unde urcă apa |
+| Floare / păstaie | Polen, ovule → semințe | etapa | Ciclul se închide |
+
+### Exemplu de diagnostic
+
+Două plante au frunze galbene:
+- Ghiveciul A: puține cloroplaste → **lumina** e problema.
+- Ghiveciul B: cloroplaste normale, dar rădăcina nu are nodozități → **pH-ul / azotul** e problema.
+
+Ăsta devine un tip de pas în lecții: „De ce suferă planta?”.
+
+---
+
+## Simularea (v2)
+
+### Principii
+
+- **Funcții pure**, testate cu vitest (ca logica circuitului).
+- **Ceas virtual**: simularea primește timpul ca input și nu citește `new Date()`. Laboratorul folosește timp accelerat; Grădina mea dă timpul real.
+- **Mediu explicit** per ghiveci. Soarele calculat pentru o locație (`sun.ts`) devine doar o sursă posibilă de lumină, folosită de Grădina mea și de „afară”.
+- Valorile pe specie sunt **orientative și se calibrează** după cum se simte jocul, nu e o simulare agronomică.
+
+### Forma datelor (schiță)
+
+```ts
+interface Environment {
+  light: number;          // 0..1 (intensitate relativă); lux doar la afișare
+  photoperiodH: number;   // ore de lumină pe zi
+  airTempC: number;
+  soilTempC: number;
+  soilPH: number;
+  watering: "manual" | "low" | "normal" | "high";
+}
+
+interface PlantState {
+  stage: number;          // 0..1, ca growth_progress de acum
+  germinated: boolean;
+  heightCm: number;
+  chlorophyll: number;    // 0..1 → culoare frunze + microscop
+  turgor: number;         // 0..1 → ofilire
+  stomataOpen: number;    // 0..1
+  rootVigor: number;      // 0..1
+  nodulation: number;     // 0..1
+  starchReserve: number;  // 1 → 0 după germinare
+  soilMoisture: number;   // 0..1 (stare, nu mediu)
+  health: number;
+  status: "growing" | "stressed" | "mature" | "harvested" | "dead";
+}
+```
+
+### Curbe de răspuns (fasole, orientativ)
+
+Creșterea pe oră = rata de bază × f(temperatură) × f(lumină) × f(apă) × f(pH) × sănătate. Fiecare `f` e o curbă trapez cu valori între 0 și 1, definite pe specie.
+
+| Factor | Fasole (de calibrat) | Efect vizibil când e greșit |
+|---|---|---|
+| Temperatura solului (germinare) | nu germinează sub ~10°C; optim 20–30°C; peste ~35°C scade | sămânța stă, apoi putrezește dacă e și ud |
+| Temperatura aerului | optim ~20–28°C | creștere lentă; peste ~32°C stomatele se închid |
+| Lumină | germinarea nu are nevoie de lumină; după răsărire are nevoie de 6–8 h de soare | **etiolare**: înaltă, subțire, palidă |
+| Apă | ideal în banda din `species.ts` | uscat: ofilire; prea ud: rădăcini fără aer → frunze galbene, rădăcini slabe |
+| pH sol | optim 6.0–7.0; tolerat 5.5–7.5 | sub ~5.5: nodozități puține → azot puțin → frunze galbene |
+
+În laborator buruienile sunt dezactivate implicit, ca să nu încurce experimentul (mai târziu pot deveni o variabilă: „cu / fără buruieni”). În Grădina mea rămân — vezi secțiunea „Grădina mea”.
+
+### Ce ajunge la vizual
+
+Din `PlantState` derivăm:
+- etapa → GLB-ul (`visualAssets.ts`, ca acum)
+- `heightCm` și etiolarea → scara tulpinii / morph target
+- `chlorophyll` + azot → culoarea frunzelor (verde / palid / galben)
+- `turgor` → morph target „ofilit”
+- `nodulation` → nodozitățile arătate sau ascunse
+- aceiași parametri → microscopul
+
+### Compatibilitate cu ce există
+
+- `garden_plants` din Supabase rămâne pentru Grădina mea. Coloanele noi (mediu, stare extinsă) se adaugă printr-o migrație în repo-ul de backend, ca JSON sau coloane separate (de decis la pasul respectiv).
+- `simulatePlant` de acum se rescrie peste motorul nou. Grădina mea folosește un mediu derivat din soare + valori implicite (cameră, sol neutru).
+
+---
+
+## Lecțiile (capitolul „Fasolea”)
+
+Refolosim modelul de la circuite: capitol → mini-lecții → pași, XP după dificultate, progres în `lesson_item_progress` prin `complete_lesson_item` (localStorage pentru vizitatori, sincronizat la logare — vezi `circuit/hooks/useChapterProgress.ts`, care se poate generaliza).
+
+Conținutul stă ca date în `src/content/garden/chapters/` (ca `src/content/circuits/chapters/`).
+
+### Tipuri de pași
+
+| Pas | Ce face |
+|---|---|
+| `concept` | 1–2 fraze + „Știai că?”, eventual cu un ghiveci „viu” de privit |
+| `predict` | Întrebare înainte de rulare („Care crește mai înalt?”), apoi rulăm timpul și explicăm |
+| `experiment` | Setezi ghivecele (sau sunt deja setate), rulezi până la ziua N, notezi în jurnal; condiția de câștig se calculează din stare |
+| `measure` | Folosești un instrument nou și notezi valoarea (așa introducem instrumentele) |
+| `microscope` | Deschizi o zonă anume și răspunzi ce vezi |
+| `diagnose` | O plantă suferă; găsești cauza cu instrumente + microscop și alegi remedierea |
+
+### Capitolul de bază
+
+| # | Mini-lecție | Experiment | Primești | Microscop |
+|---|---|---|---|---|
+| 1 | Sămânța | Sămânță uscată vs. înmuiată | stropitoarea, rigla | amidon în cotiledoane |
+| 2 | Germinarea | Sol rece vs. cald; lumină vs. întuneric (surpriză: germinează la fel) | termometrul | vârful rădăcinii |
+| 3 | Lumina | Dulap vs. pervaz | luxmetrul | cloroplaste |
+| 4 | Apa | Puțin / normal / prea mult | umidometrul | stomate, turgescență |
+| 5 | Solul | pH 5 vs. pH 7 | pH-metrul | nodozități (*Rhizobium*) |
+| 6 | Flori și păstăi | Planta sănătoasă până la recoltă | (deblochezi laboratorul liber + Grădina mea) | polen, ovule |
+| 7 | Detectivul de plante | `diagnose` cu cauze combinate (Nivel 2) | Nivelul 2 | toate |
+
+Prima lecție implementată: **3 — Lumina** (cea mai spectaculoasă vizual și ușor de verificat).
+
+---
+
+## UX mobil (prioritar)
+
+- Laboratorul pe mobil: camera arată **un ghiveci odată**, schimbi între ele cu swipe sau taburi (A / B / C). Butonul „Compară” depărtează camera ca să încapă 2 ghivece unul lângă altul, în aceeași scenă (vezi „O singură scenă”).
+- Jos: dock-ul existent, cu controlul timpului (play / viteză / zi), instrumentele deblocate ca butoane rotunde (≥44px) și acțiunile (Udă, Mută, Notează).
+- Citirea unui instrument: cip scurt deasupra dock-ului („Sol: 62% · bine”), cu tap pentru a o nota în jurnal.
+- Lentila microscopului acoperă aproape tot ecranul pe mobil, cu ✕ sus-dreapta. Pe desktop e un panou rotund lângă plantă.
+- Lecțiile: textul pasului e un card scurt sus sau în dock; 3D-ul rămâne zona de gesturi (aceleași reguli ca în `garden-3d-ux-plan.md`).
+
+---
+
+## Grădina mea
+
+Modul existent (timp real, salvat pe cont), mutat pe motorul v2.
+
+### Locația
+
+- Elevul își alege **orașul / zona** dintr-o listă (orașe din România, cu latitudine și longitudine). Implicit: Alexandria, Teleorman.
+- Locația dă soarele (`sun.ts`, ca acum).
+- Opțional, mai târziu: temperatura reală a orașului din [Open-Meteo](https://open-meteo.com/) (gratuit, fără cheie de API, un simplu `fetch`, fără pachet nou). Până atunci, temperatura vine dintr-o curbă zi/noapte pe sezon.
+
+### Buruienile (propunere, de confirmat)
+
+Afară, buruienile sunt normale și au rost la lecție: concurează cu planta pentru apă, lumină și hrană. Dar în timp real nu trebuie să devină o corvoadă (te întorci după 3 zile și găsești planta sufocată).
+
+- Cresc **încet**, iar paguba lor are o **limită**: încetinesc creșterea, dar nu omoară planta singure.
+- Două răspunsuri: **smulgi** (efect imediat, revin) sau pui **mulci** (paie pe sol: mai puține buruieni și mai puțină evaporare; dezavantaj de stabilit, ex. solul se încălzește mai încet primăvara). Așa buruienile devin o decizie, nu o sarcină repetitivă.
+
+## Asset-uri (brief pentru Claude Code / Blender)
+
+Convențiile tehnice rămân cele din [`garden-fasole-assets.md`](./garden-fasole-assets.md) (Y-up, origin la bază, 1 unitate = 1 m, low-poly stilizat, GLB). Pe lângă cele 6 etape:
+
+1. **Etape în plus:** `fasole_seed_imbibed.glb` (umflată), `fasole_radicle.glb` (radiculă).
+2. **Rădăcini modelate la fiecare etapă**, pentru că se văd prin sticlă.
+3. **Ghiveci cu perete de sticlă** (`garden_pot_glass.glb`): pământ secționat, sticla ca material separat (transparență setată în web).
+4. **Noduri cu nume pentru zonele de zoom** (empties), pe fiecare etapă unde există partea: `hotspot_seed`, `hotspot_root_tip`, `hotspot_nodule`, `hotspot_leaf`, `hotspot_stem`, `hotspot_flower`, `hotspot_pod`.
+5. **Materiale separate**, cu nume fixe: `fasole_leaf`, `fasole_stem`, `fasole_root`, `fasole_pod`, ca să le colorăm din cod.
+6. **Morph targets** (shape keys exportate în GLB): `wilt` (ofilit), `etiolated` (întins, subțire, frunze mici) — pe etapele de la răsad încolo.
+7. **Nodozitățile ca obiect separat** (`fasole_nodules`), ca să le putem arăta sau ascunde.
+8. Instrumentele **nu** se modelează în v1 (sunt pictograme 2D în UI).
+
+Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspot-uri, `etiolated`), fiindcă deblochează lecția „Lumina”; apoi restul etapelor.
+
+---
+
+## Implementare — pași mici
+
+1. ✅ **Verificare:** lecția de acum încă merge (login, tabelele `garden_*` în Supabase).
+2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
+3. 🟡 **Laboratorul v1:** prototip cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
+4. 🟡 **Primul capitol:** schema de date + mini-lecția „Lumina”, cu progres local. Lipsesc XP-ul pe server și legarea de pagina reală a lecției.
+5. ⬜ **Microscopul v1:** frunză (cloroplaste, stomate) + rădăcină (perișori, nodozități), 2D din parametri.
+6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
+7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
+8. ⬜ **Grădina mea** pe motorul v2 (migrație în repo-ul de backend) + alegerea orașului + uneltele câștigate + buruieni / mulci.
+
+---
+
+## Stadiul și cum continui
+
+Actualizat la 2026-12-20. Tot ce e mai jos merge doar local: rutele sunt înregistrate în `src/App.tsx` numai când `import.meta.env.DEV` e adevărat, fiindcă folosesc modelele de probă, care nu sunt în repo.
+
+### Cum rulezi
+
+- `npm run dev`, apoi:
+  - `/laborator/fasole` — laboratorul: ghivecele A (dulap) și B (pervaz), schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci.
+  - `/laborator/fasole/lumina` — capitolul „Fasolea” cu mini-lecția „Lumina” (merge și fără cont).
+- Modelele de probă (necesare pentru ambele rute) se generează cu Blender 5.x:
+  `blender -b --factory-startup --python tools/blender/garden_drafts.py`
+  Scriu în `public/garden/fasole/draft/` (ignorat de git): `garden_pot_glass.glb` și etapele `fasole_germ`, `fasole_sprout`, `fasole_grow`, `fasole_flower`, `fasole_mature`.
+- `npm test` — testele motorului (`engine/__tests__`) și ale conținutului lecțiilor (`lessons/__tests__`).
+
+### Harta fișierelor
+
+| Unde | Ce e |
+|---|---|
+| `src/pages/lessons/templates/garden/engine/` | Simularea v2, funcții pure: `types.ts`, `curves.ts` (trapez), `fasoleCurves.ts` (valorile fasolei), `environment.ts` (`PLACES`, `SOILS`, condițiile pe oră), `step.ts` (o oră de simulare), `run.ts` (`runPot` cu evenimente: udat, schimbare de mediu) |
+| `.../garden/lab/potTimeline.ts` | Un ghiveci = setări de start + schimbări pe ore; `simulatePot` recalculează de la zero (ieftin: ~1700 de pași) |
+| `.../garden/lab/useLabClock.ts` | Ceasul virtual: viteză, oprire la o oră dată (`stopAt`), pornire de la o oră dată |
+| `.../garden/lab/LabScene.tsx`, `PotPlant.tsx`, `labModels.ts` | Scena 3D unică: ghivecele, camera care se reîncadrează, alegerea modelului pe etapă și culorile / deformările din starea plantei |
+| `.../garden/lessons/` | `GardenChapterView` (harta capitolului), `GardenLessonPlayer` (pașii), `labSetup.ts` (condiții, luxmetru, mesaje de eșec) |
+| `src/content/garden/chapters/` | Conținutul ca date: `types.ts` (schema pașilor), `fasole-lumina.ts`, `index.ts` (`CHAPTER_FASOLE`) |
+| `src/pages/lessons/BeanLabPage.tsx`, `BeanLessonPage.tsx` | Paginile de dezvoltare |
+| `tools/blender/garden_drafts.py` | Generatorul modelelor de probă |
+
+Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clasele CSS `circuit-chapter-*` / `circuit-lesson-*`, `CircuitEditorFrame` (cadrul pe tot ecranul), `RichText` și hook-ul de progres `useChapterProgress`.
+
+### Convenții care nu se văd din cod
+
+- **Simularea e deterministă.** Un pas de lecție care pornește din ziua N arată exact ca și cum ai fi rulat de la zero, așa că pașii nu își transmit starea între ei.
+- **Pașii de lecție pornesc și se opresc la prânz** (`dayToHour` = ziua × 24 + 4; ora 0 a experimentului e 08:00), ca scena să fie luminată. Cât timp ceasul rulează în lecție, scena rămâne luminată, ca ziua și noaptea să nu clipească.
+- **Conținutul e verificat prin simulare** (`lessons/__tests__/chapters.test.ts`): varianta corectă de la `predict` trebuie să iasă (câmpul `truth`), `solution` de la `experiment` trebuie să câștige, iar „nu fac nimic” să piardă. Dacă recalibrezi motorul și un test pică, textul lecției nu mai e adevărat.
+- **Modelele finale** (făcute de Claude Code în Blender) trebuie să păstreze contractul celor de probă: numele materialelor (`fasole_leaf`, `fasole_stem`, `fasole_cotyledon`, `fasole_root`, `fasole_nodule`, `pot_glass`, `soil` etc.), shape keys `wilt` și `etiolated`, obiectul separat `fasole_nodules`, empties `hotspot_*`, axa plantei în x = 0, y = 0, lipită de sticlă. Sursa de adevăr pentru detalii e scriptul `garden_drafts.py`.
+
+### O mini-lecție nouă
+
+1. Fișier nou în `src/content/garden/chapters/` (vezi `fasole-lumina.ts`), adăugat în `CHAPTER_FASOLE.lessons` în ordinea din „Capitolul de bază”.
+2. Dacă e nevoie de un tip de pas sau de o acțiune nouă (ex. udare, sol), extinzi `types.ts` și `GardenLessonPlayer.tsx`; testele de conținut acoperă automat pașii `predict` și `experiment`.
+3. Explorezi întâi în simulare ce iese de fapt (înălțimi, ziua în care moare planta), apoi scrii textul.
+4. Pentru XP pe cont: id-ul mini-lecției și XP-ul trebuie adăugate în lista albă din migrația `lesson_item_progress` din `colabme-server` (vezi testul `circuit/logic/__tests__/serverItems.test.ts`).
+
+### Ce urmează (în ordine)
+
+1. **XP pe server:** migrație în `colabme-server` cu `fasole-lumina` (20 XP). Până atunci, progresul rămâne local și pentru cei logați (hook-ul trece singur pe localStorage).
+2. **Legarea de pagina reală:** capitolul se deschide din lecția cu fasolea (`/lectii/...`, `PlantTamagotchiTemplate`), probabil prin `metadata.chapter`, ca la circuite; „Grădina mea” rămâne modul în timp real.
+3. **Modelele finale** în `public/garden/fasole/` și schimbarea căilor din `labModels.ts` (azi `DRAFT`). Abia apoi rutele pot ieși din „doar dev”.
+4. **Microscopul v1** și pasul `microscope` (în „Lumina”: cloroplastele).
+5. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
+6. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
+7. **Componentele comune** (cadru, text, hook de progres, stiluri) mutate din `circuit/` într-un loc comun, când apare al treilea tip de lecții.
+
+## Întrebări deschise
+
+- Buruienile din Grădina mea: confirmăm varianta „cresc încet, pagubă limitată, smulgi sau mulci”?
+- Mulciul: ce dezavantaj îi dăm, ca să rămână o alegere și nu o soluție universală?

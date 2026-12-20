@@ -1,0 +1,495 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
+import type {
+  ConceptStep,
+  ExperimentStep,
+  GardenMiniLesson,
+  GardenStep,
+  LabSetup,
+  MeasureStep,
+  PredictStep,
+  ToolId,
+} from "../../../../../content/garden/chapters/types";
+import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
+import RichText, { RichInline } from "../../circuit/components/RichText";
+import { PLACES, type PlaceId } from "../engine/environment";
+import type { PlantState } from "../engine/types";
+import { daylightAt, leafTone, settingsAt, simulatePot, withChange, type PotTimeline } from "../lab/potTimeline";
+import { useLabClock } from "../lab/useLabClock";
+import { checkConditions, dayToHour, failFeedback, luxmeterReading, setupToPots } from "./labSetup";
+
+const LabScene = lazy(() => import("../lab/LabScene"));
+
+/** În lecții, două săptămâni trec în ~6 secunde. */
+const LESSON_SPEED = 48;
+
+const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul" };
+
+interface GardenLessonPlayerProps {
+  lesson: GardenMiniLesson;
+  number: number;
+  alreadyDone: boolean;
+  onFinish: () => void;
+  onExit: () => void;
+  onNext?: () => void;
+}
+
+/** O mini-lecție din grădină pe tot ecranul: pașii pe rând, apoi ecranul de final cu XP. */
+export default function GardenLessonPlayer({ lesson, number, alreadyDone, onFinish, onExit, onNext }: GardenLessonPlayerProps) {
+  const [index, setIndex] = useState(0);
+  // Starea de la deschidere: după `onFinish` părintele o marchează terminată, dar XP-ul l-am câștigat acum.
+  const [doneBefore] = useState(alreadyDone);
+  const [solvedSteps, setSolvedSteps] = useState<Set<number>>(() => new Set());
+  const [finished, setFinished] = useState(false);
+  const step = lesson.steps[index];
+  const last = index === lesson.steps.length - 1;
+  const completed = doneBefore || solvedSteps.has(index);
+
+  const markCompleted = useCallback(
+    () => setSolvedSteps((prev) => (prev.has(index) ? prev : new Set(prev).add(index))),
+    [index],
+  );
+
+  const canOpen = (i: number) => doneBefore || i === 0 || solvedSteps.has(i) || solvedSteps.has(i - 1);
+
+  const next = () => {
+    if (last) {
+      onFinish();
+      setFinished(true);
+      return;
+    }
+    setIndex(index + 1);
+  };
+
+  return (
+    <CircuitEditorFrame fullscreen onExitFullscreen={onExit}>
+      <div className="circuit-lesson garden-lesson">
+        <header className="circuit-lesson-head">
+          <span className="circuit-lesson-title">
+            {number}. {lesson.title}
+          </span>
+          <ol className="circuit-lesson-dots" aria-label={`Pasul ${index + 1} din ${lesson.steps.length}`}>
+            {lesson.steps.map((s, i) => (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  className={
+                    i === index && !finished ? "current" : doneBefore || solvedSteps.has(i) || finished ? "done" : ""
+                  }
+                  disabled={!canOpen(i) || (i === index && !finished)}
+                  aria-label={`Pasul ${i + 1}`}
+                  aria-current={i === index && !finished ? "step" : undefined}
+                  onClick={() => {
+                    setFinished(false);
+                    setIndex(i);
+                  }}
+                />
+              </li>
+            ))}
+          </ol>
+        </header>
+
+        {finished ? (
+          <LessonEnd lesson={lesson} alreadyDone={doneBefore} onExit={onExit} onNext={onNext} />
+        ) : (
+          <StepView
+            key={step.id}
+            step={step}
+            completed={completed}
+            onCompleted={markCompleted}
+            next={
+              <button type="button" className="circuit-lesson-next" disabled={!completed} onClick={next}>
+                {last ? "Termină" : "Continuă →"}
+              </button>
+            }
+          />
+        )}
+      </div>
+    </CircuitEditorFrame>
+  );
+}
+
+function LessonEnd({ lesson, alreadyDone, onExit, onNext }: {
+  lesson: GardenMiniLesson;
+  alreadyDone: boolean;
+  onExit: () => void;
+  onNext?: () => void;
+}) {
+  const tools = (lesson.unlocksTools ?? []).map((t) => TOOL_LABEL[t]);
+  return (
+    <div className="circuit-lesson-end">
+      <div className="circuit-lesson-end-badge" aria-hidden="true">✓</div>
+      <h3>Mini-lecție terminată!</h3>
+      <p className="circuit-lesson-end-xp">
+        {alreadyDone ? "Ai primit deja XP-ul pentru asta." : `+${XP_BY_DIFFICULTY[lesson.difficulty]} XP`}
+      </p>
+      {tools.length > 0 && <p className="circuit-lesson-end-summary">Rămâi cu: {tools.join(", ")}.</p>}
+      <p className="circuit-lesson-end-summary">
+        <strong>Ce ai învățat:</strong> {lesson.summary}
+      </p>
+      <div className="circuit-lesson-end-actions">
+        <button type="button" className="circuit-help-back" onClick={onExit}>
+          Înapoi la capitol
+        </button>
+        {onNext && (
+          <button type="button" className="circuit-lesson-next" onClick={onNext}>
+            Următoarea mini-lecție →
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Ghivecele unui pas, pe ceasul lui. Fiecare pas pornește de la zero (componenta are `key`). */
+function useStepLab(setup: LabSetup | undefined) {
+  const startHour = setup ? dayToHour(setup.day) : 0;
+  const clock = useLabClock(LESSON_SPEED, startHour);
+  const [pots, setPots] = useState<PotTimeline[]>(() => (setup ? setupToPots(setup) : []));
+  const plants = useMemo(
+    () => Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, clock.hour).plant])) as Record<string, PlantState>,
+    [pots, clock.hour],
+  );
+
+  /** Rulează de la ora de start (sau de unde a rămas) până la ziua dată. */
+  const runTo = useCallback(
+    (day: number) => {
+      clock.setStopAt(dayToHour(day));
+      clock.setPlaying(true);
+    },
+    [clock],
+  );
+
+  const restart = useCallback(() => {
+    clock.setPlaying(false);
+    clock.seek(startHour);
+    if (setup) setPots(setupToPots(setup));
+  }, [clock, setup, startHour]);
+
+  const move = (potId: string, place: PlaceId) =>
+    setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, { place }, clock.hour) : p)));
+
+  return { clock, pots, plants, runTo, restart, move, startHour };
+}
+
+type StepLab = ReturnType<typeof useStepLab>;
+
+interface StepProps<S> {
+  step: S;
+  /** Pasul e deja rezolvat (acum sau la o trecere anterioară prin lecție) */
+  completed: boolean;
+  onCompleted: () => void;
+  next: ReactNode;
+}
+
+function StepView({ step, ...rest }: StepProps<GardenStep>) {
+  switch (step.kind) {
+    case "concept":
+      return <ConceptView step={step} {...rest} />;
+    case "predict":
+      return <PredictView step={step} {...rest} />;
+    case "measure":
+      return <MeasureView step={step} {...rest} />;
+    case "experiment":
+      return <ExperimentView step={step} {...rest} />;
+  }
+}
+
+/** Explicația apare după o acțiune; pe telefon textul pasului e scurt, așa că o aducem în vedere. */
+function Feedback({ ok, children }: { ok: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
+  return (
+    <p ref={ref} className={`circuit-lesson-feedback ${ok ? "ok" : "no"}`} role="status">
+      {children}
+    </p>
+  );
+}
+
+function LabStage({ lab, children }: { lab: StepLab; children?: ReactNode }) {
+  const { clock, pots, plants } = lab;
+  // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
+  const daylight = clock.playing ? 1 : daylightAt(clock.hour);
+  return (
+    <div className="garden-lesson-lab">
+      <div className="garden-lesson-stage">
+        <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
+          <LabScene
+            pots={pots.map((pot) => ({
+              id: pot.id,
+              label: `${pot.id} · ${PLACES[settingsAt(pot, clock.hour).place].short}`,
+              plant: plants[pot.id],
+            }))}
+            focus="all"
+            daylight={daylight}
+          />
+        </Suspense>
+        <p className="garden-lesson-day" aria-live="off">
+          Ziua {Math.floor(clock.hour / 24)}
+        </p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function PotChips({ lab, extra }: { lab: StepLab; extra?: (pot: PotTimeline) => ReactNode }) {
+  return (
+    <ul className="garden-lesson-pots">
+      {lab.pots.map((pot) => {
+        const p = lab.plants[pot.id];
+        return (
+          <li key={pot.id} className="garden-lesson-pot">
+            <span className="garden-lesson-pot-name">
+              {pot.id} · {PLACES[settingsAt(pot, lab.clock.hour).place].short}
+            </span>
+            <span className="garden-lesson-pot-info">
+              {p.germination < 1 ? "sămânță în pământ" : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p)}`}
+            </span>
+            {extra?.(pot)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function ConceptView({ step, onCompleted, next }: StepProps<ConceptStep>) {
+  useEffect(() => {
+    onCompleted();
+  }, [onCompleted]);
+  const lab = useStepLab(step.lab);
+  return (
+    <>
+      <section className={`circuit-lesson-text ${step.lab ? "" : "circuit-lesson-text--full"}`}>
+        {step.title && <h3>{step.title}</h3>}
+        <RichText text={step.text} />
+        {step.aside && (
+          <details className="circuit-lesson-aside">
+            <summary>💡 Știai că?</summary>
+            <RichText text={step.aside} />
+          </details>
+        )}
+      </section>
+      {step.lab && (
+        <LabStage lab={lab}>
+          <PotChips lab={lab} />
+        </LabStage>
+      )}
+      <footer className="circuit-lesson-bar">
+        <span />
+        {next}
+      </footer>
+    </>
+  );
+}
+
+function PredictView({ step, onCompleted, next }: StepProps<PredictStep>) {
+  const lab = useStepLab(step.lab);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const done = chosen !== null && !lab.clock.playing && lab.clock.hour >= dayToHour(step.run_to_day);
+  const correct = chosen !== null && step.options[chosen].correct === true;
+
+  useEffect(() => {
+    if (done) onCompleted();
+  }, [done, onCompleted]);
+
+  const replay = () => {
+    lab.restart();
+    lab.runTo(step.run_to_day);
+  };
+
+  return (
+    <>
+      <section className="circuit-lesson-text">
+        <p className="circuit-lesson-kind">🤔 Ce crezi?</p>
+        <h3>
+          <RichInline text={step.question} />
+        </h3>
+        <div className="circuit-lesson-options" role="group" aria-label="Variante">
+          {step.options.map((o, i) => (
+            <button
+              key={i}
+              type="button"
+              className={[
+                "circuit-lesson-option",
+                done && o.correct ? "correct" : "",
+                done && i === chosen && !o.correct ? "wrong" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              disabled={chosen !== null}
+              aria-pressed={i === chosen}
+              onClick={() => {
+                setChosen(i);
+                lab.runTo(step.run_to_day);
+              }}
+            >
+              <RichInline text={o.text} />
+            </button>
+          ))}
+        </div>
+        {chosen === null && <p className="circuit-lesson-note">Alege o variantă, apoi urmărește ghivecele.</p>}
+        {chosen !== null && !done && <p className="circuit-lesson-note">Trece timpul… urmărește ghivecele.</p>}
+        {done && (
+          <Feedback ok={correct}>
+            {correct ? "Exact! " : "Nu chiar. "}
+            <RichInline text={step.explain_after} />
+          </Feedback>
+        )}
+      </section>
+      <LabStage lab={lab}>
+        <PotChips lab={lab} />
+      </LabStage>
+      <footer className="circuit-lesson-bar">
+        <div className="circuit-lesson-tools">
+          {done && (
+            <button type="button" className="circuit-help-back" onClick={replay}>
+              ↺ Vezi din nou
+            </button>
+          )}
+        </div>
+        {next}
+      </footer>
+    </>
+  );
+}
+
+function LuxBadge({ place }: { place: PlaceId }) {
+  const r = luxmeterReading(place);
+  return (
+    <span className={`garden-lesson-lux is-${r.level}`}>
+      💡 {r.label}
+      {r.hours > 0 && ` · ${r.hours} ore/zi`}
+    </span>
+  );
+}
+
+function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
+  const lab = useStepLab(step.lab);
+  const [measured, setMeasured] = useState<Set<string>>(() => new Set());
+  const done = lab.pots.every((p) => measured.has(p.id));
+
+  useEffect(() => {
+    if (done) onCompleted();
+  }, [done, onCompleted]);
+
+  return (
+    <>
+      <section className="circuit-lesson-text">
+        <p className="circuit-lesson-kind">📟 Măsoară</p>
+        <h3>
+          <RichInline text={step.goal} />
+        </h3>
+        {done && (
+          <Feedback ok>
+            ✓ <RichInline text={step.explain_after} />
+          </Feedback>
+        )}
+      </section>
+      <LabStage lab={lab}>
+        <PotChips
+          lab={lab}
+          extra={(pot) =>
+            measured.has(pot.id) ? (
+              <LuxBadge place={settingsAt(pot, lab.clock.hour).place} />
+            ) : (
+              <button
+                type="button"
+                className="bean-lab-chip garden-lesson-measure"
+                onClick={() => setMeasured((prev) => new Set(prev).add(pot.id))}
+              >
+                Măsoară lumina
+              </button>
+            )
+          }
+        />
+      </LabStage>
+      <footer className="circuit-lesson-bar">
+        <span />
+        {next}
+      </footer>
+    </>
+  );
+}
+
+function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep>) {
+  const lab = useStepLab(step.lab);
+  const { clock } = lab;
+  const [hintsShown, setHintsShown] = useState(0);
+  const endHour = dayToHour(step.run_to_day);
+  const ended = !clock.playing && clock.hour >= endHour;
+  const won = ended && checkConditions(step.win, lab.plants);
+  const movedPot = lab.pots.find((p) => p.id === step.move.pot);
+  const currentPlace = movedPot ? settingsAt(movedPot, clock.hour).place : undefined;
+
+  useEffect(() => {
+    if (won) onCompleted();
+  }, [won, onCompleted]);
+
+  return (
+    <>
+      <section className="circuit-lesson-text">
+        <p className="circuit-lesson-kind">🧪 Experiment</p>
+        <h3>
+          <RichInline text={step.goal} />
+        </h3>
+        {step.hints.slice(0, hintsShown).map((h, i) => (
+          <p key={i} className="circuit-challenge-hint">
+            💡 <RichInline text={h} />
+          </p>
+        ))}
+        {ended && (
+          <Feedback ok={won}>
+            {won ? "✓ " : ""}
+            <RichInline text={won ? step.explain_after : failFeedback(step, lab.plants)} />
+          </Feedback>
+        )}
+      </section>
+      <LabStage lab={lab}>
+        <PotChips lab={lab} />
+        <div className="garden-lesson-move" role="group" aria-label={`Mută ghiveciul ${step.move.pot}`}>
+          <span>Mută ghiveciul {step.move.pot}:</span>
+          {step.move.places.map((place) => (
+            <button
+              key={place}
+              type="button"
+              className="bean-lab-chip"
+              aria-pressed={currentPlace === place}
+              disabled={clock.playing || ended}
+              onClick={() => lab.move(step.move.pot, place)}
+            >
+              {PLACES[place].short}
+            </button>
+          ))}
+        </div>
+      </LabStage>
+      <footer className="circuit-lesson-bar">
+        <div className="circuit-lesson-tools">
+          {!ended && (
+            <button
+              type="button"
+              className="circuit-lesson-next garden-lesson-play"
+              onClick={() => (clock.playing ? clock.setPlaying(false) : lab.runTo(step.run_to_day))}
+            >
+              {clock.playing ? "Pauză" : clock.hour > lab.startHour ? "Continuă timpul" : `Pornește până în ziua ${step.run_to_day}`}
+            </button>
+          )}
+          {ended && !won && (
+            <button type="button" className="circuit-help-back" onClick={lab.restart}>
+              ↺ Încearcă din nou
+            </button>
+          )}
+          {!won && hintsShown < step.hints.length && (
+            <button type="button" className="circuit-help-back" onClick={() => setHintsShown(hintsShown + 1)}>
+              💡 Indiciu {step.hints.length > 1 ? `(${hintsShown + 1}/${step.hints.length})` : ""}
+            </button>
+          )}
+        </div>
+        {(won || completed) && next}
+      </footer>
+    </>
+  );
+}

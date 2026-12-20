@@ -5202,6 +5202,321 @@ body.circuit-is-dragging * {
   margin-top: 8px;
 }
 
+/* Laboratorul de fasole (prototip, /laborator/fasole) */
+
+.bean-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.bean-lab-head h1 {
+  margin: 0 0 4px;
+  font-size: clamp(1.3rem, 5vw, 1.8rem);
+}
+
+.bean-lab-stage {
+  position: relative;
+  height: clamp(320px, 55vh, 560px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-soft);
+  touch-action: none;
+}
+
+.bean-lab-loading {
+  padding: 16px;
+}
+
+.bean-lab-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(14, 10, 24, 0.78);
+  color: var(--text);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.bean-lab-time {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bean-lab-time-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bean-lab-play {
+  margin-top: 0;
+  min-width: 112px;
+}
+
+.bean-lab-speeds,
+.bean-lab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bean-lab-chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bean-lab-chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.bean-lab-clock {
+  margin: 0 0 0 auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.bean-lab-slider {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+}
+
+.bean-lab-reset {
+  margin-left: auto;
+}
+
+.bean-lab-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.bean-lab-cards[data-focus="A"] .bean-lab-card[data-pot="B"],
+.bean-lab-cards[data-focus="B"] .bean-lab-card[data-pot="A"] {
+  display: none;
+}
+
+.bean-lab-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bean-lab-status {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.bean-lab-status.is-growing,
+.bean-lab-status.is-mature {
+  border-color: rgba(134, 239, 172, 0.45);
+  color: #86efac;
+}
+
+.bean-lab-status.is-stressed {
+  border-color: rgba(251, 191, 36, 0.5);
+  color: var(--gold);
+}
+
+.bean-lab-status.is-dead {
+  border-color: rgba(248, 113, 113, 0.5);
+  color: #f87171;
+}
+
+.bean-lab-settings {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+.bean-lab-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.bean-lab-settings select {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.bean-lab-readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.bean-lab-readings div {
+  display: flex;
+  flex-direction: column;
+}
+
+.bean-lab-readings dt {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+.bean-lab-readings dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 600px) {
+  .bean-lab-settings {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
+  }
+
+  .bean-lab-readings {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .bean-lab-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bean-lab-cards .bean-lab-card[data-pot] {
+    display: block;
+  }
+
+  .bean-lab-settings {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bean-lab-readings {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Mini-lecțiile din grădină (folosesc aspectul lecțiilor de la circuite) */
+
+.garden-lesson-lab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.garden-lesson-stage {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  background: var(--bg-soft);
+  touch-action: none;
+}
+
+.garden-lesson-day {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  margin: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(14, 10, 24, 0.78);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.garden-lesson-pots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 6px 8px;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.garden-lesson-pot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+
+.garden-lesson-pot-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.garden-lesson-pot-info {
+  color: var(--text-dim);
+}
+
+.garden-lesson-measure {
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+.garden-lesson-lux {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.garden-lesson-lux.is-none {
+  color: #f87171;
+}
+
+.garden-lesson-lux.is-low {
+  color: var(--gold);
+}
+
+.garden-lesson-lux.is-ok,
+.garden-lesson-lux.is-high {
+  color: #86efac;
+}
+
+.garden-lesson-move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 6px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.garden-lesson-play {
+  margin-left: 0;
+}
+
 .circuit-help-btn {
   display: inline-flex;
   align-items: center;

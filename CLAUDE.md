@@ -17,7 +17,7 @@ Sursa unică de adevăr rămâne acolo; acest fișier doar le importă și adaug
 | Template circuit electric (`src/pages/lessons/templates/Circuit*`, `circuit/`, `src/content/circuits/`) | `docs/circuit-revamp.md`, `docs/circuit-step2.md`, `.cursor/rules/circuit-electric-context.mdc`, `.cursor/skills/circuit-electric/SKILL.md` |
 | 3D / R3F (`ModelBox`, `ModelViewer3D`, GLB, template-uri 3D) | `.cursor/skills/web3d-r3f/SKILL.md` |
 | Cont, login, emailuri, GDPR (`src/pages/*Login*`, `Register*`, `*Password*`, `legal/`) | `docs/auth-gdpr-audit.md` |
-| Grădina / fasole | `docs/garden-3d-ux-plan.md`, `docs/garden-fasole-assets.md`, `docs/garden-reference-photos.md` |
+| Grădina / fasole (`src/pages/lessons/templates/garden/`, `PlantTamagotchiTemplate.tsx`, `src/content/garden/`, `tools/blender/`, `public/garden/`) | `docs/garden-lab-plan.md` (planul curent: laborator, microscop, lecții, brief Blender; secțiunea „Stadiul și cum continui” spune ce e gata și ce urmează), `docs/garden-3d-ux-plan.md`, `docs/garden-fasole-assets.md`, `docs/garden-reference-photos.md` |
 
 ## Comenzi
 

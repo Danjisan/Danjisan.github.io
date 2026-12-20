@@ -1,0 +1,62 @@
+import type { Environment } from "./types";
+
+/** Ora 0 a unui experiment începe dimineața. */
+export const START_HOUR_OF_DAY = 8;
+
+export interface Conditions {
+  /** 0..24 */
+  hourOfDay: number;
+  /** Lumina în acest moment, 0..1 */
+  light: number;
+  isDay: boolean;
+  airTempC: number;
+  soilTempC: number;
+}
+
+/** Condițiile la ora `hour` a experimentului (poate fi fracționară). */
+export function conditionsAt(env: Environment, hour: number): Conditions {
+  const hourOfDay = (((START_HOUR_OF_DAY + hour) % 24) + 24) % 24;
+  const sunrise = 12 - env.photoperiodH / 2;
+  const sinceSunrise = hourOfDay - sunrise;
+  const isDay = env.photoperiodH > 0 && sinceSunrise > 0 && sinceSunrise < env.photoperiodH;
+  const light = isDay ? env.light * Math.sin((Math.PI * sinceSunrise) / env.photoperiodH) : 0;
+  // Aerul e cel mai cald pe la 15, solul puțin mai târziu și cu variație mai mică.
+  const airTempC = env.airTempC + env.tempSwingC * Math.cos((2 * Math.PI * (hourOfDay - 15)) / 24);
+  const soilTempC = env.soilTempC + env.tempSwingC * 0.3 * Math.cos((2 * Math.PI * (hourOfDay - 17)) / 24);
+  return { hourOfDay, light, isDay, airTempC, soilTempC };
+}
+
+type PlaceSettings = Pick<Environment, "light" | "photoperiodH" | "airTempC" | "soilTempC" | "tempSwingC">;
+
+export const PLACES = {
+  dulap: { label: "Dulap (întuneric)", short: "Dulap", light: 0, photoperiodH: 0, airTempC: 21, soilTempC: 20, tempSwingC: 1 },
+  camera: { label: "Mijlocul camerei", short: "Cameră", light: 0.25, photoperiodH: 12, airTempC: 22, soilTempC: 21, tempSwingC: 2 },
+  pervaz: { label: "Pervaz", short: "Pervaz", light: 0.6, photoperiodH: 12, airTempC: 22, soilTempC: 21, tempSwingC: 3 },
+  afara: { label: "Afară, la soare", short: "Afară", light: 1, photoperiodH: 14, airTempC: 24, soilTempC: 22, tempSwingC: 5 },
+  lampa: { label: "Sub lampa de creștere", short: "Lampă", light: 0.8, photoperiodH: 16, airTempC: 23, soilTempC: 22, tempSwingC: 1 },
+} satisfies Record<string, PlaceSettings & { label: string; short: string }>;
+
+export type PlaceId = keyof typeof PLACES;
+
+export const SOILS = {
+  acid: { label: "Acid", soilPH: 5 },
+  neutru: { label: "Neutru", soilPH: 6.5 },
+  bazic: { label: "Bazic", soilPH: 8 },
+} as const;
+
+export type SoilId = keyof typeof SOILS;
+
+/** Mediu complet pentru un loc; implicit sol neutru și udare normală. */
+export function makeEnvironment(place: PlaceId, overrides: Partial<Environment> = {}): Environment {
+  const { light, photoperiodH, airTempC, soilTempC, tempSwingC } = PLACES[place];
+  return {
+    light,
+    photoperiodH,
+    airTempC,
+    soilTempC,
+    tempSwingC,
+    soilPH: SOILS.neutru.soilPH,
+    watering: "normal",
+    ...overrides,
+  };
+}

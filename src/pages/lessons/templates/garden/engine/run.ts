@@ -1,0 +1,61 @@
+import { clamp01 } from "./curves";
+import { initialPlant, stepHour } from "./step";
+import type { Environment, PlantState, SpeciesCurves } from "./types";
+
+/** Cât ridică umiditatea o udare manuală. */
+export const WATER_AMOUNT = 0.3;
+
+/** Ce face elevul (sau lecția) la ora `at` a experimentului. */
+export type PotEvent =
+  | { at: number; kind: "water"; amount?: number }
+  | { at: number; kind: "env"; env: Partial<Environment> };
+
+export interface PotRun {
+  plant: PlantState;
+  env: Environment;
+}
+
+function applyEvent(run: PotRun, event: PotEvent): PotRun {
+  if (event.kind === "env") return { plant: run.plant, env: { ...run.env, ...event.env } };
+  if (run.plant.status === "dead" || run.plant.status === "harvested") return run;
+  return {
+    plant: {
+      ...run.plant,
+      soilMoisture: clamp01(run.plant.soilMoisture + (event.amount ?? WATER_AMOUNT)),
+    },
+    env: run.env,
+  };
+}
+
+/**
+ * Rulează un ghiveci de la `fromHour` la `toHour` (ore întregi ale experimentului).
+ * Același input dă mereu același rezultat, iar o rulare pe bucăți (cu `plant` și `env`
+ * luate din bucata anterioară) dă același rezultat ca una dintr-o bucată — așa se poate
+ * derula înapoi recalculând, fără să stocăm fiecare oră.
+ * Un eveniment se aplică la începutul orei `floor(at)`.
+ */
+export function runPot(opts: {
+  curves: SpeciesCurves;
+  env: Environment;
+  plant?: PlantState;
+  events?: PotEvent[];
+  fromHour?: number;
+  toHour: number;
+}): PotRun {
+  const start = Math.floor(opts.fromHour ?? 0);
+  const end = Math.floor(opts.toHour);
+  const events = (opts.events ?? [])
+    .filter((e) => e.at >= start && e.at < end)
+    .sort((a, b) => a.at - b.at);
+
+  let run: PotRun = { plant: opts.plant ?? initialPlant(), env: opts.env };
+  let next = 0;
+  for (let hour = start; hour < end; hour++) {
+    while (next < events.length && Math.floor(events[next].at) === hour) {
+      run = applyEvent(run, events[next]);
+      next++;
+    }
+    run = { plant: stepHour(run.plant, run.env, opts.curves, hour), env: run.env };
+  }
+  return run;
+}
