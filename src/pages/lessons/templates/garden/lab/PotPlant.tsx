@@ -1,6 +1,16 @@
 import { useLayoutEffect, useMemo, useState } from "react";
 import { Center, Html, useGLTF } from "@react-three/drei";
-import { Matrix4, Quaternion, Vector3, type Color, type Mesh, type MeshStandardMaterial, type Object3D } from "three";
+import {
+  Color as ThreeColor,
+  Matrix4,
+  Quaternion,
+  Vector3,
+  type Color,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+} from "three";
+import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState } from "../engine/types";
 import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import {
@@ -19,6 +29,12 @@ import {
 export type MicroPick = (zone: MicroZone, point: Vector3) => void;
 
 type Point = [number, number, number];
+
+/** Interiorul ghiveciului din `garden_pot_glass.glb`: lățimea și adâncimea pământului, cu centrul pe Z (vezi `tools/blender`). */
+const POT_WIDTH = 0.129;
+const POT_DEPTH = 0.0355;
+const POT_SOIL_Z = -0.0182;
+const PUDDLE_COLOR = "#3f9be8";
 
 for (const url of ALL_MODEL_URLS) useGLTF.preload(url);
 
@@ -78,6 +94,29 @@ function Pot({ soilColor, shade }: { soilColor: string; shade: number }) {
     });
   }, [root, soilColor, shade]);
   return <primitive object={root} />;
+}
+
+/** Peste `optHigh` pământul nu mai ține apa: apare un strat de apă deasupra, cu atât mai gros cu cât e mai ud. */
+function Puddle({ moisture, shade }: { moisture: number; shade: number }) {
+  const color = useMemo(() => new ThreeColor(PUDDLE_COLOR).multiplyScalar(shade), [shade]);
+  const { optHigh, max } = FASOLE_CURVES.moisture;
+  const t = Math.min(1, (moisture - optHigh) / (max - optHigh));
+  if (t <= 0) return null;
+  const depth = 0.004 + 0.006 * t;
+  return (
+    <mesh position={[0, depth / 2, POT_SOIL_Z]}>
+      <boxGeometry args={[POT_WIDTH, depth, POT_DEPTH]} />
+      <meshStandardMaterial
+        color={color}
+        emissive={color}
+        emissiveIntensity={0.25}
+        transparent
+        opacity={0.55 + 0.25 * t}
+        roughness={0.08}
+        depthWrite={false}
+      />
+    </mesh>
+  );
 }
 
 interface Anchor {
@@ -219,6 +258,7 @@ export default function PotPlant({ plant, shade = 1, microZone, onMicroPick }: {
   return (
     <group>
       <Pot soilColor={look.colors.soil} shade={shade} />
+      <Puddle moisture={plant.soilMoisture} shade={shade} />
       {model ? (
         <Plant url={model.url} look={look} shade={shade} zones={zones} onPick={onPick} />
       ) : (

@@ -7,6 +7,7 @@ import type {
   GardenStep,
   LabSetup,
   MeasureStep,
+  MeterId,
   MicroscopeStep,
   PredictStep,
   ToolId,
@@ -15,7 +16,7 @@ import type { LabMicroscope } from "../lab/LabScene";
 import { ZONE_LABEL } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
-import { PLACES, type PlaceId } from "../engine/environment";
+import { PLACES } from "../engine/environment";
 import type { PlantState } from "../engine/types";
 import {
   daylightAt,
@@ -24,10 +25,22 @@ import {
   settingsAt,
   simulatePot,
   withChange,
+  WATERING_LABEL,
+  type PotSettings,
   type PotTimeline,
 } from "../lab/potTimeline";
 import { useLabClock } from "../lab/useLabClock";
-import { checkConditions, dayToHour, failFeedback, luxmeterReading, setupToPots } from "./labSetup";
+import {
+  checkConditions,
+  controlChange,
+  controlLabel,
+  dayToHour,
+  failFeedback,
+  luxmeterReading,
+  moistureReading,
+  setupToPots,
+  type MeterReading,
+} from "./labSetup";
 
 const LabScene = lazy(() => import("../lab/LabScene"));
 
@@ -37,7 +50,7 @@ const LESSON_SPEED = 48;
 /** În experiment microscopul e la îndemână, dar pornește închis. */
 const EXPERIMENT_MICROSCOPE: LabMicroscope = {};
 
-const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", microscope: "microscopul" };
+const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", microscope: "microscopul" };
 
 function listRo(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} și ${items[items.length - 1]}`;
@@ -184,13 +197,25 @@ function useStepLab(setup: LabSetup | undefined) {
     if (setup) setPots(setupToPots(setup));
   }, [clock, setup, startHour]);
 
-  const move = (potId: string, place: PlaceId) =>
-    setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, { place }, clock.hour) : p)));
+  const change = (potId: string, settings: Partial<PotSettings>) =>
+    setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
 
-  return { clock, pots, plants, runTo, restart, move, startHour };
+  return { clock, pots, plants, runTo, restart, change, startHour };
 }
 
 type StepLab = ReturnType<typeof useStepLab>;
+
+/** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, udarea sau amândouă. */
+function potName(lab: StepLab, pot: PotTimeline): string {
+  const all = lab.pots.flatMap((p) => [p.start, settingsAt(p, lab.clock.hour)]);
+  const s = settingsAt(pot, lab.clock.hour);
+  const placesDiffer = new Set(all.map((x) => x.place)).size > 1;
+  const wateringDiffers = new Set(all.map((x) => x.watering)).size > 1;
+  const parts = [pot.id];
+  if (placesDiffer || !wateringDiffers) parts.push(PLACES[s.place].short);
+  if (wateringDiffers) parts.push(`Udare ${WATERING_LABEL[s.watering].toLowerCase()}`);
+  return parts.join(" · ");
+}
 
 interface StepProps<S> {
   step: S;
@@ -242,7 +267,7 @@ function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: La
               const place = settingsAt(pot, clock.hour).place;
               return {
                 id: pot.id,
-                label: `${pot.id} · ${PLACES[place].short}`,
+                label: potName(lab, pot),
                 plant: plants[pot.id],
                 place,
                 // Cât timp rulează repede, raza arată lumina de zi a locului, ca să nu clipească.
@@ -271,11 +296,13 @@ function PotChips({ lab, extra }: { lab: StepLab; extra?: (pot: PotTimeline) => 
         const p = lab.plants[pot.id];
         return (
           <li key={pot.id} className="garden-lesson-pot">
-            <span className="garden-lesson-pot-name">
-              {pot.id} · {PLACES[settingsAt(pot, lab.clock.hour).place].short}
-            </span>
+            <span className="garden-lesson-pot-name">{potName(lab, pot)}</span>
             <span className="garden-lesson-pot-info">
-              {p.germination < 1 ? "sămânță în pământ" : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p)}`}
+              {p.germination < 1
+                ? "sămânță în pământ"
+                : p.heightCm < 0.05
+                  ? "a încolțit, încă sub pământ"
+                  : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p)}`}
             </span>
             {extra?.(pot)}
           </li>
@@ -386,40 +413,67 @@ function PredictView({ step, onCompleted, next }: StepProps<PredictStep>) {
   );
 }
 
-function LuxBadge({ place }: { place: PlaceId }) {
-  const r = luxmeterReading(place);
-  return (
-    <span className={`garden-lesson-lux is-${r.level}`}>
-      💡 {r.label}
-      {r.hours > 0 && ` · ${r.hours} ore/zi`}
-    </span>
-  );
-}
+const METERS: Record<
+  MeterId,
+  {
+    action: string;
+    /** O citire rămâne valabilă cât timp cheia nu se schimbă (ex. ghiveciul n-a fost mutat) */
+    key: (s: PotSettings) => string;
+    read: (s: PotSettings, plant: PlantState) => MeterReading;
+  }
+> = {
+  luxmeter: { action: "Măsoară lumina", key: (s) => s.place, read: (s) => luxmeterReading(s.place) },
+  // Umiditatea se schimbă în timp, așa că citirea arată mereu valoarea de acum.
+  moisture: {
+    action: "Măsoară umiditatea",
+    key: (s) => `${s.place}|${s.watering}`,
+    read: (_, plant) => moistureReading(plant.soilMoisture),
+  },
+};
 
-/** Luxmetrul la fiecare ghiveci; o citire rămâne valabilă doar cât ghiveciul stă în locul măsurat. */
-function useLuxmeter(lab: StepLab) {
-  const [measuredAt, setMeasuredAt] = useState<Record<string, PlaceId>>({});
-  const placeOf = (pot: PotTimeline) => settingsAt(pot, lab.clock.hour).place;
-  const isMeasured = (pot: PotTimeline) => measuredAt[pot.id] === placeOf(pot);
-  const control = (pot: PotTimeline) =>
-    isMeasured(pot) ? (
-      <LuxBadge place={placeOf(pot)} />
-    ) : (
-      <button
-        type="button"
-        className="bean-lab-chip garden-lesson-measure"
-        onClick={() => setMeasuredAt((prev) => ({ ...prev, [pot.id]: placeOf(pot) }))}
-      >
-        Măsoară lumina
-      </button>
-    );
-  return { control, allMeasured: lab.pots.every(isMeasured) };
+const isMeter = (t: ToolId): t is MeterId => t in METERS;
+
+/** Butoanele „Măsoară” lângă fiecare ghiveci și, după măsurare, citirile. */
+function useMeters(lab: StepLab, tools: MeterId[]) {
+  const [measured, setMeasured] = useState<Record<string, string>>({});
+  const settingsOf = (pot: PotTimeline) => settingsAt(pot, lab.clock.hour);
+  const isMeasured = (tool: MeterId, pot: PotTimeline) =>
+    measured[`${tool}:${pot.id}`] === METERS[tool].key(settingsOf(pot));
+  const control = (pot: PotTimeline) => (
+    <div className="garden-lesson-meters">
+      {tools.map((tool) => {
+        const meter = METERS[tool];
+        if (!isMeasured(tool, pot)) {
+          return (
+            <button
+              key={tool}
+              type="button"
+              className="bean-lab-chip garden-lesson-measure"
+              onClick={() => setMeasured((prev) => ({ ...prev, [`${tool}:${pot.id}`]: meter.key(settingsOf(pot)) }))}
+            >
+              {meter.action}
+            </button>
+          );
+        }
+        const r = meter.read(settingsOf(pot), lab.plants[pot.id]);
+        return (
+          <span key={tool} className={`garden-lesson-lux is-${r.level}`}>
+            {r.icon} {r.text}
+          </span>
+        );
+      })}
+    </div>
+  );
+  return {
+    control: tools.length > 0 ? control : undefined,
+    allMeasured: tools.every((tool) => lab.pots.every((pot) => isMeasured(tool, pot))),
+  };
 }
 
 function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
   const lab = useStepLab(step.lab);
-  const luxmeter = useLuxmeter(lab);
-  const done = luxmeter.allMeasured;
+  const meters = useMeters(lab, [step.tool]);
+  const done = meters.allMeasured;
 
   useEffect(() => {
     if (done) onCompleted();
@@ -439,7 +493,7 @@ function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
         )}
       </section>
       <LabStage lab={lab}>
-        <PotChips lab={lab} extra={luxmeter.control} />
+        <PotChips lab={lab} extra={meters.control} />
       </LabStage>
       <footer className="circuit-lesson-bar">
         <span />
@@ -535,12 +589,14 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
   const lab = useStepLab(step.lab);
   const { clock } = lab;
   const [hintsShown, setHintsShown] = useState(0);
-  const luxmeter = useLuxmeter(lab);
+  const meters = useMeters(lab, (step.tools ?? []).filter(isMeter));
   const endHour = dayToHour(step.run_to_day);
   const ended = !clock.playing && clock.hour >= endHour;
   const won = ended && checkConditions(step.win, lab.plants);
-  const movedPot = lab.pots.find((p) => p.id === step.move.pot);
-  const currentPlace = movedPot ? settingsAt(movedPot, clock.hour).place : undefined;
+  const { control } = step;
+  const controlledPot = lab.pots.find((p) => p.id === control.pot);
+  const current = controlledPot ? settingsAt(controlledPot, clock.hour)[control.kind] : undefined;
+  const controlTitle = control.kind === "place" ? `Mută ghiveciul ${control.pot}` : `Udarea lui ${control.pot}`;
 
   useEffect(() => {
     if (won) onCompleted();
@@ -566,19 +622,19 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
         )}
       </section>
       <LabStage lab={lab} microscope={step.tools?.includes("microscope") ? EXPERIMENT_MICROSCOPE : undefined}>
-        <PotChips lab={lab} extra={step.tools?.includes("luxmeter") ? luxmeter.control : undefined} />
-        <div className="garden-lesson-move" role="group" aria-label={`Mută ghiveciul ${step.move.pot}`}>
-          <span>Mută ghiveciul {step.move.pot}:</span>
-          {step.move.places.map((place) => (
+        <PotChips lab={lab} extra={meters.control} />
+        <div className="garden-lesson-move" role="group" aria-label={controlTitle}>
+          <span>{controlTitle}:</span>
+          {control.options.map((option) => (
             <button
-              key={place}
+              key={option}
               type="button"
               className="bean-lab-chip"
-              aria-pressed={currentPlace === place}
+              aria-pressed={current === option}
               disabled={clock.playing || ended}
-              onClick={() => lab.move(step.move.pot, place)}
+              onClick={() => lab.change(control.pot, controlChange(control, option))}
             >
-              {PLACES[place].short}
+              {controlLabel(control, option)}
             </button>
           ))}
         </div>

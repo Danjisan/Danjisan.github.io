@@ -98,7 +98,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         ],
         day: 14,
       },
-      move: { pot: "A", places: ["dulap", "camera", "pervaz"] },
+      control: { kind: "place", pot: "A", options: ["dulap", "camera", "pervaz"] },
       tools: ["luxmeter", "microscope"],
       run_to_day: 28,
       win: [
@@ -124,7 +124,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         },
       ],
       explain_fail: "Planta nu și-a revenit. Încearcă alt loc sau mut-o mai devreme.",
-      solution: { day: 14, place: "pervaz" },
+      solution: { day: 14, option: "pervaz" },
     },
   ],
   summary:

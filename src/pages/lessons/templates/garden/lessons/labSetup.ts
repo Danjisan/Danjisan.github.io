@@ -1,7 +1,13 @@
-import type { ExperimentStep, GardenCondition, LabSetup } from "../../../../../content/garden/chapters/types";
+import type {
+  ExperimentControl,
+  ExperimentStep,
+  GardenCondition,
+  LabSetup,
+} from "../../../../../content/garden/chapters/types";
 import { PLACES, type PlaceId } from "../engine/environment";
-import type { PlantState } from "../engine/types";
-import { simulatePot, type PotTimeline } from "../lab/potTimeline";
+import { FASOLE_CURVES } from "../engine/fasoleCurves";
+import type { PlantState, Watering } from "../engine/types";
+import { WATERING_LABEL, simulatePot, type PotSettings, type PotTimeline } from "../lab/potTimeline";
 
 /** Pașii de lecție pornesc și se opresc la prânz, ca scena să fie luminată (ora 0 = 08:00). */
 export function dayToHour(day: number): number {
@@ -26,6 +32,8 @@ function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean 
       return (plants[c.pot]?.chlorophyll ?? 0) >= c.value;
     case "max_chlorophyll":
       return (plants[c.pot]?.chlorophyll ?? 1) <= c.value;
+    case "min_height":
+      return (plants[c.pot]?.heightCm ?? 0) >= c.value;
     case "taller":
       return (plants[c.a]?.heightCm ?? 0) > (plants[c.b]?.heightCm ?? 0);
   }
@@ -43,17 +51,37 @@ export function failFeedback(step: ExperimentStep, plants: Record<string, PlantS
   return step.fail_feedback?.find((f) => checkConditions(f.when, plants))?.text ?? step.explain_fail;
 }
 
-export interface LuxReading {
-  level: "none" | "low" | "ok" | "high";
-  label: string;
-  hours: number;
+/** Schimbarea de ghiveci pentru o variantă din `control.options`. */
+export function controlChange(control: ExperimentControl, option: PlaceId | Watering): Partial<PotSettings> {
+  return control.kind === "place" ? { place: option as PlaceId } : { watering: option as Watering };
+}
+
+export function controlLabel(control: ExperimentControl, option: PlaceId | Watering): string {
+  return control.kind === "place" ? PLACES[option as PlaceId].short : WATERING_LABEL[option as Watering];
+}
+
+export interface MeterReading {
+  /** Culoarea cipului: `bad` = problemă, `low` = la limită, `ok` = bine */
+  level: "bad" | "low" | "ok";
+  icon: string;
+  text: string;
 }
 
 /** Luxmetrul la Nivelul 1: cât de multă lumină primește locul ziua, nu valoarea de acum (noaptea ar arăta 0). */
-export function luxmeterReading(place: PlaceId): LuxReading {
+export function luxmeterReading(place: PlaceId): MeterReading {
   const { light, photoperiodH } = PLACES[place];
-  if (light <= 0 || photoperiodH <= 0) return { level: "none", label: "întuneric", hours: 0 };
-  if (light < 0.4) return { level: "low", label: "puțină", hours: photoperiodH };
-  if (light < 0.9) return { level: "ok", label: "potrivită", hours: photoperiodH };
-  return { level: "high", label: "multă", hours: photoperiodH };
+  const hours = ` · ${photoperiodH} ore/zi`;
+  if (light <= 0 || photoperiodH <= 0) return { level: "bad", icon: "💡", text: "întuneric" };
+  if (light < 0.4) return { level: "low", icon: "💡", text: `puțină${hours}` };
+  if (light < 0.9) return { level: "ok", icon: "💡", text: `potrivită${hours}` };
+  return { level: "ok", icon: "💡", text: `multă${hours}` };
+}
+
+/** Umidometrul la Nivelul 1: umiditatea solului acum, pe pragurile fasolei. */
+export function moistureReading(soilMoisture: number): MeterReading {
+  const m = FASOLE_CURVES.moisture;
+  if (soilMoisture < m.min) return { level: "bad", icon: "💧", text: "uscat" };
+  if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: "puțin umed" };
+  if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: "umed, potrivit" };
+  return { level: "bad", icon: "💧", text: "îmbibat cu apă" };
 }

@@ -1,11 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER_FASOLE } from "../../../../../../content/garden/chapters";
-import type { ExperimentStep, GardenCondition, GardenStep } from "../../../../../../content/garden/chapters/types";
-import type { PlaceId } from "../../engine/environment";
+import type {
+  ExperimentStep,
+  GardenCondition,
+  GardenStep,
+  MeasureStep,
+} from "../../../../../../content/garden/chapters/types";
 import { microZonesFor } from "../../lab/labModels";
 import { withChange } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
-import { checkConditions, dayToHour, failFeedback, plantsAt, setupToPots } from "../labSetup";
+import {
+  checkConditions,
+  controlChange,
+  dayToHour,
+  failFeedback,
+  moistureReading,
+  plantsAt,
+  setupToPots,
+} from "../labSetup";
 
 /**
  * Conținutul lecțiilor e verificat prin simulare: dacă recalibrăm motorul,
@@ -16,11 +28,19 @@ function conditionPots(c: GardenCondition): string[] {
   return c.is === "taller" ? [c.a, c.b] : [c.pot];
 }
 
-function experimentPlants(step: ExperimentStep, move?: { day: number; place: PlaceId }) {
+function experimentPlants(step: ExperimentStep, choice?: ExperimentStep["solution"]) {
   const pots = setupToPots(step.lab).map((pot) =>
-    move && pot.id === step.move.pot ? withChange(pot, { place: move.place }, dayToHour(move.day)) : pot,
+    choice && pot.id === step.control.pot
+      ? withChange(pot, controlChange(step.control, choice.option), dayToHour(choice.day))
+      : pot,
   );
   return plantsAt(pots, dayToHour(step.run_to_day));
+}
+
+function lessonStep<K extends GardenStep["kind"]>(lessonId: string, kind: K) {
+  return CHAPTER_FASOLE.lessons
+    .find((l) => l.id === lessonId)!
+    .steps.find((s): s is Extract<GardenStep, { kind: K }> => s.kind === kind)!;
 }
 
 const steps: [string, GardenStep][] = CHAPTER_FASOLE.lessons.flatMap((l) =>
@@ -77,8 +97,8 @@ describe("capitolul fasole — simulare", () => {
     }
     if (step.kind === "experiment") {
       it(`${name}: soluția câștigă, iar „nu fac nimic” pierde`, () => {
-        expect(step.lab.pots.map((p) => p.id)).toContain(step.move.pot);
-        expect(step.move.places).toContain(step.solution.place);
+        expect(step.lab.pots.map((p) => p.id)).toContain(step.control.pot);
+        expect(step.control.options as string[]).toContain(step.solution.option);
         expect(step.solution.day).toBeGreaterThanOrEqual(step.lab.day);
         expect(checkConditions(step.win, experimentPlants(step, step.solution))).toBe(true);
         expect(checkConditions(step.win, experimentPlants(step))).toBe(false);
@@ -88,9 +108,7 @@ describe("capitolul fasole — simulare", () => {
 });
 
 describe("Lumina — salvarea plantei din dulap", () => {
-  const step = CHAPTER_FASOLE.lessons
-    .find((l) => l.id === "fasole-lumina")!
-    .steps.find((s): s is ExperimentStep => s.kind === "experiment")!;
+  const step = lessonStep("fasole-lumina", "experiment");
 
   it("rămasă în dulap moare, iar mesajul spune de ce", () => {
     const plants = experimentPlants(step);
@@ -99,13 +117,37 @@ describe("Lumina — salvarea plantei din dulap", () => {
   });
 
   it("în mijlocul camerei trăiește, dar rămâne gălbuie: lumina e prea puțină", () => {
-    const plants = experimentPlants(step, { day: 14, place: "camera" });
+    const plants = experimentPlants(step, { day: 14, option: "camera" });
     expect(plants.A.status).not.toBe("dead");
     expect(checkConditions(step.win, plants)).toBe(false);
     expect(failFeedback(step, plants)).toMatch(/gălbuie/);
   });
 
   it("mutată pe pervaz chiar și mai târziu (ziua 21) se salvează", () => {
-    expect(checkConditions(step.win, experimentPlants(step, { day: 21, place: "pervaz" }))).toBe(true);
+    expect(checkConditions(step.win, experimentPlants(step, { day: 21, option: "pervaz" }))).toBe(true);
+  });
+});
+
+describe("Apa — prea multă apă", () => {
+  const step = lessonStep("fasole-apa", "experiment");
+
+  it("la măsurare, A are pământul îmbibat, iar B potrivit", () => {
+    const measure: MeasureStep = lessonStep("fasole-apa", "measure");
+    const plants = plantsAt(setupToPots(measure.lab), dayToHour(measure.lab.day));
+    expect(moistureReading(plants.A.soilMoisture).level).toBe("bad");
+    expect(moistureReading(plants.B.soilMoisture).level).toBe("ok");
+  });
+
+  it("udată în continuare mult moare, iar mesajul spune de ce", () => {
+    const plants = experimentPlants(step);
+    expect(plants.A.status).toBe("dead");
+    expect(failFeedback(step, plants)).toMatch(/aer/);
+  });
+
+  it("cu udare puțină trăiește, dar crește prea puțin", () => {
+    const plants = experimentPlants(step, { day: 10, option: "low" });
+    expect(plants.A.status).not.toBe("dead");
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(/prea puțină apă/);
   });
 });

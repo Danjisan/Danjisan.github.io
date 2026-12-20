@@ -1,3 +1,4 @@
+import { LESSON_APA } from "./fasole-apa";
 import { LESSON_LUMINA } from "./fasole-lumina";
 import type { GardenChapter } from "./types";
 
@@ -6,5 +7,5 @@ export const CHAPTER_FASOLE: GardenChapter = {
   id: "fasole",
   title: "Fasolea",
   intro: "Crești fasole în laborator și afli, pe rând, de ce are nevoie o plantă ca să crească.",
-  lessons: [LESSON_LUMINA],
+  lessons: [LESSON_LUMINA, LESSON_APA],
 };

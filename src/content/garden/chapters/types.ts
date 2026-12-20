@@ -26,10 +26,14 @@ export type GardenCondition =
   | { is: "dead"; pot: string }
   | { is: "min_chlorophyll"; pot: string; value: number }
   | { is: "max_chlorophyll"; pot: string; value: number }
+  /** Înălțimea deasupra solului, în cm */
+  | { is: "min_height"; pot: string; value: number }
   | { is: "taller"; a: string; b: string };
 
 /** Instrumentele se primesc din lecții, pe rând. */
-export type ToolId = "luxmeter" | "microscope";
+export type ToolId = "luxmeter" | "moisture" | "microscope";
+/** Instrumentele cu care măsori fiecare ghiveci (cip cu citirea lângă ghiveci). */
+export type MeterId = Extract<ToolId, "luxmeter" | "moisture">;
 
 export interface ConceptStep {
   kind: "concept";
@@ -59,7 +63,7 @@ export interface MeasureStep {
   kind: "measure";
   id: string;
   /** Instrumentul primit acum; pasul e gata după ce măsori fiecare ghiveci */
-  tool: ToolId;
+  tool: MeterId;
   goal: string;
   lab: LabSetup;
   explain_after: string;
@@ -81,18 +85,17 @@ export interface MicroscopeStep {
   explain_after: string;
 }
 
-/** Elevul poate muta un ghiveci între locurile date, cât timp ceasul e oprit. */
-export interface MoveAction {
-  pot: string;
-  places: PlaceId[];
-}
+/** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul sau udarea. */
+export type ExperimentControl =
+  | { kind: "place"; pot: string; options: PlaceId[] }
+  | { kind: "watering"; pot: string; options: Watering[] };
 
 export interface ExperimentStep {
   kind: "experiment";
   id: string;
   goal: string;
   lab: LabSetup;
-  move: MoveAction;
+  control: ExperimentControl;
   /** Instrumente pe care elevul le poate folosi la fiecare ghiveci înainte să pornească timpul */
   tools?: ToolId[];
   run_to_day: number;
@@ -103,8 +106,8 @@ export interface ExperimentStep {
   /** Când ajungi la final și nu ai reușit: primul mesaj al cărui `when` e adevărat, altfel `explain_fail` */
   fail_feedback?: { when: GardenCondition[]; text: string }[];
   explain_fail: string;
-  /** O soluție: unde și în ce zi muți ghiveciul (doar pentru teste) */
-  solution: { day: number; place: PlaceId };
+  /** O soluție: în ce zi și ce variantă din `control.options` alegi (doar pentru teste) */
+  solution: { day: number; option: PlaceId | Watering };
 }
 
 export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep;

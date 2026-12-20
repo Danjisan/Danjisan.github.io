@@ -5778,7 +5778,7 @@ body.circuit-is-dragging * {
   font-weight: 600;
 }
 
-.garden-lesson-lux.is-none {
+.garden-lesson-lux.is-bad {
   color: #f87171;
 }
 
@@ -5786,9 +5786,14 @@ body.circuit-is-dragging * {
   color: var(--gold);
 }
 
-.garden-lesson-lux.is-ok,
-.garden-lesson-lux.is-high {
+.garden-lesson-lux.is-ok {
   color: #86efac;
+}
+
+.garden-lesson-meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
 }
 
 .garden-lesson-move {
