@@ -1340,15 +1340,53 @@ body {
   border: 3px solid #3b3153;
   background: var(--bg-soft);
   color: var(--text-dim);
-  font-size: 0.95rem;
-  font-weight: 700;
-  overflow: hidden;
 }
 
-.roadmap-mark img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.roadmap-art,
+.roadmap-sketch {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.roadmap-art {
+  width: 66%;
+  height: 66%;
+}
+
+.roadmap-art-glow {
+  fill: var(--gold);
+  fill-opacity: 0.35;
+}
+
+.roadmap-sketch {
+  display: block;
+  width: min(380px, 100%);
+  margin: 4px auto 14px;
+  color: var(--text);
+}
+
+.roadmap-sketch text {
+  fill: var(--text);
+  stroke: none;
+  font-size: 17px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.roadmap-sketch .roadmap-sketch-head {
+  fill: var(--accent);
+  font-size: 16px;
+}
+
+.roadmap-sketch .roadmap-sketch-spark {
+  font-size: 44px;
+}
+
+.roadmap-sketch-arrow {
+  stroke: var(--accent);
 }
 
 button.roadmap-mark {
@@ -1452,6 +1490,41 @@ button.roadmap-mark:focus-visible {
   color: var(--accent);
 }
 
+.roadmap-dialog .roadmap-sources ul {
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.roadmap-shots {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.roadmap-shots figure {
+  margin: 0;
+}
+
+.roadmap-shots img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.roadmap-shots figcaption {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+
+@media (min-width: 560px) {
+  .roadmap-shots.many {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .status-documenting .roadmap-mark {
   border-color: var(--gold);
   color: var(--gold);
@@ -1531,7 +1604,6 @@ button.roadmap-mark:focus-visible {
     justify-self: center;
     width: 104px;
     height: 104px;
-    font-size: 1.15rem;
   }
 
   .roadmap-text {

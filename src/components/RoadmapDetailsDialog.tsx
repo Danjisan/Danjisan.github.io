@@ -1,5 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { ChapterDetails, RoadmapChapter } from "../data/roadmap";
+import { PrinciplesSketch } from "./RoadmapArt";
 
 interface RoadmapDetailsDialogProps {
   chapter: RoadmapChapter;
@@ -7,14 +8,50 @@ interface RoadmapDetailsDialogProps {
   onClose: () => void;
 }
 
-function DetailList({ title, items }: { title: string; items?: string[] }) {
+function DetailList({
+  title,
+  items,
+  children,
+}: {
+  title: string;
+  items?: string[];
+  /** Un desen între titlu și listă */
+  children?: ReactNode;
+}) {
   if (!items?.length) return null;
   return (
     <section>
       <h3>{title}</h3>
+      {children}
       <ul>
         {items.map((item) => (
           <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LinkList({
+  title,
+  links,
+  className,
+}: {
+  title: string;
+  links?: ChapterDetails["links"];
+  className?: string;
+}) {
+  if (!links?.length) return null;
+  return (
+    <section className={className}>
+      <h3>{title}</h3>
+      <ul>
+        {links.map((link) => (
+          <li key={link.url}>
+            <a href={link.url} target="_blank" rel="noopener noreferrer">
+              {link.label}
+            </a>
+          </li>
         ))}
       </ul>
     </section>
@@ -59,31 +96,37 @@ export default function RoadmapDetailsDialog({
           ✕
         </button>
         <p className="roadmap-dialog-level">
-          {chapter.mark}
-          {chapter.subtitle && ` · ${chapter.subtitle}`}
+          {[chapter.level, chapter.subtitle].filter(Boolean).join(" · ")}
         </p>
         <h2 id="roadmap-dialog-title">{chapter.title}</h2>
         <section>
           <h3>Ce ne-am întrebat</h3>
           <p>{details.question}</p>
         </section>
+        {details.images && (
+          <div
+            className={`roadmap-shots${details.images.length > 1 ? " many" : ""}`}
+          >
+            {details.images.map((image) => (
+              <figure key={image.src}>
+                <img src={image.src} alt={image.alt} />
+                <figcaption>{image.caption}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+        <DetailList title="Ce am observat" items={details.principles}>
+          {details.principlesSketch && <PrinciplesSketch />}
+        </DetailList>
         <DetailList title="Ce am făcut" items={details.did} />
         <DetailList title="Ce am aflat" items={details.learned} />
         <DetailList title="Ce mai avem de dovedit" items={details.toProve} />
-        {details.links && (
-          <section>
-            <h3>Vezi și</h3>
-            <ul>
-              {details.links.map((link) => (
-                <li key={link.url}>
-                  <a href={link.url} target="_blank" rel="noopener noreferrer">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <LinkList title="Vezi și" links={details.links} />
+        <LinkList
+          title="Surse"
+          links={details.sources}
+          className="roadmap-sources"
+        />
       </div>
     </dialog>
   );

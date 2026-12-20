@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ChapterStatus, RoadmapChapter } from "../data/roadmap";
+import { RoadmapArt } from "./RoadmapArt";
 import RoadmapDetailsDialog from "./RoadmapDetailsDialog";
 
 // Sistem de coordonate al SVG-ului. Rândurile au înălțimi egale (grid-auto-rows: 1fr),
@@ -52,11 +53,7 @@ export default function RoadmapStory({ chapters }: RoadmapStoryProps) {
 
       <ol className="roadmap-chapters">
         {chapters.map((chapter) => {
-          const mark = chapter.image ? (
-            <img src={chapter.image} alt="" />
-          ) : (
-            <span>{chapter.mark}</span>
-          );
+          const mark = <RoadmapArt id={chapter.art} />;
           return (
             <li
               key={chapter.id}
@@ -67,7 +64,7 @@ export default function RoadmapStory({ chapters }: RoadmapStoryProps) {
                 <button
                   type="button"
                   className="roadmap-mark"
-                  aria-label={`${chapter.mark}: detalii`}
+                  aria-label={`${chapter.title}: detalii`}
                   onClick={() => setOpen(chapter)}
                 >
                   {mark}
@@ -80,9 +77,11 @@ export default function RoadmapStory({ chapters }: RoadmapStoryProps) {
                   {STATUS_LABEL[chapter.status]}
                 </span>
                 <h2>{chapter.title}</h2>
-                {chapter.subtitle && (
-                  <p className="roadmap-subtitle">{chapter.subtitle}</p>
-                )}
+                <p className="roadmap-subtitle">
+                  {chapter.level && <strong>{chapter.level}</strong>}
+                  {chapter.level && chapter.subtitle && " · "}
+                  {chapter.subtitle}
+                </p>
                 <p>{chapter.summary}</p>
                 {chapter.details && (
                   <button
