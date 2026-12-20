@@ -10,7 +10,7 @@ export interface ChapterDetails {
   principles?: string[];
   /** Schița cu principiile, deasupra listei lor */
   principlesSketch?: boolean;
-  /** Cadre din aplicație (fișiere în public/roadmap/) */
+  /** Cadre din aplicație (fișiere în public/roadmap-img/; nu „roadmap”, ca să nu se ciocnească cu adresa paginii) */
   images?: { src: string; alt: string; caption: string }[];
   /** „Ce am făcut” */
   did: string[];
@@ -122,7 +122,7 @@ export const ROADMAP_CHAPTERS: RoadmapChapter[] = [
       question: "Cum transformi programa de științe într-un joc din care chiar înveți?",
       images: [
         {
-          src: "/roadmap/trl2-racheta.webp",
+          src: "/roadmap-img/trl2-racheta.webp",
           alt: "Ecran din aplicație: o rachetă deasupra Pământului și mesajul „Hai să mergem pe Marte!”",
           caption: "Aici începe povestea din aplicație",
         },
@@ -154,32 +154,32 @@ export const ROADMAP_CHAPTERS: RoadmapChapter[] = [
       question: "Putem face simulări din care înveți cu adevărat, pe un telefon sau pe un calculator obișnuit?",
       images: [
         {
-          src: "/roadmap/trl3-microscop.webp",
+          src: "/roadmap-img/trl3-microscop.webp",
           alt: "Microscopul din aplicație: bacterii sferice înșirate, cu butoane pentru mărire și claritate",
           caption: "Bacterii la microscop",
         },
         {
-          src: "/roadmap/trl3-flacara.webp",
+          src: "/roadmap-img/trl3-flacara.webp",
           alt: "Proba la flacără din aplicație: flacăra se colorează, iar tabelul elementelor se completează",
           caption: "Proba la flacără",
         },
         {
-          src: "/roadmap/trl3-sodiu-apa-ar.webp",
+          src: "/roadmap-img/trl3-sodiu-apa-ar.webp",
           alt: "Reacția dintre sodiu și apă în realitate augmentată: abur și flăcări deasupra paharului, iar soluția e roz",
           caption: "Sodiu în apă, în realitate augmentată",
         },
         {
-          src: "/roadmap/trl3-sodiu-apa-atomi.webp",
+          src: "/roadmap-img/trl3-sodiu-apa-atomi.webp",
           alt: "Reacția dintre sodiu și apă desenată cu atomi: hidroxid de sodiu și hidrogen",
           caption: "Aceeași reacție, la nivel de atomi",
         },
         {
-          src: "/roadmap/trl3-circuit-colabme.webp",
+          src: "/roadmap-img/trl3-circuit-colabme.webp",
           alt: "Circuit în aplicația ColabMe: o baterie, un potențiometru și un LED aprins; electronii se văd pe fire",
           caption: "Circuitul în ColabMe",
         },
         {
-          src: "/roadmap/trl3-circuit-real.webp",
+          src: "/roadmap-img/trl3-circuit-real.webp",
           alt: "Același fel de circuit, pe masă: două baterii, un potențiometru și un LED roșu aprins",
           caption: "Circuitul în realitate",
         },
