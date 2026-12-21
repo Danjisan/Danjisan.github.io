@@ -33,6 +33,14 @@ export interface LabPot {
   place: PlaceId;
   /** Lumina care ajunge acum la plantă, 0..1 (raza de lumină din scenă) */
   light: number;
+  /** Rânduri sub eticheta din scenă: cum arată planta, ce s-a măsurat */
+  status?: TagLine[];
+}
+
+export interface TagLine {
+  text: string;
+  /** Culoarea unei citiri: `bad` = problemă, `low` = la limită, `ok` = bine */
+  tone?: "bad" | "low" | "ok";
 }
 
 /** În dulap, ghiveciul și planta se văd la umbră. */
@@ -370,7 +378,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           <boxGeometry args={[1.4, 0.02, 0.57]} />
           <meshStandardMaterial color="#8b6b4a" roughness={0.9} />
         </mesh>
-        {laidOut.map((p) => (
+        {laidOut.map((p, i) => (
           <group
             key={p.id}
             position={[p.x, 0, 0]}
@@ -400,8 +408,16 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
                 />
               </group>
             </Suspense>
-            <Html position={[0, POT_BOTTOM - 0.035, 0.08]} center className="bean-lab-tag">
-              {p.label}
+            <Html position={[0, POT_BOTTOM - 0.035, 0.08]} center className="bean-lab-tag-anchor">
+              {/* Pe telefon, etichetele de la margini se trag spre exterior ca să nu se calce */}
+              <div className={`bean-lab-tag${pots.length > 1 && i === 0 ? " is-first" : ""}${pots.length > 1 && i === pots.length - 1 ? " is-last" : ""}`}>
+                <span className="bean-lab-tag-name">{p.label}</span>
+                {p.status?.map((line) => (
+                  <span key={line.text} className={`bean-lab-tag-line${line.tone ? ` is-${line.tone}` : ""}`}>
+                    {line.text}
+                  </span>
+                ))}
+              </div>
             </Html>
           </group>
         ))}
@@ -413,38 +429,40 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           onTakeOver={takeOver}
         />
       </Canvas>
-      <ViewControls
-        ids={pots.map((p) => p.id)}
-        focus={focus}
-        manual={manual || closeUp !== null}
-        onFocus={pick}
-        onReframe={() => pick(focus)}
-        microOn={microOn}
-        onToggleMicro={microscope ? toggleMicro : undefined}
-      />
-      {!microOn && regions.length > 0 && (
-        <RegionControls
-          regions={regions}
-          active={!manual && regionView ? region : null}
-          onPick={(next) => reframe({ region: next })}
+      <div className="lab-scene-controls">
+        <ViewControls
+          ids={pots.map((p) => p.id)}
+          focus={focus}
+          manual={manual || closeUp !== null}
+          onFocus={pick}
+          onReframe={() => pick(focus)}
+          microOn={microOn}
+          onToggleMicro={microscope ? toggleMicro : undefined}
         />
-      )}
-      {microOn && !look && !microscope?.zone && (
-        <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
-          {offeredZones.map((zone) => (
-            <button
-              key={zone}
-              type="button"
-              className="lab-scene-view"
-              aria-pressed={microZone === zone}
-              disabled={!zoneAvailable(zone)}
-              onClick={() => setChosenZone(zone)}
-            >
-              {ZONE_LABEL[zone]}
-            </button>
-          ))}
-        </div>
-      )}
+        {!microOn && regions.length > 0 && (
+          <RegionControls
+            regions={regions}
+            active={!manual && regionView ? region : null}
+            onPick={(next) => reframe({ region: next })}
+          />
+        )}
+        {microOn && !look && !microscope?.zone && (
+          <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
+            {offeredZones.map((zone) => (
+              <button
+                key={zone}
+                type="button"
+                className="lab-scene-view"
+                aria-pressed={microZone === zone}
+                disabled={!zoneAvailable(zone)}
+                onClick={() => setChosenZone(zone)}
+              >
+                {ZONE_LABEL[zone]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {microOn && !look ? (
         <p className="lab-scene-hint" aria-live="polite">
           {microZone === chosenZone || microscope?.zone

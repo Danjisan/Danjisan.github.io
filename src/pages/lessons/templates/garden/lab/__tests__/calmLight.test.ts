@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LAB_SPEEDS } from "../useLabClock";
-import { NIGHT_LIGHT, glide, isSteady, potLight, sceneDaylight } from "../calmLight";
-import type { PotTimeline } from "../potTimeline";
+import { NIGHT_LIGHT, calmMoisture, glide, isSteady, potLight, sceneDaylight } from "../calmLight";
+import { simulatePot, type PotTimeline } from "../potTimeline";
 
 const day = Array.from({ length: 24 }, (_, h) => h);
 const pot: PotTimeline = { id: "A", seed: 1, start: { place: "pervaz", soil: "neutru", watering: "normal" }, changes: [] };
@@ -37,5 +37,34 @@ describe("lumina scenei nu clipește (epilepsie fotosensibilă)", () => {
     expect(seconds).toBeGreaterThan(2);
     // Un cadru întârziat nu are voie să sară peste trecere
     expect(glide(1, 0, 5)).toBeGreaterThan(0.9);
+  });
+});
+
+describe("pământul nu clipește la fiecare udare", () => {
+  const shownOver = (watering: "low" | "normal" | "high", fromDay: number, toDay: number) => {
+    let shown = simulatePot({ ...pot, start: { ...pot.start, watering } }, 0).plant.soilMoisture;
+    const list: number[] = [];
+    for (let hour = 0; hour < toDay * 24; hour++) {
+      shown = calmMoisture(shown, simulatePot({ ...pot, start: { ...pot.start, watering } }, hour).plant.soilMoisture);
+      if (hour >= fromDay * 24) list.push(shown);
+    }
+    return list;
+  };
+
+  it.each(["low", "normal", "high"] as const)("udare „%s”: aceeași culoare zi de zi, deși umiditatea urcă și coboară", (watering) => {
+    const list = shownOver(watering, 5, 40);
+    // Când crește planta bea mai mult, deci culoarea poate aluneca într-o singură direcție, dar nu se întoarce.
+    let turns = 0;
+    let last = 0;
+    for (let i = 1; i < list.length; i++) {
+      const d = Math.sign(list[i] - list[i - 1]);
+      if (d !== 0 && last !== 0 && d !== last) turns++;
+      if (d !== 0) last = d;
+    }
+    expect(turns).toBeLessThanOrEqual(1);
+  });
+
+  it("dar uscarea adevărată se vede", () => {
+    expect(calmMoisture(0.55, 0.05)).toBeLessThan(0.15);
   });
 });

@@ -8,7 +8,8 @@ import { daylightAt, lightNow, settingsAt, type PotTimeline } from "./potTimelin
  * crize de epilepsie fotosensibilă și amețește. De aceea:
  * - când timpul trece repede (sau tragi de el), scena rămâne pe lumină de zi;
  * - orice schimbare de lumină trece lin, oricât de brusc s-ar schimba ora;
- * - noaptea e un amurg, nu negru.
+ * - noaptea e un amurg, nu negru;
+ * - pământul nu-și schimbă culoarea la fiecare udare, ci doar când se udă sau se usucă de-a binelea.
  */
 
 /** Cea mai mare viteză la care se vede noaptea: o zi ține 20 de secunde. */
@@ -41,6 +42,23 @@ export function potLight(pot: PotTimeline, hour: number, steady: boolean): numbe
 export function glide(from: number, target: number, dt: number): number {
   const step = LIGHT_PER_SECOND * Math.min(dt, 0.1);
   return Math.abs(target - from) <= step ? target : from + Math.sign(target - from) * step;
+}
+
+/** Cât urcă și coboară umiditatea într-o zi obișnuită (udat dimineața, uscat până seara), cu puțină rezervă. */
+const DAILY_MOISTURE_SWING = 0.12;
+
+/** Umiditatea după care se colorează pământul: stă pe loc cât timp cea adevărată doar oscilează de la o zi la alta. */
+export function calmMoisture(shown: number, actual: number): number {
+  const half = DAILY_MOISTURE_SWING / 2;
+  return Math.min(actual + half, Math.max(actual - half, shown));
+}
+
+/** Umiditatea de arătat acum: fără salturi zilnice, iar schimbările adevărate trec lin. */
+export function useCalmMoisture(actual: number): number {
+  const [target, setTarget] = useState(actual);
+  const next = calmMoisture(target, actual);
+  if (next !== target) setTarget(next);
+  return useGlideValue(next);
 }
 
 /** Aplică lin o valoare direct pe obiectele din scenă, fără să redeseneze React la fiecare cadru. */

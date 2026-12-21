@@ -175,12 +175,19 @@ const LEAF_EASE_S = 0.6;
 function useEasedLight(target: LeafLight): LeafLight {
   const [light, setLight] = useState(target);
   useFrame((_, dt) => {
-    const gap = Math.max(...target.dir.map((v, i) => Math.abs(v - light.dir[i])), Math.abs(target.night - light.night));
+    const gap = Math.max(
+      ...target.dir.map((v, i) => Math.abs(v - light.dir[i])),
+      ...target.noon.map((v, i) => Math.abs(v - light.noon[i])),
+      Math.abs(target.night - light.night),
+    );
     if (gap === 0) return;
     if (gap < 0.004) return setLight(target);
     const t = 1 - Math.exp(-Math.min(dt, 0.1) / LEAF_EASE_S);
-    const dir = new Vector3(...light.dir).lerp(new Vector3(...target.dir), t).normalize();
-    setLight({ dir: [dir.x, dir.y, dir.z], night: light.night + (target.night - light.night) * t });
+    const turn = (from: LeafLight["dir"], to: LeafLight["dir"]): LeafLight["dir"] => {
+      const { x, y, z } = new Vector3(...from).lerp(new Vector3(...to), t).normalize();
+      return [x, y, z];
+    };
+    setLight({ dir: turn(light.dir, target.dir), noon: turn(light.noon, target.noon), night: light.night + (target.night - light.night) * t });
   });
   return light;
 }

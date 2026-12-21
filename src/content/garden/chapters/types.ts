@@ -12,6 +12,8 @@ export interface PotSetup {
   place: PlaceId;
   soil?: SoilId;
   watering?: Watering;
+  /** Pământul e uscat când pui sămânța (altfel e umed) */
+  dry_soil?: boolean;
   /** Din ziua asta nu-l mai udă nimeni */
   dry_from_day?: number;
   /** Din ziua asta primește puțină apă */
@@ -34,6 +36,13 @@ export type GardenCondition =
   | { is: "dead"; pot: string }
   | { is: "min_chlorophyll"; pot: string; value: number }
   | { is: "max_chlorophyll"; pot: string; value: number }
+  /** Cât a încolțit sămânța, 0..1 */
+  | { is: "min_germination"; pot: string; value: number }
+  | { is: "max_germination"; pot: string; value: number }
+  /** Cât amidon mai are sămânța, 0..1 */
+  | { is: "min_starch"; pot: string; value: number }
+  | { is: "max_starch"; pot: string; value: number }
+  | { is: "max_health"; pot: string; value: number }
   /** Cât de deschise sunt stomatele, 0..1 */
   | { is: "min_stomata"; pot: string; value: number }
   | { is: "max_stomata"; pot: string; value: number }

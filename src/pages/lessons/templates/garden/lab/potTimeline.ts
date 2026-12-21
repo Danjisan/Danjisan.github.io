@@ -9,7 +9,7 @@ import {
   type SoilId,
 } from "../engine/environment";
 import { runPot, type PotEvent, type PotRun } from "../engine/run";
-import { EMERGED_STAGE } from "../engine/step";
+import { EMERGED_STAGE, initialPlant } from "../engine/step";
 import { initialStructure } from "../engine/structure";
 import type { PlantStructure } from "../engine/structure";
 import { individualCurves } from "../engine/variation";
@@ -34,6 +34,8 @@ export interface PotTimeline {
   /** Sămânța pusă în ghiveci: două semințe diferite cresc puțin altfel */
   seed: number;
   start: PotSettings;
+  /** Umiditatea pământului când pui sămânța; lipsă = pământ umed */
+  soilMoisture?: number;
   changes: PotChange[];
 }
 
@@ -85,7 +87,7 @@ export function simulatePot(pot: PotTimeline, hour: number): PlantRun {
   const result = runPot({
     curves: individualCurves(FASOLE_CURVES, pot.seed),
     env,
-    plant: from?.run.plant,
+    plant: from?.run.plant ?? initialPlant(pot.soilMoisture),
     events,
     structure,
     fromHour: from?.hour,
@@ -145,7 +147,7 @@ const LEAF_LAG_H = 1;
  */
 export function leafLightAt(env: Environment, hour: number, motion = 1): LeafLight {
   const day = env.photoperiodH;
-  if (day <= 0) return { dir: [0, 1, 0], night: 0 };
+  if (day <= 0) return { dir: [0, 1, 0], night: 0, noon: [0, 1, 0] };
   const sinceSunrise = (((START_HOUR_OF_DAY + hour - LEAF_LAG_H - (12 - day / 2)) % 24) + 24) % 24;
   const isDay = sinceSunrise < day;
   // -1 la răsărit, 0 la amiază, 1 la apus; peste noapte înapoi la -1
@@ -153,8 +155,11 @@ export function leafLightAt(env: Environment, hour: number, motion = 1): LeafLig
   const sway = env.lightSide > 0 ? 0.8 * Math.sin(1.1 * sun) : 0;
   const up = (1 - 0.5 * env.lightSide) * Math.cos(0.9 * sun);
   const length = Math.hypot(sway, up, env.lightSide);
+  const noonUp = 1 - 0.5 * env.lightSide;
+  const noonLength = Math.hypot(noonUp, env.lightSide);
   return {
     dir: [sway / length, up / length, -env.lightSide / length],
+    noon: [0, noonUp / noonLength, -env.lightSide / noonLength],
     // Frunzele se lasă și se ridică încet, toată noaptea.
     night: isDay ? 0 : motion * Math.sin((Math.PI * (sinceSunrise - day)) / (24 - day)) ** 2,
   };

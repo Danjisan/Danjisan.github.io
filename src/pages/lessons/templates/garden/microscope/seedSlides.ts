@@ -9,6 +9,8 @@ const STARCH = "#2e2b63";
 const STARCH_EDGE = "#56519a";
 
 const MAX_GRANULES = 9;
+/** Cât de mică e o celulă uscată față de una umflată cu apă. */
+const DRY_CELL = 0.6;
 
 /**
  * Câte granule are o celulă, la fel la ambele măriri. `luck` (0..1) e al celulei: cu puțin amidon, unele celule au
@@ -32,10 +34,10 @@ export interface SeedState {
 /** Celulele cu rezerve: din cotiledon sau din bobul care crește în păstaie. */
 export function seedSlide(plant: number, mag: Magnification, { starch, wet, digest, rot }: SeedState): Shape[] {
   const r = random(`seed-${mag}-${plant}`);
-  const radius = mag === 100 ? 13 : 44;
-  // Celulele uscate sunt strânse, cu pereții încrețiți; când intră apa se umflă și se lipesc una de alta.
-  const size = 0.84 + 0.16 * wet;
-  const dent = 1 - 0.16 * (1 - wet);
+  // Celulele uscate sunt mici, înghesuite, cu pereții încrețiți; când intră apa se umflă: în lentilă încap mai puține.
+  const radius = (mag === 100 ? 13 : 44) * (DRY_CELL + (1 - DRY_CELL) * wet);
+  const size = 0.93 + 0.07 * wet;
+  const dent = 1 - 0.1 * (1 - wet);
   const cellColor = mix(mix("#e2cd98", SEED_CELL, wet), "#b8ad8c", rot);
   const wallColor = mix(SEED_WALL, "#7d7050", rot);
   const starchColor = mix(STARCH, "#6f6a63", rot * 0.8);

@@ -232,3 +232,20 @@ describe("Flori și păstăi — setea la înflorire", () => {
     expect(bloomText({ flowers: 0, dropped: 0, pods: 0, seeds: 0 })).toBe("");
   });
 });
+
+describe("Sămânța — apa o trezește", () => {
+  const step = lessonStep("fasole-samanta", "experiment");
+
+  it("neudată, sămânța așteaptă fără să moară", () => {
+    const plants = experimentPlants(step);
+    expect(plants.A.status).toBe("growing");
+    expect(plants.A.germination).toBe(0);
+    expect(failFeedback(step, plants)).toMatch(/așteaptă/);
+  });
+
+  it.each([["low", /încet/], ["high", /putrezește/]] as const)("cu udarea „%s” nu ajunge la înălțime, iar mesajul spune de ce", (option, reason) => {
+    const plants = experimentPlants(step, { day: step.lab.day, option });
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(reason);
+  });
+});

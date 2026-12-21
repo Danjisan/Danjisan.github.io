@@ -52,6 +52,8 @@ export interface LeafLight {
   dir: [number, number, number];
   /** 0 = zi, 1 = noapte */
   night: number;
+  /** Direcția medie a zilei: după ea se hotărăsc lucrurile care nu au voie să se schimbe de la o oră la alta */
+  noon: [number, number, number];
 }
 
 export interface SeedCoat {
@@ -136,6 +138,93 @@ function sproutOf(plant: PlantState): number {
 function seedSide(seed: number): number {
   return vary(seed, "side") < 0 ? -1 : 1;
 }
+
+/** Jumătate din lățimea frunzei, din zecime în zecime de la prindere spre vârf (față de lungime), ca în piesele 3D. */
+const PRIMARY_HALF_WIDTH = [0.38, 0.44, 0.45, 0.45, 0.42, 0.37, 0.28, 0.18, 0.07, 0, 0];
+const LEAFLET_HALF_WIDTH = [0.1, 0.22, 0.32, 0.37, 0.37, 0.33, 0.25, 0.16, 0.08, 0.03, 0];
+
+function bladeHalfWidth(widths: number[], u: number): number {
+  const at = clamp01(u) * (widths.length - 1);
+  const i = Math.min(widths.length - 2, Math.floor(at));
+  return lerp(widths[i], widths[i + 1], at - i);
+}
+
+/** O păstaie, văzută de frunzele care îi fac loc. */
+interface HangingPod {
+  points: Vector3[];
+  /** Locul ei, văzut de sus față de tulpină; ține doar de sămânță, deci frunza nu se răzgândește cât crește păstaia */
+  home: Vector3;
+  /** 0..1: o păstaie abia pornită nu împinge încă nimic */
+  grown: number;
+}
+
+const POD_SAMPLES = 8;
+
+/**
+ * Cât (m) trebuie dată frunza la o parte ca păstaia să treacă pe lângă ea, și în ce parte.
+ * Crește treptat, pe măsură ce păstaia se apropie de frunză.
+ */
+function roomNeeded(blade: PlantPart, yaw: number, pod: HangingPod): { shift: number; side: number; point: Vector3 } {
+  const side = pod.home.dot(outward(yaw + Math.PI / 2)) < 0 ? -1 : 1;
+  // Primele frunze au lobi în spatele prinderii.
+  const [widths, base] = blade.part === "part_leaf" ? [PRIMARY_HALF_WIDTH, -0.15] : [LEAFLET_HALF_WIDTH, 0.05];
+  const toBlade = blade.quaternion.clone().invert();
+  let best = { shift: 0, side, point: pod.points[0] };
+  for (const point of pod.points) {
+    const { x: u, y, z } = point.clone().sub(blade.position).applyQuaternion(toBlade).divideScalar(blade.scale);
+    const near = 1 - smoothstep(0.1, 0.35, Math.abs(y - (0.03 - 0.19 * u * u)));
+    const along = smoothstep(base - 0.2, base, u) * (1 - smoothstep(0.92, 1.1, u));
+    const shift = pod.grown * blade.scale * Math.max(0, bladeHalfWidth(widths, u) + ROOM_MARGIN - side * z) * near * along;
+    if (shift > best.shift) best = { shift, side, point };
+  }
+  return best;
+}
+
+/** După ce se așază frunzele la ora asta */
+interface Pose {
+  light: Vector3;
+  night: number;
+}
+
+/** Cât loc rămâne între păstaie și marginea frunzei (față de lungimea frunzei) */
+const ROOM_MARGIN = 0.1;
+/** Cu cât se întoarce cel mult o frunză pentru păstăile dintr-o parte (rad) */
+const ROOM_MAX_TURN = 0.6;
+/** Cât frunza se întoarce, își schimbă și înclinarea spre soare: puțin în plus acoperă diferența */
+const ROOM_GAIN = 1.4;
+
+/** Cu cât (rad) se dă frunza la o parte, în jurul tulpinii, ca păstăile să atârne pe lângă ea. */
+function leafAside(blades: PlantPart[], yaw: number, at: Vector3, pods: HangingPod[]): number {
+  let left = 0;
+  let right = 0;
+  for (const pod of pods) {
+    for (const blade of blades) {
+      const { shift, side, point } = roomNeeded(blade, yaw, pod);
+      const turn = shift / Math.max(0.03, Math.hypot(point.x - at.x, point.z - at.z));
+      if (side > 0) right = Math.max(right, turn);
+      else left = Math.max(left, turn);
+    }
+  }
+  return ROOM_GAIN * (Math.min(ROOM_MAX_TURN, right) - Math.min(ROOM_MAX_TURN, left));
+}
+
+/** Așază frunza la locul ei de acum, dată la o parte din calea păstăilor. */
+function makeRoom<T extends { blades: PlantPart[] }>(
+  lay: (aside: number, pose: Pose) => T,
+  poses: { now: Pose; calm: Pose },
+  yaw: number,
+  at: Vector3,
+  pods: HangingPod[],
+): T {
+  // Hotărât în poziția de la amiază: altfel frunza s-ar muta încoace și încolo în fiecare zi.
+  return lay(pods.length > 0 ? leafAside(lay(0, poses.calm).blades, yaw, at, pods) : 0, poses.now);
+}
+
+const LEAFLETS = [
+  { part: "part_leaflet", turn: 0, stalk: 0.27, scale: 1 },
+  { part: "part_leaflet_left", turn: 1.36, stalk: 0.05, scale: 0.9 },
+  { part: "part_leaflet_right", turn: -1.36, stalk: 0.05, scale: 0.9 },
+] as const;
 
 const outward = (yaw: number) => new Vector3(Math.cos(yaw), 0, Math.sin(yaw));
 
@@ -344,9 +433,9 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
     }),
   };
 
-  const light = new Vector3(...leafLight.dir);
   // O plantă ținută la întuneric nu mai are ritm de zi și noapte.
-  const night = leafLight.night * clamp01(plant.recentLight / 0.12);
+  const now: Pose = { light: new Vector3(...leafLight.dir), night: leafLight.night * clamp01(plant.recentLight / 0.12) };
+  const calm: Pose = { light: new Vector3(...leafLight.noon), night: 0 };
   const newest = Math.max(1, nodes.length - 1);
   const petiole = (points: Vector3[], radius: number, chlorophyll: number) => {
     const color = new Color(stemColor(chlorophyll, browning));
@@ -357,146 +446,8 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
     });
   };
 
-  /** Pune piesa pe plantă sau, dacă frunza s-a desprins, undeva pe drumul ei spre masă. */
-  const addLeaf = (part: PlantPart, i: number, k: number, shedHours: number): boolean => {
-    const falling = clamp01((shedHours - fallStart(seed, i, k)) / FALL_HOURS);
-    parts.push(falling > 0 ? fallenLeaf(part, seed, i * 3 + k, falling) : part);
-    return falling === 0;
-  };
-
-  nodes.forEach((node, i) => {
-    const at = stem.at(stem.nodeAt[i]);
-    // Mugurele continuă tulpina: atârnă când vârful e îndoit în cârlig.
-    const stemUp = stem.direction(stem.nodeAt[i]);
-    const { leaf } = node;
-    // Pe o plantă moartă frunzele se usucă pe rând, de jos în sus.
-    const parched = smoothstep(0, 0.5, dry * 1.3 - 0.6 * (i / Math.max(1, nodes.length - 1)) - 0.1 * vary(seed, "parch", i));
-    const color = leafColor(leaf.chlorophyll, Math.max(parched, leaf.damage, smoothstep(24, 240, leaf.shedHours)), leaf.aging);
-
-    if (node.kind === "cotyledon") {
-      const left = 1 - smoothstep(COTYLEDON_DROP[0], COTYLEDON_DROP[1], plant.stage);
-      if (left <= 0) return;
-      const shrivel = 1 - plant.starchReserve;
-      // Cât timp vârful atârnă, cotiledoanele stau lipite, în prelungirea lui; se desfac când se ridică.
-      const spread = smoothstep(0, 1, leaf.open) * smoothstep(-0.2, 0.7, stemUp.y);
-      const pitch = lerp(0.5, -0.5, Math.max(wilt, 0.7 * shrivel));
-      const grown = smoothstep(0.11, 0.2, plant.stage);
-      // Perpendicular pe primele două frunze, ca la planta adevărată.
-      [0, Math.PI].forEach((turn, k) => {
-        const out = outward(leafYaw(seed, i) + turn);
-        const along = out.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
-        const normal = UP.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(out, -Math.sin(pitch));
-        const inner = new Vector3(0, 0, k === 0 ? -1 : 1);
-        const part: PlantPart = {
-          key: `${i}:${k}`,
-          part: "part_cotyledon",
-          position: at,
-          quaternion: leafFrame(stemUp, inner).slerp(leafFrame(along, normal), spread),
-          scale: lerp(COTYLEDON_IN_COAT, COTYLEDON_LENGTH, grown) * lerp(1, 0.7, shrivel) * left,
-          color: "",
-          morphs: [shrivel],
-        };
-        parts.push(part);
-        if (k === 0) micro.seed = alongLeaf(part, 0.6).add(new Vector3(0, 0, 0.004 * (1 - spread)));
-      });
-      return;
-    }
-
-    if (leaf.size < 0.02) return;
-    const open = smoothstep(0.1, 1, leaf.open);
-    // În mugure foliolele stau strânse ca niște file; primele frunze se deschid din două jumătăți ușor căuș.
-    // Întâi se răsfiră din mugure, apoi se desfac: așa nu trec una prin alta.
-    const spread = smoothstep(0, 0.55, open);
-    const closed = 1 - smoothstep(0.3, 1, open);
-    const morphs = [node.kind === "primary" ? 0.12 * closed : closed, wilt];
-    // Frunzele tinere se întorc mai mult după lumină; cele bătrâne rămân aproape cum au crescut.
-    const youth = i / newest;
-    const tracking = structure.facing * lerp(0.55, 1.35, youth) * (1 - 0.5 * night) * (1 - wilt);
-    const drop = Math.max(wilt * 0.7, 0.22 * night);
-    const tilt = 0.17 * vary(seed, "tilt", i);
-    const { leafScale } = plan[i];
-
-    /** Frunza sau foliola care pleacă spre `out`: poziția de repaus, apoi cât se întoarce spre lumină. */
-    const orient = (out: Vector3, own: number, budAlong: Vector3, budNormal: Vector3): Quaternion => {
-      const normal = UP.clone()
-        .addScaledVector(out, 0.32)
-        .add(new Vector3(tilt + own, 0, tilt * 0.6 - own))
-        .addScaledVector(light, tracking * (1 + own));
-      const flat = droop(leafFrame(out, normal), drop * (1 + own));
-      return leafFrame(budAlong, budNormal).slerp(flat, spread);
-    };
-    /** Fața de sus în mugure: spre tulpină când vârful e drept, spre afară când atârnă; așa frunza iese fără să se răsucească. */
-    const budFace = (out: Vector3): Vector3 =>
-      UP.clone().multiplyScalar(Math.sqrt(1 - Math.min(1, stemUp.y ** 2))).addScaledVector(out, -stemUp.y);
-    /** Codița pornește spre `out`, dar se trage puțin spre partea luminată. */
-    const turnToLight = (out: Vector3): Vector3 =>
-      out.clone().add(new Vector3(light.x, 0, light.z).multiplyScalar(0.35 * structure.facing)).normalize();
-    const petiolePath = (out: Vector3, len: number, from: Vector3): Vector3[] => {
-      // Frunzele tinere stau mai ridicate, deasupra celor deja întinse.
-      const pitch = lerp(lerp(node.kind === "primary" ? 0.6 : 1.3, 0.66 + tilt + 0.2 * vary(seed, "petiolePitch", i) + 0.2 * night + 0.4 * (1 - leaf.size), spread), -0.4, wilt);
-      const dir = out.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
-      // Primele două frunze ies din sămânță față în față: codițele lor rămân depărtate, ca să nu se taie.
-      dir.lerp(stemUp, (1 - spread) * (node.kind === "primary" ? 0.25 : 0.8)).normalize();
-      return [0, 0.25, 0.5, 0.75, 1].map((t) =>
-        from.clone().addScaledVector(dir, len * t).addScaledVector(UP, 0.14 * len * Math.sin(Math.PI * t)),
-      );
-    };
-
-    if (node.kind === "primary") {
-      [0, Math.PI].forEach((turn, k) => {
-        const out = turnToLight(outward(leafYaw(seed, i) + turn + 0.12 * vary(seed, "primaryYaw", k)));
-        const own = 0.12 * vary(seed, "own", k);
-        const scale = leafScale * (1 + 0.07 * vary(seed, "primarySize", k));
-        const path = petiolePath(out, PRIMARY_PETIOLE * leaf.size * lerp(1, 0.2, smoothstep(PETIOLE_DROP[0], PETIOLE_DROP[1], leaf.shedHours)), at);
-        petiole(path, lerp(0.0007, 0.0012, leaf.size), leaf.chlorophyll);
-        const part: PlantPart = {
-          key: `${i}:${k}`,
-          part: "part_leaf",
-          position: path[path.length - 1],
-          quaternion: orient(out, own, stemUp.clone().addScaledVector(out, 0.7), budFace(out)),
-          scale: PRIMARY_LENGTH * leaf.size * scale,
-          color,
-          morphs,
-        };
-        if (addLeaf(part, i, k, leaf.shedHours) && k === 0) micro.leaf = micro.stomata = alongLeaf(part, 0.45);
-      });
-      return;
-    }
-
-    const out = turnToLight(outward(leafYaw(seed, i)));
-    // După foliole cade și codița; rămâne un ciot.
-    const stub = lerp(1, 0.12, smoothstep(PETIOLE_DROP[0], PETIOLE_DROP[1], leaf.shedHours));
-    const reach = TRIFOLIATE_PETIOLE * leafScale * (1 + 0.2 * vary(seed, "petiole", i)) * stub;
-    const path = petiolePath(out, reach * leaf.size, at);
-    petiole(path, lerp(0.0006, 0.0014, leaf.size), leaf.chlorophyll);
-    const fork = path[path.length - 1];
-    const size = LEAFLET_LENGTH * leaf.size * leafScale;
-    const budAlong = stemUp.clone().addScaledVector(out, 0.35).normalize();
-    const budAcross = budAlong.clone().cross(out).normalize();
-    for (const [k, part, turn, stalk, scale] of [
-      [0, "part_leaflet", 0, 0.27, 1],
-      [1, "part_leaflet_left", 1.36, 0.05, 0.9],
-      [2, "part_leaflet_right", -1.36, 0.05, 0.9],
-    ] as const) {
-      const leafletOut = out.clone().applyAxisAngle(UP, turn * lerp(1, 0.75, wilt));
-      const own = 0.09 * vary(seed, "own", i * 3 + k);
-      const quaternion = orient(
-        leafletOut,
-        own,
-        budAlong.clone().addScaledVector(budAcross, -Math.sign(turn) * 0.7),
-        budFace(out),
-      );
-      const position = new Vector3(size * stalk, 0, 0).applyQuaternion(quaternion).add(fork);
-      if (leaf.shedHours < PETIOLE_DROP[1]) petiole([fork, position], 0.0009 * lerp(0.6, 1, leaf.size) * stub, leaf.chlorophyll);
-      const leaflet: PlantPart = { key: `${i}:${k}`, part, position, quaternion, scale: size * scale, color, morphs };
-      const attached = addLeaf(leaflet, i, k, leaf.shedHours);
-      // Punctul de microscop trece pe o frunză compusă abia când e mare; rămâne pe la mijlocul plantei, dacă mai sunt frunze acolo.
-      const fits = attached && k === 0 && leaf.size > 0.6 && leaf.aging < 0.5;
-      if (fits && (!micro.leaf || i <= 0.6 * newest)) micro.leaf = micro.stomata = alongLeaf(leaflet, 0.45);
-    }
-  });
-
   // Ciorchinii: ies de la subsuoara frunzei; florile stau pe ei în sus, păstăile atârnă de greutate.
+  const hanging: HangingPod[] = [];
   const racemes = new Map<number, Bloom[]>();
   for (const b of structure.blooms) racemes.set(b.node, [...(racemes.get(b.node) ?? []), b]);
   const shownFlower = plant.status === "dead" ? undefined : shownBloom(structure.blooms, "flower");
@@ -554,11 +505,21 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
         const dry = smoothstep(BLOOM.full, BLOOM.dry, b.age);
         const size = POD_LENGTH * (0.06 + 0.94 * b.length) * lerp(0.75, 1, b.seeds / 7) * b.left * smoothstep(BLOOM.sets, BLOOM.sets + 1, b.age);
         if (size > 0.001) {
+          const quaternion = leafFrame(podAlong, aside.clone().multiplyScalar(-1).addScaledVector(outward(6 * vary(seed, "podTurn", k)), 0.3));
+          hanging.push({
+            points: Array.from({ length: POD_SAMPLES }, (_, n) => {
+              const t = n / (POD_SAMPLES - 1);
+              // Păstaia e curbată spre vârf, ca în piesa 3D
+              return new Vector3(t, -0.2 * t ** 2.5, 0).multiplyScalar(size).applyQuaternion(quaternion).add(stem0);
+            }),
+            home: outward(yaw).multiplyScalar(RACEME_LENGTH).addScaledVector(aside, 0.012),
+            grown: smoothstep(0, 0.6, b.length) * b.left,
+          });
           parts.push({
             key: `p${i}:${b.slot}`,
             part: "part_pod",
             position: stem0,
-            quaternion: leafFrame(podAlong, aside.clone().multiplyScalar(-1).addScaledVector(outward(6 * vary(seed, "podTurn", k)), 0.3)),
+            quaternion,
             scale: size,
             color: mix(mix("#7db552", "#dcc583", dry), "#94703f", browning * (1 - dry)),
             morphs: [b.fill],
@@ -568,6 +529,154 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
       }
     });
   }
+
+  /** Pune piesa pe plantă sau, dacă frunza s-a desprins, undeva pe drumul ei spre masă. */
+  const addLeaf = (part: PlantPart, i: number, k: number, shedHours: number): boolean => {
+    const falling = clamp01((shedHours - fallStart(seed, i, k)) / FALL_HOURS);
+    parts.push(falling > 0 ? fallenLeaf(part, seed, i * 3 + k, falling) : part);
+    return falling === 0;
+  };
+
+  nodes.forEach((node, i) => {
+    const at = stem.at(stem.nodeAt[i]);
+    // Mugurele continuă tulpina: atârnă când vârful e îndoit în cârlig.
+    const stemUp = stem.direction(stem.nodeAt[i]);
+    const { leaf } = node;
+    // Pe o plantă moartă frunzele se usucă pe rând, de jos în sus.
+    const parched = smoothstep(0, 0.5, dry * 1.3 - 0.6 * (i / Math.max(1, nodes.length - 1)) - 0.1 * vary(seed, "parch", i));
+    const color = leafColor(leaf.chlorophyll, Math.max(parched, leaf.damage, smoothstep(24, 240, leaf.shedHours)), leaf.aging);
+
+    if (node.kind === "cotyledon") {
+      const left = 1 - smoothstep(COTYLEDON_DROP[0], COTYLEDON_DROP[1], plant.stage);
+      if (left <= 0) return;
+      const shrivel = 1 - plant.starchReserve;
+      // Cât timp vârful atârnă, cotiledoanele stau lipite, în prelungirea lui; se desfac când se ridică.
+      const spread = smoothstep(0, 1, leaf.open) * smoothstep(-0.2, 0.7, stemUp.y);
+      const pitch = lerp(0.5, -0.5, Math.max(wilt, 0.7 * shrivel));
+      const grown = smoothstep(0.11, 0.2, plant.stage);
+      // Perpendicular pe primele două frunze, ca la planta adevărată.
+      [0, Math.PI].forEach((turn, k) => {
+        const out = outward(leafYaw(seed, i) + turn);
+        const along = out.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
+        const normal = UP.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(out, -Math.sin(pitch));
+        const inner = new Vector3(0, 0, k === 0 ? -1 : 1);
+        const part: PlantPart = {
+          key: `${i}:${k}`,
+          part: "part_cotyledon",
+          position: at,
+          quaternion: leafFrame(stemUp, inner).slerp(leafFrame(along, normal), spread),
+          scale: lerp(COTYLEDON_IN_COAT, COTYLEDON_LENGTH, grown) * lerp(1, 0.7, shrivel) * left,
+          color: "",
+          morphs: [shrivel],
+        };
+        parts.push(part);
+        if (k === 0) micro.seed = alongLeaf(part, 0.6).add(new Vector3(0, 0, 0.004 * (1 - spread)));
+      });
+      return;
+    }
+
+    if (leaf.size < 0.02) return;
+    const open = smoothstep(0.1, 1, leaf.open);
+    // În mugure foliolele stau strânse ca niște file; primele frunze se deschid din două jumătăți ușor căuș.
+    // Întâi se răsfiră din mugure, apoi se desfac: așa nu trec una prin alta.
+    const spread = smoothstep(0, 0.55, open);
+    const closed = 1 - smoothstep(0.3, 1, open);
+    const morphs = [node.kind === "primary" ? 0.12 * closed : closed, wilt];
+    // Frunzele tinere se întorc mai mult după lumină; cele bătrâne rămân aproape cum au crescut.
+    const youth = i / newest;
+    const tilt = 0.17 * vary(seed, "tilt", i);
+    const { leafScale } = plan[i];
+
+    /** Frunza sau foliola care pleacă spre `out`: poziția de repaus, apoi cât se întoarce spre lumină. */
+    const orient = (out: Vector3, own: number, budAlong: Vector3, budNormal: Vector3, { light, night }: Pose): Quaternion => {
+      const tracking = structure.facing * lerp(0.55, 1.35, youth) * (1 - 0.5 * night) * (1 - wilt);
+      const drop = Math.max(wilt * 0.7, 0.22 * night);
+      const normal = UP.clone()
+        .addScaledVector(out, 0.32)
+        .add(new Vector3(tilt + own, 0, tilt * 0.6 - own))
+        .addScaledVector(light, tracking * (1 + own));
+      const flat = droop(leafFrame(out, normal), drop * (1 + own));
+      return leafFrame(budAlong, budNormal).slerp(flat, spread);
+    };
+    /** Fața de sus în mugure: spre tulpină când vârful e drept, spre afară când atârnă; așa frunza iese fără să se răsucească. */
+    const budFace = (out: Vector3): Vector3 =>
+      UP.clone().multiplyScalar(Math.sqrt(1 - Math.min(1, stemUp.y ** 2))).addScaledVector(out, -stemUp.y);
+    /** Codița pornește spre `out`, dar se trage puțin spre partea luminată. */
+    const turnToLight = (out: Vector3, { light }: Pose): Vector3 =>
+      out.clone().add(new Vector3(light.x, 0, light.z).multiplyScalar(0.35 * structure.facing)).normalize();
+    const petiolePath = (out: Vector3, len: number, from: Vector3, { night }: Pose): Vector3[] => {
+      // Frunzele tinere stau mai ridicate, deasupra celor deja întinse.
+      const pitch = lerp(lerp(node.kind === "primary" ? 0.6 : 1.3, 0.66 + tilt + 0.2 * vary(seed, "petiolePitch", i) + 0.2 * night + 0.4 * (1 - leaf.size), spread), -0.4, wilt);
+      const dir = out.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
+      // Primele două frunze ies din sămânță față în față: codițele lor rămân depărtate, ca să nu se taie.
+      dir.lerp(stemUp, (1 - spread) * (node.kind === "primary" ? 0.25 : 0.8)).normalize();
+      return [0, 0.25, 0.5, 0.75, 1].map((t) =>
+        from.clone().addScaledVector(dir, len * t).addScaledVector(UP, 0.14 * len * Math.sin(Math.PI * t)),
+      );
+    };
+
+    if (node.kind === "primary") {
+      [0, Math.PI].forEach((turn, k) => {
+        const yaw = leafYaw(seed, i) + turn;
+        const scale = leafScale * (1 + 0.07 * vary(seed, "primarySize", k));
+        const stub = lerp(1, 0.2, smoothstep(PETIOLE_DROP[0], PETIOLE_DROP[1], leaf.shedHours));
+        const lay = (aside: number, pose: Pose) => {
+          const out = turnToLight(outward(yaw + 0.12 * vary(seed, "primaryYaw", k)), pose).applyAxisAngle(UP, aside);
+          const path = petiolePath(out, PRIMARY_PETIOLE * leaf.size * stub, at, pose);
+          const part: PlantPart = {
+            key: `${i}:${k}`,
+            part: "part_leaf",
+            position: path[path.length - 1],
+            quaternion: orient(out, 0.12 * vary(seed, "own", k), stemUp.clone().addScaledVector(out, 0.7), budFace(out), pose),
+            scale: PRIMARY_LENGTH * leaf.size * scale,
+            color,
+            morphs,
+          };
+          return { path, blades: [part] };
+        };
+        const { path, blades: [part] } = makeRoom(lay, { now, calm }, yaw, at, hanging);
+        petiole(path, lerp(0.0007, 0.0012, leaf.size), leaf.chlorophyll);
+        if (addLeaf(part, i, k, leaf.shedHours) && k === 0) micro.leaf = micro.stomata = alongLeaf(part, 0.45);
+      });
+      return;
+    }
+
+    // După foliole cade și codița; rămâne un ciot.
+    const stub = lerp(1, 0.12, smoothstep(PETIOLE_DROP[0], PETIOLE_DROP[1], leaf.shedHours));
+    const reach = TRIFOLIATE_PETIOLE * leafScale * (1 + 0.2 * vary(seed, "petiole", i)) * stub;
+    const size = LEAFLET_LENGTH * leaf.size * leafScale;
+    /** Toată frunza, rotită cu `aside` în jurul tulpinii față de locul ei. */
+    const lay = (aside: number, pose: Pose) => {
+      const out = turnToLight(outward(leafYaw(seed, i)), pose).applyAxisAngle(UP, aside);
+      const path = petiolePath(out, reach * leaf.size, at, pose);
+      const fork = path[path.length - 1];
+      const budAlong = stemUp.clone().addScaledVector(out, 0.35).normalize();
+      const budAcross = budAlong.clone().cross(out).normalize();
+      const leaflets = LEAFLETS.map(({ part, turn, stalk, scale }, k): PlantPart => {
+        const leafletOut = out.clone().applyAxisAngle(UP, turn * lerp(1, 0.75, wilt));
+        const quaternion = orient(
+          leafletOut,
+          0.09 * vary(seed, "own", i * 3 + k),
+          budAlong.clone().addScaledVector(budAcross, -Math.sign(turn) * 0.7),
+          budFace(out),
+          pose,
+        );
+        const position = new Vector3(size * stalk, 0, 0).applyQuaternion(quaternion).add(fork);
+        return { key: `${i}:${k}`, part, position, quaternion, scale: size * scale, color, morphs };
+      });
+      return { path, blades: leaflets };
+    };
+    const { path, blades: leaflets } = makeRoom(lay, { now, calm }, leafYaw(seed, i), at, hanging);
+    const fork = path[path.length - 1];
+    petiole(path, lerp(0.0006, 0.0014, leaf.size), leaf.chlorophyll);
+    leaflets.forEach((leaflet, k) => {
+      if (leaf.shedHours < PETIOLE_DROP[1]) petiole([fork, leaflet.position], 0.0009 * lerp(0.6, 1, leaf.size) * stub, leaf.chlorophyll);
+      const attached = addLeaf(leaflet, i, k, leaf.shedHours);
+      // Punctul de microscop trece pe o frunză compusă abia când e mare; rămâne pe la mijlocul plantei, dacă mai sunt frunze acolo.
+      const fits = attached && k === 0 && leaf.size > 0.6 && leaf.aging < 0.5;
+      if (fits && (!micro.leaf || i <= 0.6 * newest)) micro.leaf = micro.stomata = alongLeaf(leaflet, 0.45);
+    });
+  });
 
   const reach = { side: 0, back: 0 };
   for (const part of parts) {

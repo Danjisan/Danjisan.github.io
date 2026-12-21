@@ -63,7 +63,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "microscope",
       id: "cloroplaste",
-      goal: "Ai primit un microscop. Atinge frunza fiecărei plante și uită-te la celulele ei.",
+      goal: "Atinge frunza fiecărei plante și uită-te la celulele ei la microscop.",
       lab: {
         pots: [
           { id: "A", place: "dulap" },
@@ -130,5 +130,5 @@ export const LESSON_LUMINA: GardenMiniLesson = {
   summary:
     "Plantele au nevoie de lumină ca să își facă hrana (fotosinteză), în cloroplastele din frunze. " +
     "Fără lumină, răsadul se lungește, rămâne palid și moare când i se termină rezerva din sămânță.",
-  unlocksTools: ["luxmeter", "microscope"],
+  unlocksTools: ["luxmeter"],
 };

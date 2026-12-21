@@ -23,11 +23,15 @@ export function dayToHour(day: number): number {
  */
 export const LESSON_SEEDS: Record<string, number> = { A: 225, B: 348 };
 
+/** Pământ uscat, sub pragul de la care pornește sămânța. */
+const DRY_SOIL = 0.05;
+
 export function setupToPots(setup: LabSetup): PotTimeline[] {
   return setup.pots.map((p) => ({
     id: p.id,
     seed: LESSON_SEEDS[p.id],
     start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal" },
+    ...(p.dry_soil ? { soilMoisture: DRY_SOIL } : {}),
     changes: [
       ...(p.low_from_day === undefined ? [] : [{ at: p.low_from_day * 24, watering: "low" as const }]),
       ...(p.dry_from_day === undefined ? [] : [{ at: p.dry_from_day * 24, watering: "manual" as const }]),
@@ -61,6 +65,16 @@ function holds(c: GardenCondition, plants: Record<string, PlantFacts>): boolean 
       return (plants[c.pot]?.chlorophyll ?? 0) >= c.value;
     case "max_chlorophyll":
       return (plants[c.pot]?.chlorophyll ?? 1) <= c.value;
+    case "min_germination":
+      return (plants[c.pot]?.germination ?? 0) >= c.value;
+    case "max_germination":
+      return (plants[c.pot]?.germination ?? 1) <= c.value;
+    case "min_starch":
+      return (plants[c.pot]?.starchReserve ?? 0) >= c.value;
+    case "max_starch":
+      return (plants[c.pot]?.starchReserve ?? 1) <= c.value;
+    case "max_health":
+      return (plants[c.pot]?.health ?? 1) <= c.value;
     case "min_stomata":
       return (plants[c.pot]?.stomataOpen ?? 0) >= c.value;
     case "max_stomata":

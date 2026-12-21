@@ -12,6 +12,7 @@ import {
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState } from "../engine/types";
 import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
+import { useCalmMoisture } from "./calmLight";
 import { POT_URL, soilColor } from "./labModels";
 import ProceduralPlant from "./ProceduralPlant";
 import type { PotGrowth } from "./potTimeline";
@@ -102,6 +103,16 @@ function Puddle({ moisture, shade }: { moisture: number; shade: number }) {
   );
 }
 
+function Soil({ moisture, shade }: { moisture: number; shade: number }) {
+  const shown = useCalmMoisture(moisture);
+  return (
+    <>
+      <Pot soilColor={soilColor(shown)} shade={shade} />
+      <Puddle moisture={shown} shade={shade} />
+    </>
+  );
+}
+
 function Hotspot({ zone, position, onPick }: { zone: MicroZone; position: Point; onPick: MicroPick }) {
   return (
     <Html position={position} center zIndexRange={[20, 10]}>
@@ -131,8 +142,7 @@ export default function PotPlant({ plant, growth, shade = 1, microZone, onMicroP
 }) {
   return (
     <group>
-      <Pot soilColor={soilColor(plant.soilMoisture)} shade={shade} />
-      <Puddle moisture={plant.soilMoisture} shade={shade} />
+      <Soil moisture={plant.soilMoisture} shade={shade} />
       <ProceduralPlant plant={plant} growth={growth} shade={1 - (1 - shade) * PLANT_SHADING}>
         {(micro) => {
           const point = microZone && micro[microZone];

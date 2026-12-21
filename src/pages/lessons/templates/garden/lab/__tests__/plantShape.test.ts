@@ -50,6 +50,31 @@ describe("forma plantei pe noduri", () => {
     expect(share("pervaz")).toBeLessThan(0.06);
   }, 20000);
 
+  it("frunzele fac loc păstăilor: rar trece una printr-o frunză", () => {
+    let pods = 0;
+    const touching = new Set<string>();
+    for (const seed of [348, 225, 1, 2, 3, 4]) {
+      for (const d of [50, 56, 62]) {
+        const run = runPot({ curves: FASOLE_CURVES, env: makeEnvironment("pervaz"), structure: initialStructure(seed), toHour: day(d) + 4 });
+        const parts = plantShape(run.structure!, run.plant, leafLightAt(run.env, day(d) + 4)).parts.filter(
+          (p) => !p.fallen && p.scale > 0.02 && (p.part === "part_pod" || p.part.startsWith("part_leaf")),
+        );
+        pods += parts.filter((p) => p.part === "part_pod").length;
+        for (const pair of crossingParts(parts)) {
+          const podsInPair = pair.split(" × ").filter((key) => key.startsWith("p"));
+          if (podsInPair.length === 1) touching.add(`${seed}@${d} ${podsInPair[0]}`);
+        }
+      }
+    }
+    // Fără să se dea la o parte, ar fi în jur de 14%.
+    expect(pods).toBeGreaterThan(100);
+    expect(touching.size / pods).toBeLessThan(0.08);
+  }, 20000);
+
+  it.each([348, 225])("cât cresc păstăile, frunzele se dau la o parte treptat (sămânța %i)", (seed) => {
+    expect(biggestJump(shapes([], "pervaz", 66, seed, 0.6))).toBeLessThan(0.025);
+  }, 20000);
+
   it("frunzele urmează soarele de la o parte la alta, iar noaptea se lasă", () => {
     const env = makeEnvironment("pervaz");
     // Ora 0 a experimentului e 8 dimineața

@@ -12,7 +12,7 @@ import type {
   PredictStep,
   ToolId,
 } from "../../../../../content/garden/chapters/types";
-import type { LabMicroscope } from "../lab/LabScene";
+import type { LabMicroscope, TagLine } from "../lab/LabScene";
 import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
@@ -265,7 +265,13 @@ function Feedback({ ok, children }: { ok: boolean; children: ReactNode }) {
   );
 }
 
-function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: LabMicroscope; children?: ReactNode }) {
+/** Scena are mărime fixă (vezi CSS): textul care apare sau se desface în panou nu o mai mișcă. */
+function LabStage({ lab, microscope, readings }: {
+  lab: StepLab;
+  microscope?: LabMicroscope;
+  /** Citirile aparatelor, sub eticheta ghiveciului */
+  readings?: (pot: PotTimeline) => TagLine[];
+}) {
   const { clock, pots, runs } = lab;
   const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
@@ -275,62 +281,50 @@ function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: La
     [pots, runs, clock.hour, clock.playing],
   );
   return (
-    <div className="garden-lesson-lab">
-      <div className="garden-lesson-stage">
-        <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
-          <LabScene
-            pots={pots.map((pot) => {
-              const place = settingsAt(pot, clock.hour).place;
-              // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
-              const light = potLight(pot, clock.hour, clock.playing);
-              return {
-                id: pot.id,
-                label: potName(lab, pot),
-                plant: runs[pot.id].plant,
-                growth: { ...growths[pot.id], brightness: light },
-                place,
-                light,
-              };
-            })}
-            focus={focus}
-            onFocus={setFocus}
-            daylight={daylight}
-            microscope={microscope}
-          />
-        </Suspense>
-        <p className="garden-lesson-day" aria-live="off">
-          Ziua {Math.floor(clock.hour / 24)}
-        </p>
-      </div>
-      {children}
+    <div className="garden-lesson-stage">
+      <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
+        <LabScene
+          pots={pots.map((pot) => {
+            const place = settingsAt(pot, clock.hour).place;
+            // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
+            const light = potLight(pot, clock.hour, clock.playing);
+            return {
+              id: pot.id,
+              label: potName(lab, pot),
+              plant: runs[pot.id].plant,
+              growth: { ...growths[pot.id], brightness: light },
+              place,
+              light,
+              status: [...potStatus(lab, pot), ...(readings?.(pot) ?? [])],
+            };
+          })}
+          focus={focus}
+          onFocus={setFocus}
+          daylight={daylight}
+          microscope={microscope}
+        />
+      </Suspense>
+      <p className="garden-lesson-day" aria-live="off">
+        Ziua {Math.floor(clock.hour / 24)}
+      </p>
     </div>
   );
 }
 
-function PotChips({ lab, extra }: { lab: StepLab; extra?: (pot: PotTimeline) => ReactNode }) {
-  return (
-    <ul className="garden-lesson-pots">
-      {lab.pots.map((pot) => {
-        const p = lab.plants[pot.id];
-        return (
-          <li key={pot.id} className="garden-lesson-pot">
-            <span className="garden-lesson-pot-name">{potName(lab, pot)}</span>
-            <span className="garden-lesson-pot-info">
-              {p.germination < 1
-                ? "sămânță în pământ"
-                : p.heightCm < 0.05
-                  ? "a încolțit, încă sub pământ"
-                  : p.status === "dead"
-                    ? `${p.heightCm.toFixed(1)} cm · a murit`
-                    : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p, lab.runs[pot.id].structure.dry)}`}
-            </span>
-            {lab.countBlooms && <span className="garden-lesson-pot-info">{bloomText(p.blooms) || "fără flori încă"}</span>}
-            {extra?.(pot)}
-          </li>
-        );
-      })}
-    </ul>
-  );
+/** Ce scrie sub eticheta ghiveciului, în scenă: cât a crescut și cum arată. */
+function potStatus(lab: StepLab, pot: PotTimeline): TagLine[] {
+  const p = lab.plants[pot.id];
+  const growth =
+    p.germination < 1
+      ? "sămânță în pământ"
+      : p.heightCm < 0.05
+        ? "a încolțit, încă sub pământ"
+        : p.status === "dead"
+          ? `${p.heightCm.toFixed(1)} cm · a murit`
+          : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p, lab.runs[pot.id].structure.dry)}`;
+  const lines: TagLine[] = [{ text: growth }];
+  if (lab.countBlooms) lines.push({ text: bloomText(p.blooms) || "fără flori încă" });
+  return lines;
 }
 
 function ConceptView({ step, onCompleted, next }: StepProps<ConceptStep>) {
@@ -340,21 +334,19 @@ function ConceptView({ step, onCompleted, next }: StepProps<ConceptStep>) {
   const lab = useStepLab(step.lab);
   return (
     <>
-      <section className={`circuit-lesson-text ${step.lab ? "" : "circuit-lesson-text--full"}`}>
-        {step.title && <h3>{step.title}</h3>}
-        <RichText text={step.text} />
-        {step.aside && (
-          <details className="circuit-lesson-aside">
-            <summary>💡 Știai că?</summary>
-            <RichText text={step.aside} />
-          </details>
-        )}
-      </section>
-      {step.lab && (
-        <LabStage lab={lab}>
-          <PotChips lab={lab} />
-        </LabStage>
-      )}
+      <div className="garden-lesson-panel">
+        <section className={`circuit-lesson-text ${step.lab ? "" : "circuit-lesson-text--full"}`}>
+          {step.title && <h3>{step.title}</h3>}
+          <RichText text={step.text} />
+          {step.aside && (
+            <details className="circuit-lesson-aside">
+              <summary>💡 Știai că?</summary>
+              <RichText text={step.aside} />
+            </details>
+          )}
+        </section>
+      </div>
+      {step.lab && <LabStage lab={lab} />}
       <footer className="circuit-lesson-bar">
         <span />
         {next}
@@ -380,46 +372,46 @@ function PredictView({ step, onCompleted, next }: StepProps<PredictStep>) {
 
   return (
     <>
-      <section className="circuit-lesson-text">
-        <p className="circuit-lesson-kind">🤔 Ce crezi?</p>
-        <h3>
-          <RichInline text={step.question} />
-        </h3>
-        <div className="circuit-lesson-options" role="group" aria-label="Variante">
-          {step.options.map((o, i) => (
-            <button
-              key={i}
-              type="button"
-              className={[
-                "circuit-lesson-option",
-                done && o.correct ? "correct" : "",
-                done && i === chosen && !o.correct ? "wrong" : "",
-              ]
-                .filter(Boolean)
-                .join(" ")}
-              disabled={chosen !== null}
-              aria-pressed={i === chosen}
-              onClick={() => {
-                setChosen(i);
-                lab.runTo(step.run_to_day);
-              }}
-            >
-              <RichInline text={o.text} />
-            </button>
-          ))}
-        </div>
-        {chosen === null && <p className="circuit-lesson-note">Alege o variantă, apoi urmărește ghivecele.</p>}
-        {chosen !== null && !done && <p className="circuit-lesson-note">Trece timpul… urmărește ghivecele.</p>}
-        {done && (
-          <Feedback ok={correct}>
-            {correct ? "Exact! " : "Nu chiar. "}
-            <RichInline text={step.explain_after} />
-          </Feedback>
-        )}
-      </section>
-      <LabStage lab={lab}>
-        <PotChips lab={lab} />
-      </LabStage>
+      <div className="garden-lesson-panel">
+        <section className="circuit-lesson-text">
+          <p className="circuit-lesson-kind">🤔 Ce crezi?</p>
+          <h3>
+            <RichInline text={step.question} />
+          </h3>
+          <div className="circuit-lesson-options" role="group" aria-label="Variante">
+            {step.options.map((o, i) => (
+              <button
+                key={i}
+                type="button"
+                className={[
+                  "circuit-lesson-option",
+                  done && o.correct ? "correct" : "",
+                  done && i === chosen && !o.correct ? "wrong" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+                disabled={chosen !== null}
+                aria-pressed={i === chosen}
+                onClick={() => {
+                  setChosen(i);
+                  lab.runTo(step.run_to_day);
+                }}
+              >
+                <RichInline text={o.text} />
+              </button>
+            ))}
+          </div>
+          {chosen === null && <p className="circuit-lesson-note">Alege o variantă, apoi urmărește ghivecele.</p>}
+          {chosen !== null && !done && <p className="circuit-lesson-note">Trece timpul… urmărește ghivecele.</p>}
+          {done && (
+            <Feedback ok={correct}>
+              {correct ? "Exact! " : "Nu chiar. "}
+              <RichInline text={step.explain_after} />
+            </Feedback>
+          )}
+        </section>
+      </div>
+      <LabStage lab={lab} />
       <footer className="circuit-lesson-bar">
         <div className="circuit-lesson-tools">
           {done && (
@@ -461,33 +453,35 @@ function useMeters(lab: StepLab, tools: MeterId[]) {
   const settingsOf = (pot: PotTimeline) => settingsAt(pot, lab.clock.hour);
   const isMeasured = (tool: MeterId, pot: PotTimeline) =>
     measured[`${tool}:${pot.id}`] === METERS[tool].key(settingsOf(pot));
-  const control = (pot: PotTimeline) => (
-    <div className="garden-lesson-meters">
-      {tools.map((tool) => {
-        const meter = METERS[tool];
-        if (!isMeasured(tool, pot)) {
-          return (
-            <button
-              key={tool}
-              type="button"
-              className="bean-lab-chip garden-lesson-measure"
-              onClick={() => setMeasured((prev) => ({ ...prev, [`${tool}:${pot.id}`]: meter.key(settingsOf(pot)) }))}
-            >
-              {meter.action}
-            </button>
-          );
-        }
-        const r = meter.read(settingsOf(pot), lab.plants[pot.id]);
-        return (
-          <span key={tool} className={`garden-lesson-lux is-${r.level}`}>
-            {r.icon} {r.text}
-          </span>
-        );
-      })}
-    </div>
-  );
+  const readings = (pot: PotTimeline): TagLine[] =>
+    tools.flatMap((tool) => {
+      if (!isMeasured(tool, pot)) return [];
+      const r = METERS[tool].read(settingsOf(pot), lab.plants[pot.id]);
+      return [{ text: `${r.icon} ${r.text}`, tone: r.level }];
+    });
+  /** Un rând pe aparat: „Măsoară umiditatea: A · B”; citirile apar în scenă, sub etichete. */
+  const row = tools.map((tool) => {
+    const meter = METERS[tool];
+    return (
+      <div key={tool} className="garden-lesson-move" role="group" aria-label={meter.action}>
+        <span>{meter.action}:</span>
+        {lab.pots.map((pot) => (
+          <button
+            key={pot.id}
+            type="button"
+            className="bean-lab-chip"
+            aria-pressed={isMeasured(tool, pot)}
+            onClick={() => setMeasured((prev) => ({ ...prev, [`${tool}:${pot.id}`]: meter.key(settingsOf(pot)) }))}
+          >
+            {isMeasured(tool, pot) ? `✓ ${pot.id}` : pot.id}
+          </button>
+        ))}
+      </div>
+    );
+  });
   return {
-    control: tools.length > 0 ? control : undefined,
+    row: tools.length > 0 ? row : null,
+    readings,
     allMeasured: tools.every((tool) => lab.pots.every((pot) => isMeasured(tool, pot))),
   };
 }
@@ -504,20 +498,21 @@ function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
 
   return (
     <>
-      <section className="circuit-lesson-text">
-        <p className="circuit-lesson-kind">📟 Măsoară</p>
-        <h3>
-          <RichInline text={step.goal} />
-        </h3>
-        {done && (
-          <Feedback ok>
-            ✓ <RichInline text={step.explain_after} />
-          </Feedback>
-        )}
-      </section>
-      <LabStage lab={lab}>
-        <PotChips lab={lab} extra={meters.control} />
-      </LabStage>
+      <div className="garden-lesson-panel">
+        <section className="circuit-lesson-text">
+          <p className="circuit-lesson-kind">📟 Măsoară</p>
+          <h3>
+            <RichInline text={step.goal} />
+          </h3>
+          {done && (
+            <Feedback ok>
+              ✓ <RichInline text={step.explain_after} />
+            </Feedback>
+          )}
+        </section>
+        {meters.row}
+      </div>
+      <LabStage lab={lab} readings={meters.readings} />
       <footer className="circuit-lesson-bar">
         <span />
         {next}
@@ -557,55 +552,55 @@ function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) 
 
   return (
     <>
-      <section className="circuit-lesson-text">
-        <p className="circuit-lesson-kind">🔬 Microscop</p>
-        <h3>
-          <RichInline text={step.goal} />
-        </h3>
-        <ul className="garden-lesson-seen" aria-label="La ce te-ai uitat">
-          {step.look_at.map((id) => (
-            <li key={id} className={seen.has(id) ? "is-seen" : ""}>
-              {seen.has(id) ? "✓" : "○"} {ZONE_LABEL[step.zone]} {id}
-            </li>
-          ))}
-        </ul>
-        {allSeen && (
-          <>
-            <p ref={showQuestion} className="garden-lesson-question">
-              <RichInline text={step.question} />
-            </p>
-            <div className="circuit-lesson-options" role="group" aria-label="Variante">
-              {step.options.map((o, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className={[
-                    "circuit-lesson-option",
-                    done && o.correct ? "correct" : "",
-                    done && i === chosen && !o.correct ? "wrong" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                  disabled={done}
-                  aria-pressed={i === chosen}
-                  onClick={() => setChosen(i)}
-                >
-                  <RichInline text={o.text} />
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        {done && (
-          <Feedback ok={correct}>
-            {correct ? "Exact! " : "Nu chiar. "}
-            <RichInline text={step.explain_after} />
-          </Feedback>
-        )}
-      </section>
-      <LabStage lab={lab} microscope={microscope}>
-        <PotChips lab={lab} />
-      </LabStage>
+      <div className="garden-lesson-panel">
+        <section className="circuit-lesson-text">
+          <p className="circuit-lesson-kind">🔬 Microscop</p>
+          <h3>
+            <RichInline text={step.goal} />
+          </h3>
+          <ul className="garden-lesson-seen" aria-label="La ce te-ai uitat">
+            {step.look_at.map((id) => (
+              <li key={id} className={seen.has(id) ? "is-seen" : ""}>
+                {seen.has(id) ? "✓" : "○"} {ZONE_LABEL[step.zone]} {id}
+              </li>
+            ))}
+          </ul>
+          {allSeen && (
+            <>
+              <p ref={showQuestion} className="garden-lesson-question">
+                <RichInline text={step.question} />
+              </p>
+              <div className="circuit-lesson-options" role="group" aria-label="Variante">
+                {step.options.map((o, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={[
+                      "circuit-lesson-option",
+                      done && o.correct ? "correct" : "",
+                      done && i === chosen && !o.correct ? "wrong" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    disabled={done}
+                    aria-pressed={i === chosen}
+                    onClick={() => setChosen(i)}
+                  >
+                    <RichInline text={o.text} />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {done && (
+            <Feedback ok={correct}>
+              {correct ? "Exact! " : "Nu chiar. "}
+              <RichInline text={step.explain_after} />
+            </Feedback>
+          )}
+        </section>
+      </div>
+      <LabStage lab={lab} microscope={microscope} />
       <footer className="circuit-lesson-bar">
         <span />
         {next}
@@ -643,25 +638,25 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
 
   return (
     <>
-      <section className="circuit-lesson-text">
-        <p className="circuit-lesson-kind">🧪 Experiment</p>
-        <h3>
-          <RichInline text={step.goal} />
-        </h3>
-        {step.hints.slice(0, hintsShown).map((h, i) => (
-          <p key={i} className="circuit-challenge-hint">
-            💡 <RichInline text={h} />
-          </p>
-        ))}
-        {ended && (
-          <Feedback ok={won}>
-            {won ? "✓ " : ""}
-            <RichInline text={won ? step.explain_after : failFeedback(step, lab.plants)} />
-          </Feedback>
-        )}
-      </section>
-      <LabStage lab={lab} microscope={microscope}>
-        <PotChips lab={lab} extra={meters.control} />
+      <div className="garden-lesson-panel">
+        <section className="circuit-lesson-text">
+          <p className="circuit-lesson-kind">🧪 Experiment</p>
+          <h3>
+            <RichInline text={step.goal} />
+          </h3>
+          {step.hints.slice(0, hintsShown).map((h, i) => (
+            <p key={i} className="circuit-challenge-hint">
+              💡 <RichInline text={h} />
+            </p>
+          ))}
+          {ended && (
+            <Feedback ok={won}>
+              {won ? "✓ " : ""}
+              <RichInline text={won ? step.explain_after : failFeedback(step, lab.plants)} />
+            </Feedback>
+          )}
+        </section>
+        {meters.row}
         <div className="garden-lesson-move" role="group" aria-label={controlTitle}>
           <span>{controlTitle}:</span>
           {control.options.map((option) => (
@@ -677,7 +672,8 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
             </button>
           ))}
         </div>
-      </LabStage>
+      </div>
+      <LabStage lab={lab} microscope={microscope} readings={meters.readings} />
       <footer className="circuit-lesson-bar">
         <div className="circuit-lesson-tools">
           {!ended && (

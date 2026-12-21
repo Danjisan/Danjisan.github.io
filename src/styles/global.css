@@ -5290,18 +5290,32 @@ body.circuit-is-dragging * {
   height: 100%;
 }
 
-.lab-scene-views {
+/* Butoanele de peste scenă: pe un singur rând când încap, altfel pe două */
+.lab-scene-controls {
   position: absolute;
   top: 6px;
   right: 6px;
+  left: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.lab-scene-controls > * {
+  pointer-events: auto;
+}
+
+.lab-scene-views {
   display: flex;
   gap: 4px;
 }
 
 .lab-scene-view {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   background: rgba(14, 10, 24, 0.72);
@@ -5345,20 +5359,23 @@ body.circuit-is-dragging * {
 }
 
 .lab-scene-zones {
-  position: absolute;
-  top: 56px;
-  right: 6px;
-  left: 6px;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  pointer-events: none;
+  max-width: 100%;
   gap: 4px;
 }
 
 .lab-scene-zones > button {
-  pointer-events: auto;
   flex: none;
+}
+
+/* Pentru deget, butoane puțin mai mari */
+@media (pointer: coarse) {
+  .lab-scene-view {
+    min-width: 40px;
+    min-height: 40px;
+  }
 }
 
 /* Pe telefon, un singur rând care se trage cu degetul, ca să nu acopere planta */
@@ -5368,7 +5385,6 @@ body.circuit-is-dragging * {
     justify-content: flex-start;
     overflow-x: auto;
     scrollbar-width: none;
-    pointer-events: auto;
   }
 }
 
@@ -5532,14 +5548,82 @@ body.circuit-is-dragging * {
   list-style: none;
 }
 
+.bean-lab-tag-anchor {
+  pointer-events: none;
+}
+
 .bean-lab-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(14, 10, 24, 0.78);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 9px 3px;
+  border-radius: 10px;
+  background: rgba(14, 10, 24, 0.8);
   color: var(--text);
   font-size: 0.75rem;
-  white-space: nowrap;
+  line-height: 1.35;
+  text-align: center;
+  /* Pe ecran îngust două etichete încap una lângă alta doar dacă textul trece pe rândul următor */
+  width: max-content;
+  max-width: min(42vw, 240px);
   pointer-events: none;
+}
+
+.bean-lab-tag-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Starea plantei, sub nume: text, nu buton */
+.bean-lab-tag-line {
+  color: var(--text-dim);
+  font-size: 0.7rem;
+}
+
+.bean-lab-tag-line.is-bad {
+  color: #fca5a5;
+}
+
+.bean-lab-tag-line.is-low {
+  color: var(--gold);
+}
+
+.bean-lab-tag-line.is-ok {
+  color: #86efac;
+}
+
+/* Pe telefon ghivecele stau la ~120 px unul de altul */
+@media (max-width: 640px) {
+  .bean-lab-tag {
+    max-width: 34vw;
+    padding: 2px 6px 3px;
+    font-size: 0.7rem;
+    /* urcă puțin peste farfurie, ca rândurile de jos să nu iasă din cadru */
+    transform: translateY(-30%);
+  }
+
+  .bean-lab-tag.is-first {
+    transform: translate(-28%, -30%);
+  }
+
+  .bean-lab-tag.is-last {
+    transform: translate(28%, -30%);
+  }
+
+  .bean-lab-tag-line {
+    font-size: 0.66rem;
+  }
+}
+
+/* Pe calculator e loc pentru text mai mare */
+@media (min-width: 1100px) {
+  .bean-lab-tag {
+    font-size: 0.8rem;
+  }
+
+  .bean-lab-tag-line {
+    font-size: 0.76rem;
+  }
 }
 
 .bean-lab-time {
@@ -5722,17 +5806,100 @@ body.circuit-is-dragging * {
 
 /* Mini-lecțiile din grădină (folosesc aspectul lecțiilor de la circuite) */
 
-.garden-lesson-lab {
+/* Scena 3D are mărime fixă; ce e lung se derulează în panou. */
+.garden-lesson:has(> .garden-lesson-stage) {
+  display: grid;
+  grid-template: auto minmax(0, 36dvh) minmax(0, 1fr) auto / minmax(0, 1fr);
+  grid-template-areas: "head" "stage" "panel" "bar";
+}
+
+.garden-lesson > .circuit-lesson-head {
+  grid-area: head;
+}
+
+.garden-lesson > .circuit-lesson-bar {
+  grid-area: bar;
+}
+
+/* Butonul × stă în antet, nu peste scenă */
+.circuit-editor-frame.fullscreen:has(> .garden-lesson) > .circuit-editor-close {
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  border: none;
+  background: none;
+}
+
+/* Loc pentru eticheta cu ziua, din stânga */
+.garden-lesson-stage .lab-scene-controls {
+  left: 84px;
+}
+
+.garden-lesson-panel {
+  grid-area: panel;
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+.garden-lesson-panel > .circuit-lesson-text {
+  max-height: none;
+  overflow: visible;
+  border-bottom: none;
+}
+
+/* Tabletă ținută vertical: e loc de o scenă mai înaltă */
+@media (min-width: 600px) {
+  .garden-lesson:has(> .garden-lesson-stage) {
+    grid-template-rows: auto minmax(0, 52dvh) minmax(0, 1fr) auto;
+  }
+}
+
+/* Ecran lat (calculator, telefon culcat): scena în stânga, panoul în dreapta */
+@media (min-width: 600px) and (min-aspect-ratio: 11/10) {
+  .garden-lesson:has(> .garden-lesson-stage) {
+    grid-template: auto minmax(0, 1fr) auto / min(60%, 130dvh) minmax(0, 1fr);
+    grid-template-areas: "head head" "stage panel" "stage bar";
+  }
+
+  .garden-lesson-panel,
+  .garden-lesson:has(> .garden-lesson-stage) > .circuit-lesson-bar {
+    border-left: 1px solid var(--border);
+  }
+
+  .garden-lesson-panel > * {
+    max-width: 40rem;
+  }
+
+  .garden-lesson-panel .circuit-lesson-options {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Pe calculator panoul are loc: text mai mare */
+@media (min-width: 1100px) and (min-height: 600px) and (min-aspect-ratio: 11/10) {
+  .garden-lesson-panel > .circuit-lesson-text {
+    padding: 1.1rem 1.25rem;
+    font-size: 1.08rem;
+  }
+
+  .garden-lesson-panel .garden-lesson-move {
+    padding: 0 1.25rem 0.75rem;
+  }
+
+  .garden-lesson-panel .garden-lesson-move  {
+    font-size: 0.95rem;
+  }
 }
 
 .garden-lesson-stage {
+  grid-area: stage;
   position: relative;
-  flex: 1;
-  min-height: 180px;
+  min-width: 0;
+  min-height: 0;
   background: var(--bg-soft);
   touch-action: none;
 }
@@ -5770,63 +5937,6 @@ body.circuit-is-dragging * {
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-}
-
-.garden-lesson-pots {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 6px 8px;
-  list-style: none;
-  border-top: 1px solid var(--border);
-}
-
-.garden-lesson-pot {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  font-size: 0.85rem;
-}
-
-.garden-lesson-pot-name {
-  font-weight: 600;
-  color: var(--text);
-}
-
-.garden-lesson-pot-info {
-  color: var(--text-dim);
-}
-
-.garden-lesson-measure {
-  margin-top: 4px;
-  font-size: 0.85rem;
-}
-
-.garden-lesson-lux {
-  margin-top: 4px;
-  font-weight: 600;
-}
-
-.garden-lesson-lux.is-bad {
-  color: #f87171;
-}
-
-.garden-lesson-lux.is-low {
-  color: var(--gold);
-}
-
-.garden-lesson-lux.is-ok {
-  color: #86efac;
-}
-
-.garden-lesson-meters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
 }
 
 .garden-lesson-move {
