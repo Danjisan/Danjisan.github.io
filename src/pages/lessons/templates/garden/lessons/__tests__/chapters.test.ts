@@ -6,8 +6,8 @@ import type {
   GardenStep,
   MeasureStep,
 } from "../../../../../../content/garden/chapters/types";
-import { microZonesFor } from "../../lab/labModels";
-import { withChange } from "../../lab/potTimeline";
+import { microZonesOf, plantShape } from "../../lab/plantShape";
+import { leafLightAt, simulatePot, withChange, type PotTimeline } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
 import {
   checkConditions,
@@ -35,6 +35,11 @@ function experimentPlants(step: ExperimentStep, choice?: ExperimentStep["solutio
       : pot,
   );
   return plantsAt(pots, dayToHour(step.run_to_day));
+}
+
+function microZonesAt(pot: PotTimeline, hour: number) {
+  const { plant, structure, env } = simulatePot(pot, hour);
+  return microZonesOf(structure, plant, plantShape(structure, plant, leafLightAt(env, hour)));
 }
 
 function lessonStep<K extends GardenStep["kind"]>(lessonId: string, kind: K) {
@@ -76,6 +81,14 @@ describe("capitolul fasole — structură", () => {
 });
 
 describe("capitolul fasole — simulare", () => {
+  it("în aceleași condiții, semințele din lecții cresc aproape la fel", () => {
+    const pots = setupToPots({ pots: [{ id: "A", place: "pervaz" }, { id: "B", place: "pervaz" }], day: 0 });
+    for (const day of [14, 28]) {
+      const { A, B } = plantsAt(pots, dayToHour(day));
+      expect(Math.abs(A.heightCm - B.heightCm) / B.heightCm, `ziua ${day}`).toBeLessThan(0.05);
+    }
+  });
+
   for (const [name, step] of steps) {
     if (step.kind === "predict") {
       it(`${name}: varianta corectă chiar se întâmplă`, () => {
@@ -87,10 +100,13 @@ describe("capitolul fasole — simulare", () => {
     if (step.kind === "microscope") {
       it(`${name}: zona se vede la ghivecele cerute, iar imaginea arată răspunsul corect`, () => {
         expect(step.options.filter((o) => o.correct)).toHaveLength(1);
-        const plants = plantsAt(setupToPots(step.lab), dayToHour(step.lab.day));
+        const pots = setupToPots(step.lab);
+        const hour = dayToHour(step.lab.day);
+        const plants = plantsAt(pots, hour);
         for (const id of step.look_at) {
-          expect(plants[id], id).toBeDefined();
-          expect(microZonesFor(plants[id]), id).toContain(step.zone);
+          const pot = pots.find((p) => p.id === id)!;
+          expect(pot, id).toBeDefined();
+          expect(microZonesAt(pot, hour), id).toContain(step.zone);
         }
         expect(checkConditions(step.truth, plants)).toBe(true);
       });
@@ -144,8 +160,18 @@ describe("Apa — prea multă apă", () => {
     expect(failFeedback(step, plants)).toMatch(/aer/);
   });
 
+  it("în pământ îmbibat planta se ofilește și se îngălbenește, apoi se vede că e uscată", () => {
+    const [pot] = setupToPots(step.lab);
+    const drowning = simulatePot(pot, dayToHour(24)).plant;
+    expect(drowning.status).toBe("stressed");
+    expect(drowning.turgor).toBeLessThan(0.65);
+    expect(drowning.chlorophyll).toBeLessThan(0.6);
+    const predict = lessonStep("fasole-apa", "predict");
+    expect(simulatePot(pot, dayToHour(predict.run_to_day)).structure.dry).toBeGreaterThan(0.3);
+  });
+
   it("cu udare puțină trăiește, dar crește prea puțin", () => {
-    const plants = experimentPlants(step, { day: 10, option: "low" });
+    const plants = experimentPlants(step, { day: step.lab.day, option: "low" });
     expect(plants.A.status).not.toBe("dead");
     expect(checkConditions(step.win, plants)).toBe(false);
     expect(failFeedback(step, plants)).toMatch(/prea puțină apă/);

@@ -12,6 +12,8 @@ export interface Environment {
   light: number;
   /** Ore de lumină pe zi */
   photoperiodH: number;
+  /** De unde vine lumina: 0 = de sus, 1 = dintr-o parte (ex. fereastra) */
+  lightSide: number;
   /** Media zilnică, °C */
   airTempC: number;
   /** Media zilnică, °C */

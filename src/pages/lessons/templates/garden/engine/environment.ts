@@ -26,14 +26,14 @@ export function conditionsAt(env: Environment, hour: number): Conditions {
   return { hourOfDay, light, isDay, airTempC, soilTempC };
 }
 
-type PlaceSettings = Pick<Environment, "light" | "photoperiodH" | "airTempC" | "soilTempC" | "tempSwingC">;
+type PlaceSettings = Pick<Environment, "light" | "photoperiodH" | "lightSide" | "airTempC" | "soilTempC" | "tempSwingC">;
 
 export const PLACES = {
-  dulap: { label: "Dulap (întuneric)", short: "Dulap", light: 0, photoperiodH: 0, airTempC: 21, soilTempC: 20, tempSwingC: 1 },
-  camera: { label: "Mijlocul camerei", short: "Cameră", light: 0.25, photoperiodH: 12, airTempC: 22, soilTempC: 21, tempSwingC: 2 },
-  pervaz: { label: "Pervaz", short: "Pervaz", light: 0.6, photoperiodH: 12, airTempC: 22, soilTempC: 21, tempSwingC: 3 },
-  afara: { label: "Afară, la soare", short: "Afară", light: 1, photoperiodH: 14, airTempC: 24, soilTempC: 22, tempSwingC: 5 },
-  lampa: { label: "Sub lampa de creștere", short: "Lampă", light: 0.8, photoperiodH: 16, airTempC: 23, soilTempC: 22, tempSwingC: 1 },
+  dulap: { label: "Dulap (întuneric)", short: "Dulap", light: 0, photoperiodH: 0, lightSide: 0, airTempC: 21, soilTempC: 20, tempSwingC: 1 },
+  camera: { label: "Mijlocul camerei", short: "Cameră", light: 0.25, photoperiodH: 12, lightSide: 0.7, airTempC: 22, soilTempC: 21, tempSwingC: 2 },
+  pervaz: { label: "Pervaz", short: "Pervaz", light: 0.6, photoperiodH: 12, lightSide: 1, airTempC: 22, soilTempC: 21, tempSwingC: 3 },
+  afara: { label: "Afară, la soare", short: "Afară", light: 1, photoperiodH: 14, lightSide: 0.2, airTempC: 24, soilTempC: 22, tempSwingC: 5 },
+  lampa: { label: "Sub lampa de creștere", short: "Lampă", light: 0.8, photoperiodH: 16, lightSide: 0, airTempC: 23, soilTempC: 22, tempSwingC: 1 },
 } satisfies Record<string, PlaceSettings & { label: string; short: string }>;
 
 export type PlaceId = keyof typeof PLACES;
@@ -48,10 +48,11 @@ export type SoilId = keyof typeof SOILS;
 
 /** Mediu complet pentru un loc; implicit sol neutru și udare normală. */
 export function makeEnvironment(place: PlaceId, overrides: Partial<Environment> = {}): Environment {
-  const { light, photoperiodH, airTempC, soilTempC, tempSwingC } = PLACES[place];
+  const { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC } = PLACES[place];
   return {
     light,
     photoperiodH,
+    lightSide,
     airTempC,
     soilTempC,
     tempSwingC,

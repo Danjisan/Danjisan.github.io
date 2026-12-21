@@ -42,7 +42,7 @@ export const LESSON_APA: GardenMiniLesson = {
       ],
       explain_after:
         "Prea multă apă a omorât planta A. Sămânța a stat în pământ îmbibat și abia a răsărit, iar rădăcinile, " +
-        "fără aer, au slăbit și au putrezit. Planta B, udată normal, a crescut frumos.",
+        "fără aer, au putrezit și n-au mai putut trage apa: de asta s-a ofilit, deși stătea în apă. Planta B, udată normal, a crescut frumos.",
     },
     {
       kind: "measure",
@@ -54,28 +54,28 @@ export const LESSON_APA: GardenMiniLesson = {
           { id: "A", place: "pervaz", watering: "high" },
           { id: "B", place: "pervaz", watering: "normal" },
         ],
-        day: 10,
+        day: 12,
       },
       explain_after:
         "La A pământul e îmbibat cu apă: sămânța stă în apă și încă n-a răsărit. La B e umed, cât trebuie, " +
-        "iar planta a ieșit deja din pământ.",
+        "iar planta a ieșit deja din pământ și își deschide frunzele.",
     },
     {
       kind: "experiment",
       id: "salveaza-planta-uda",
       goal:
-        "Sămânța din ghiveciul A stă în apă de 10 zile. Salveaz-o: alege altă udare pentru A și pornește timpul " +
-        "până în ziua 28.",
+        "Sămânța din ghiveciul A stă în apă de 12 zile. Salveaz-o: alege altă udare pentru A și pornește timpul " +
+        "până în ziua 30.",
       lab: {
         pots: [
           { id: "A", place: "pervaz", watering: "high" },
           { id: "B", place: "pervaz", watering: "normal" },
         ],
-        day: 10,
+        day: 12,
       },
       control: { kind: "watering", pot: "A", options: ["low", "normal", "high"] },
       tools: ["moisture"],
-      run_to_day: 28,
+      run_to_day: 30,
       win: [
         { is: "alive", pot: "A" },
         { is: "min_height", pot: "A", value: 12 },
@@ -99,7 +99,7 @@ export const LESSON_APA: GardenMiniLesson = {
         },
       ],
       explain_fail: "Planta nu și-a revenit. Încearcă altă udare.",
-      solution: { day: 10, option: "normal" },
+      solution: { day: 12, option: "normal" },
     },
   ],
   summary:

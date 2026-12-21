@@ -9,7 +9,7 @@ export const EMERGED_STAGE = 0.15;
 /** De aici rădăcinile formează nodozități. */
 export const NODULE_STAGE = 0.2;
 /** De aici se măsoară înălțimea deasupra solului. */
-const HEIGHT_FROM_STAGE = 0.12;
+export const HEIGHT_FROM_STAGE = 0.12;
 
 /** Câtă hrană ține rezerva plină a seminței (în unități `energy`). */
 const STARCH_ENERGY = 5;
@@ -55,6 +55,16 @@ function evaporationTempFactor(airTempC: number): number {
   return Math.min(1.6, Math.max(0.4, 0.4 + (airTempC - 5) / 27));
 }
 
+/** Cât de bine e luminată planta în ultimele zile: 0 = întuneric, 1 = destul ca să nu se lungească. */
+export function lightAcclimationOf(p: PlantState): number {
+  return Math.min(1, p.recentLight / 0.12);
+}
+
+/** La început azotul vine din sămânță; apoi din nodozități. */
+export function nitrogenOf(p: PlantState): number {
+  return p.stage < 0.3 ? 1 : 0.35 + 0.65 * p.nodulation;
+}
+
 /** Avansă planta cu o oră: ora `hour` a experimentului, până la `hour + 1`. */
 export function stepHour(
   plant: PlantState,
@@ -83,7 +93,10 @@ export function stepHour(
     p.soilMoisture >= m.optLow ? 1 : clamp01((p.soilMoisture - m.min) / (m.optLow - m.min));
   const waterlogged = p.soilMoisture > m.optHigh;
 
-  p.turgor += (waterAvailable - p.turgor) * 0.15;
+  // Rădăcinile fără aer nu mai trag bine apa și azotul: planta se înmoaie și se îngălbenește, deși pământul e ud.
+  const uptake = waterlogged ? 0.35 + 0.65 * p.rootVigor : 1;
+
+  p.turgor += (waterAvailable * uptake - p.turgor) * 0.15;
   const heat = c.airTempC <= 32 ? 1 : clamp01((38 - c.airTempC) / 6);
   p.stomataOpen = p.turgor * heat * (c.isDay ? 1 : 0.1);
   p.recentLight += (c.light - p.recentLight) / 48;
@@ -111,14 +124,15 @@ export function stepHour(
 
   p.rootVigor += ((waterlogged ? 0.3 : waterAvailable) - p.rootVigor) * 0.02;
   if (p.stage >= NODULE_STAGE) {
-    const noduleTarget = phFit * p.rootVigor * (waterlogged ? 0.3 : 1);
-    p.nodulation += (noduleTarget - p.nodulation) * 0.004;
+    // Bacteriile trăiesc din zahărul plantei: fără lumină nu se fac nodozități noi, iar cele vechi slăbesc.
+    const sugar = 0.15 + 0.85 * lightAcclimationOf(p);
+    const noduleTarget = phFit * p.rootVigor * (waterlogged ? 0.3 : 1) * sugar;
+    p.nodulation += (noduleTarget - p.nodulation) * (noduleTarget > p.nodulation ? 0.004 : 0.012);
   }
-  // La început azotul vine din sămânță; apoi din nodozități.
-  const nitrogen = p.stage < 0.3 ? 1 : 0.35 + 0.65 * p.nodulation;
+  const nitrogen = nitrogenOf(p);
 
-  const lightAcclimation = Math.min(1, p.recentLight / 0.12);
-  const chlorophyllTarget = emerged ? lightAcclimation * nitrogen : 0;
+  const lightAcclimation = lightAcclimationOf(p);
+  const chlorophyllTarget = emerged ? lightAcclimation * nitrogen * uptake : 0;
   p.chlorophyll += (chlorophyllTarget - p.chlorophyll) * (chlorophyllTarget > p.chlorophyll ? 0.02 : 0.006);
 
   p.energy = Math.min(

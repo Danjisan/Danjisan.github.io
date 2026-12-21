@@ -128,8 +128,17 @@ Microscopul e **unealta de diagnostic**: planta arată ceva în neregulă, iar c
 | Frunză (secțiune) | Cloroplaste: multe la lumină, puține la întuneric | `chlorophyll` | De ce planta ținută la întuneric e palidă, înaltă și firavă |
 | Frunză (epidermă) | Stomate deschise / închise | `stomataOpen` (apă + temperatură) | Planta se apără de uscăciune și căldură |
 | Celule cu / fără apă | Turgescente / plasmolizate | `turgor` | De ce se ofilește planta |
-| Tulpină | Vase conducătoare (xilem spiralat) | — (static) | Pe unde urcă apa |
-| Floare / păstaie | Polen, ovule → semințe | etapa | Ciclul se închide |
+| Tulpină | Vase conducătoare (xilem spiralat); încă nefăcut | — (static) | Pe unde urcă apa |
+| Floare | ×100 ovarul cu ovulele fecundate, ×400 polenul care încolțește pe stigmat | `Bloom.quality` | De ce unele flori cad |
+| Bobul din păstaie | Amidonul care se adună | `Bloom.fill` | Ciclul se închide |
+
+**Sămânța nu arată la fel în toate condițiile, dar nici nu exagerăm.** Înainte de răsărire lumina și pH-ul nu schimbă nimic în ea (așa e la fasole). Contează apa: uscată are celulele strânse, cu apă se umflă și pornește (granule cu gropițe la ×400), înecată putrezește. Temperatura îi schimbă doar viteza. Apoi condițiile hotărăsc cât de repede se golește amidonul.
+
+Desenele stau pe zone (`seedSlides.ts`, `rootSlides.ts`, `leafSlides.ts`, `flowerSlides.ts`), uneltele comune în `draw.ts`, iar textele în `slides.ts`. Zonele rădăcină, nodozitate, stomate, floare și bob apar când există partea aceea pe plantă (`microZonesOf` în `plantShape.ts`). În experimentele din lecții elevul alege doar între sămânță și frunză (`EXPERIMENT_MICROSCOPE`).
+
+- **Fiecare plantă are celulele ei** (`SlideInput.plant`), mereu aceleași pentru aceeași plantă. Diferă așezarea, nu numărul: câte sunt și cum arată vine numai din starea plantei.
+- **Textul comparației nu anunță ce nu se vede:** `looksAlike` spune „Aproape la fel” când diferența e prea mică pentru desen, iar `whoHasMore` spune cine are mai mult când amândouă au aceeași descriere.
+- **Imaginea se trage** cu degetul, cu mouse-ul sau din săgeți; desenele merg până la `REACH`, iar `ROOM` din `slides.ts` ține imaginea între marginile lor. La „Compară” se mișcă amândouă jumătățile.
 
 ### Exemplu de diagnostic
 
@@ -292,7 +301,7 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
 3. 🟡 **Laboratorul v1:** beta pe site, cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
 4. 🟡 **Primul capitol:** schema de date + mini-lecțiile „Lumina” și „Apa”, beta pe site, cu progres local. Lipsește XP-ul pe server.
-5. 🟡 **Microscopul v1:** frunza (cloroplaste) și sămânța (amidon colorat cu iod), ×100 / ×400, „Compară”, puncte de atins pe planta 3D, pasul `microscope` în „Lumina”. Lipsesc stomatele, rădăcina (perișori, nodozități) și etichetele de Nivel 2.
+5. 🟡 **Microscopul:** frunza și sămânța pe site; stomatele, vârful rădăcinii, nodozitatea, floarea și bobul din păstaie doar local, pe planta nod cu nod. ×100 / ×400, „Compară”, puncte de atins pe planta 3D, pasul `microscope` în „Lumina”. Lipsesc vasele din tulpină și etichetele de Nivel 2.
 6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
 7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
 8. ⬜ **Grădina mea** pe motorul v2 (migrație în repo-ul de backend) + alegerea orașului + uneltele câștigate + buruieni / mulci.
@@ -301,7 +310,7 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 
 ## Stadiul și cum continui
 
-Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu modelele de probă (în repo, ~560 KB, necomprimate).
+Actualizat la 2026-12-21. Lecțiile și laboratorul sunt pe site ca beta, cu modelele de probă (în repo, ~1,5 MB, necomprimate).
 
 ### Cum rulezi
 
@@ -313,7 +322,7 @@ Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu mod
   - **Grădina mea** — modul vechi în timp real, cu login; codul lui nu s-a schimbat (`MyGarden` în același fișier).
 - Modelele de probă se regenerează cu Blender 5.x:
   `blender -b --factory-startup --python tools/blender/garden_drafts.py`
-  Scriu în `public/garden/fasole/draft/` (în repo): `garden_pot_glass.glb` și etapele `fasole_germ`, `fasole_sprout`, `fasole_grow`, `fasole_flower`, `fasole_mature`.
+  Scriu în `public/garden/fasole/draft/` (în repo): `fasole_parts.glb` (piesele plantei) și `garden_pot_glass.glb`. Plantele întregi pe etape nu mai sunt în repo; scriptul le mai face doar cu `-- --stages`.
 - `npm test` — testele motorului (`engine/__tests__`) și ale conținutului lecțiilor (`lessons/__tests__`).
 
 ### Harta fișierelor
@@ -331,16 +340,48 @@ Actualizat la 2026-12-20. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 | `.../garden/lab/BeanLab.tsx` | Laboratorul liber (fila „Laborator”) |
 | `src/pages/lessons/templates/PlantTamagotchiTemplate.tsx` | Pagina lecției: filele Lecții / Laborator / Grădina mea |
 | `tools/blender/garden_drafts.py` | Generatorul modelelor de probă |
+| `tools/blender/leaf_texture.py` | Conturul frunzelor (inimă / foliolă) și textura lor generată: nervuri + normal map, incluse în GLB |
 
 Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clasele CSS `circuit-chapter-*` / `circuit-lesson-*`, `CircuitEditorFrame` (cadrul pe tot ecranul), `RichText` și hook-ul de progres `useChapterProgress`.
+
+### Creșterea continuă
+
+Laboratorul și lecțiile desenează aceeași plantă, crescută **nod cu nod**; modelele pe etape au fost scoase.
+
+- **Semințele din lecții sunt fixe** (`LESSON_SEEDS` în `labSetup.ts`), ca toți elevii să vadă aceeași plantă. Sunt alese ca A și B să crească la fel de repede și de înalt în aceleași condiții, deci diferența vine din condiții; un test verifică asta. În laborator semințele sunt la întâmplare.
+- `engine/structure.ts`: `stepHour` hotărăște, ca înainte, cât crește planta; structura împarte creșterea între internoduri și frunze. Fiecare nod ține minte lungimea, cât s-a lungit la întuneric, cât s-a curbat spre lumină și frunza lui (mărime, deschidere, clorofilă, urme de secetă). Suma internodurilor e mereu `heightCm`.
+- `lab/plantShape.ts`: din structură în forme (funcții pure, testate); `lab/ProceduralPlant.tsx` le desenează. Frunzele sunt piese din `fasole_parts.glb` (`make_parts`, doar ele: `-- --parts` la comanda Blender).
+- `Environment.lightSide`: 0 = lumină de sus, 1 = dintr-o parte. Fereastra stă în **spatele** ghiveciului, paralelă cu masa.
+- **Cum se orientează frunzele** (`leafLightAt` în `potTimeline.ts`, `orient` în `plantShape.ts`): soarele trece de la stânga la dreapta, frunzele îl urmează cu o oră întârziere, iar noaptea se lasă puțin. Fiecare foliolă se întoarce singură, din articulația de la bază (pulvin); cele tinere mai mult, cele bătrâne mai puțin. La lumină dintr-o parte foliolele se întorc ca să prindă mai mult, la lumină puternică de sus se feresc (Wien și Wallace, 1973); feritul încă nu e făcut. La ×4 mișcarea e redusă, la ×16 e oprită.
+- Văzute pe dos, cu soarele în spate, frunzele strălucesc (`leafMaterial` în `ProceduralPlant.tsx`).
+- `lab/__tests__/leafOverlap.ts` găsește frunzele care trec una prin alta, pe piesele reale din GLB. Rulează testul după orice schimbare de formă sau orientare.
+- **Fiecare plantă e altfel** (`engine/variation.ts`): toate abaterile (când apar frunzele, cât de lungi sunt internodurile, unghiuri, rădăcini, partea pe care stă bobul) ies din numărul `seed` al ghiveciului. Aceeași sămânță dă mereu aceeași plantă; „de la capăt” și reîncărcarea paginii pun semințe noi. Înălțimea (±9%), ritmul (±5%) și germinarea (±10%) diferă și ele puțin (`individualCurves`), mult mai puțin decât efectul condițiilor.
+- **Frunzele de jur împrejur** (`leafYaw`, `stemKinks` în `plantShape.ts`): alternanța stânga-dreapta se rotește treptat în jurul tulpinii, iar tulpina face un mic cot la fiecare nod. Spre vârf frunzele și internodurile scad, iar ultimele rămân tinere. Orice schimbare de formă se verifică și din lateral, și de sus.
+- **Germinarea:** cotiledoanele sunt primul nod și există din bob. Radicula iese spre sfârșitul germinării, apoi tulpina se arcuiește în cârlig și le trage afară din coajă; coaja rămâne în pământ și putrezește (`seedCoat`). Cârligul se îndreaptă abia după ce iese la lumină.
+- **Tulpina și rădăcina principală** sunt un singur tub (`mainAxis`), cu aceeași grosime la colet.
+- **Florile și păstăile** (`engine/blooms.ts`): de la al patrulea nod în sus, fiecare floare trece prin mugure → floare → păstaie sau cade. Cât leagă, cât cresc păstăile și câte boabe au depinde de apă, lumină, nopți calde, azot și sănătate; o secetă scurtă la înflorire costă păstăi chiar dacă planta își revine. Păstăile se usucă la final. Pragurile sunt orientative, nu măsurători; nopțile calde (peste ~21 °C) sunt cele dovedite ca dăunătoare, dar niciun loc de acum nu e destul de cald ca să conteze mult.
+- **Floarea** (`bean_flower`) e roz-lila, ca să se vadă și pe fundalul deschis, și pe cel de noapte. Culorile petalelor stau pe vârfurile piesei (`COLOR_0`), nu în web; `ProceduralPlant.tsx` doar lasă lumina să treacă prin ele.
+- **Solul bazic** îngălbenește mai ales frunzele noi (lipsă de fier), cel acid mai ales pe cele vechi (lipsă de azot).
+- `racemeYaw` pune ciorchinele în golul dintre frunzele de dedesubt; `blooms.test.ts` numără păstăile care trec prin ceva.
+- **Frunzele îmbătrânesc și cad** (`agingPressure` în `structure.ts`, `fallenLeaf` în `plantShape.ts`): de jos în sus, când se coc păstăile, la întuneric, fără azot sau după o secetă. Frunza se îngălbenește, apoi foliolele cad pe rând și rămân pe masă, iar din codiță rămâne un ciot. O frunză trecută de un prag nu mai înverzește. La o plantă sănătoasă nu cade nimic cât timp păstăile sunt verzi, iar sus rămân frunze verzi și la final. Durata (circa 6 zile) e orientativă.
+- **Planta moartă se usucă în circa 7 zile** (`PlantStructure.dry`); frunzele uscate rămân pe ea. Ofilirea dinainte vine din sănătate, deci moartea nu se mai vede ca un salt (`aging.test.ts`).
+- **Nodozitățile au nevoie de lumină** (`step.ts`): bacteriile trăiesc din zahărul plantei. La fasole, o zi de întuneric taie activitatea lor cu 95%, iar după patru zile cedează ([Gogorcena și colab., 1997](https://pmc.ncbi.nlm.nih.gov/articles/PMC158242)). La noi scad mai lent, cu ritmuri orientative. Contează și în lecții.
+- **Pământul îmbibat** (`uptake` în `step.ts`): rădăcinile fără aer nu mai trag bine apa și azotul, deci planta se ofilește și se îngălbenește deși stă în apă, apoi moare. „Udare multă” omoară o plantă crescută în circa 20 de zile și rămâne așa: în realitate fasolea e mai sensibilă, iar la înflorire și la păstăi aproape nicio plantă n-a rezistat la peste 24 de ore de inundare ([studiu în seră](https://agris.fao.org/search/en/records/65df12344c5aef494fdf6d08)).
+- **În dulap** planta e umbrită mai puțin decât ghiveciul (`PLANT_SHADING` în `PotPlant.tsx`), ca să se vadă că e palidă.
+- **Lipsește:** excesul de lumină.
+
+### Ghiveciul și geamul
+
+Ghiveciul (`make_pot`, doar el: `-- --pot`) e rotund, cu geam bombat în față: pământul e secționat în planul rădăcinilor (z = 0), iar deasupra are un strat subțire și în față, ca de sus să pară plin. Geamul de la pervaz pleacă de la masă și e lat cât locul unui ghiveci (`POT_SPACING` în `PlaceProps.tsx`), deci două alăturate se ating. Amândouă apar și în lecții.
 
 ### Convenții care nu se văd din cod
 
 - **Simularea e deterministă.** Un pas de lecție care pornește din ziua N arată exact ca și cum ai fi rulat de la zero, așa că pașii nu își transmit starea între ei.
 - **Pașii de lecție pornesc și se opresc la prânz** (`dayToHour` = ziua × 24 + 4; ora 0 a experimentului e 08:00), ca scena să fie luminată. Cât timp ceasul rulează în lecție, scena rămâne luminată, ca ziua și noaptea să nu clipească.
 - **Conținutul e verificat prin simulare** (`lessons/__tests__/chapters.test.ts`): varianta corectă de la `predict` trebuie să iasă (câmpul `truth`), `solution` de la `experiment` trebuie să câștige, iar „nu fac nimic” să piardă. Dacă recalibrezi motorul și un test pică, textul lecției nu mai e adevărat.
-- **Punctele de microscop** pornesc de la empties `hotspot_leaf` / `hotspot_seed`, puse pe planta nedeformată. În `PotPlant.tsx` le legăm de cel mai apropiat vârf al plantei, ca să urmeze frunza când planta se ofilește, se alungește sau e scalată. Pe plantă apare un singur punct odată (zona aleasă), ca să nu se suprapună.
-- **Modelele finale** (făcute de Claude Code în Blender) trebuie să păstreze contractul celor de probă: numele materialelor (`fasole_leaf`, `fasole_stem`, `fasole_cotyledon`, `fasole_root`, `fasole_nodule`, `pot_glass`, `soil` etc.), shape keys `wilt` și `etiolated`, obiectul separat `fasole_nodules`, empties `hotspot_*`, axa plantei în x = 0, y = 0, lipită de sticlă. Sursa de adevăr pentru detalii e scriptul `garden_drafts.py`.
+- **Punctele de microscop** vin din forma plantei (`micro` în `plantShape` și `rootShape`), deci urmează frunza când planta se ofilește sau crește. Pe plantă apare un singur punct odată (zona aleasă), ca să nu se suprapună.
+- **Culoarea frunzei** (`leafColor` în `labModels.ts`) e cea a nervurilor: textura din GLB e aproape gri și întunecă restul frunzei. Dacă schimbi textura, reverifici și verdele, și palidul de la întuneric.
+- **Modelele finale** (făcute de Claude Code în Blender) trebuie să păstreze contractul celor de probă: numele materialelor (`fasole_leaf`, `fasole_stem`, `fasole_cotyledon`, `fasole_root`, `fasole_nodule`, `pot_glass`, `soil` etc.), numele pieselor (`part_*` în `fasole_parts.glb`) și shape keys ale lor. Sursa de adevăr pentru detalii e scriptul `garden_drafts.py`.
 
 ### O mini-lecție nouă
 
@@ -353,7 +394,7 @@ Lecțiile din grădină refolosesc de la circuite, fără să le modifice: clase
 
 1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Lumina”, „Apa”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
 2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
-3. **Microscopul, zonele următoare:** stomatele (lecția „Apa”), vârful rădăcinii și nodozitățile (lecția „Solul”); `hotspot_root_tip` și `hotspot_nodule` există deja în modele.
+3. **Microscopul în lecții:** stomatele în „Apa”, vârful rădăcinii și nodozitățile în „Solul”. Apoi vasele din tulpină.
 4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
 5. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
 6. **Deblocarea:** în plan, laboratorul liber se deschide după primele lecții; în beta toate filele sunt deschise.

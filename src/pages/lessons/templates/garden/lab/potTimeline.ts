@@ -10,7 +10,11 @@ import {
 } from "../engine/environment";
 import { runPot, type PotEvent, type PotRun } from "../engine/run";
 import { EMERGED_STAGE } from "../engine/step";
+import { initialStructure } from "../engine/structure";
+import type { PlantStructure } from "../engine/structure";
+import { individualCurves } from "../engine/variation";
 import type { Environment, PlantState, Watering } from "../engine/types";
+import type { LeafLight } from "./plantShape";
 
 export interface PotSettings {
   place: PlaceId;
@@ -27,6 +31,8 @@ export interface PotChange extends Partial<PotSettings> {
 /** Un ghiveci = setările de la început + schimbările în ordinea orelor. */
 export interface PotTimeline {
   id: string;
+  /** Sămânța pusă în ghiveci: două semințe diferite cresc puțin altfel */
+  seed: number;
   start: PotSettings;
   changes: PotChange[];
 }
@@ -49,20 +55,27 @@ export const STATUS_LABEL: Record<PlantState["status"], string> = {
 function envPatch(change: Partial<PotSettings>): Partial<Environment> {
   const patch: Partial<Environment> = {};
   if (change.place) {
-    const { light, photoperiodH, airTempC, soilTempC, tempSwingC } = makeEnvironment(change.place);
-    Object.assign(patch, { light, photoperiodH, airTempC, soilTempC, tempSwingC });
+    const { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC } = makeEnvironment(change.place);
+    Object.assign(patch, { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC });
   }
   if (change.soil) patch.soilPH = SOILS[change.soil].soilPH;
   if (change.watering) patch.watering = change.watering;
   return patch;
 }
 
-export function simulatePot(pot: PotTimeline, hour: number): PotRun {
+/** Un ghiveci la o oră anume, cu planta lui nod cu nod. */
+export interface PlantRun extends PotRun {
+  structure: PlantStructure;
+}
+
+export function simulatePot(pot: PotTimeline, hour: number): PlantRun {
   const env = makeEnvironment(pot.start.place, envPatch(pot.start));
   const events: PotEvent[] = pot.changes.map((c) =>
     c.water ? { at: c.at, kind: "water" } : { at: c.at, kind: "env", env: envPatch(c) },
   );
-  return runPot({ curves: FASOLE_CURVES, env, events, toHour: hour });
+  const structure = initialStructure(pot.seed);
+  const run = runPot({ curves: individualCurves(FASOLE_CURVES, pot.seed), env, events, structure, toHour: hour });
+  return { ...run, structure: run.structure ?? structure };
 }
 
 export function settingsAt(pot: PotTimeline, hour: number): PotSettings {
@@ -96,10 +109,51 @@ export function daylightAt(hour: number): number {
   return hod <= 6 || hod >= 20 ? 0 : Math.sin((Math.PI * (hod - 6)) / 14);
 }
 
-export function leafTone(p: PlantState): string {
+/** Ce îi trebuie scenei ca să deseneze planta. */
+export interface PotGrowth {
+  structure: PlantStructure;
+  light: LeafLight;
+  /** Câtă lumină cade acum pe frunze, 0..1: cât strălucesc văzute pe dos */
+  brightness: number;
+}
+
+/** Frunzele urmează soarele cu o mică întârziere (ore). */
+const LEAF_LAG_H = 1;
+
+/**
+ * De unde vine lumina la ora `hour`: soarele trece de la stânga la dreapta (prin fereastra din spate
+ * sau pe cer), iar noaptea frunzele se întorc încet spre răsărit. Lampa stă pe loc.
+ * `motion` 0 = lumina medie a zilei, fără mișcare (pentru timpul foarte accelerat).
+ */
+export function leafLightAt(env: Environment, hour: number, motion = 1): LeafLight {
+  const day = env.photoperiodH;
+  if (day <= 0) return { dir: [0, 1, 0], night: 0 };
+  const sinceSunrise = (((START_HOUR_OF_DAY + hour - LEAF_LAG_H - (12 - day / 2)) % 24) + 24) % 24;
+  const isDay = sinceSunrise < day;
+  // -1 la răsărit, 0 la amiază, 1 la apus; peste noapte înapoi la -1
+  const sun = motion * (isDay ? (2 * sinceSunrise) / day - 1 : 1 - (2 * (sinceSunrise - day)) / (24 - day));
+  const sway = env.lightSide > 0 ? 0.8 * Math.sin(1.1 * sun) : 0;
+  const up = (1 - 0.5 * env.lightSide) * Math.cos(0.9 * sun);
+  const length = Math.hypot(sway, up, env.lightSide);
+  return {
+    dir: [sway / length, up / length, -env.lightSide / length],
+    // Frunzele se lasă și se ridică încet, toată noaptea.
+    night: isDay ? 0 : motion * Math.sin((Math.PI * (sinceSunrise - day)) / (24 - day)) ** 2,
+  };
+}
+
+/** Până la etapa asta frunzele abia s-au deschis: sunt deschise la culoare și la o plantă sănătoasă. */
+const YOUNG_LEAVES = 0.25;
+
+/** `motion`: cât urmează frunzele soarele (vezi `leafLightAt`). */
+export function growthAt(run: PlantRun, hour: number, motion: number): PotGrowth {
+  return { structure: run.structure, light: leafLightAt(run.env, hour, motion), brightness: conditionsAt(run.env, hour).light };
+}
+
+export function leafTone(p: PlantState, dry: number): string {
   if (p.stage < EMERGED_STAGE) return "—";
-  if (p.status === "dead") return "uscate";
+  if (p.status === "dead") return dry < 0.7 ? "se usucă" : "uscate";
   if (p.chlorophyll < 0.4 && p.etiolation > 0.4) return "palide, albicioase";
-  if (p.chlorophyll < 0.75) return "gălbui";
+  if (p.chlorophyll < 0.75) return p.status === "growing" && p.stage < YOUNG_LEAVES ? "verde-deschis" : "gălbui";
   return "verzi";
 }

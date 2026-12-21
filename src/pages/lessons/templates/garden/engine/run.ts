@@ -1,5 +1,6 @@
 import { clamp01 } from "./curves";
 import { initialPlant, stepHour } from "./step";
+import { growStructure, type PlantStructure } from "./structure";
 import type { Environment, PlantState, SpeciesCurves } from "./types";
 
 /** Cât ridică umiditatea o udare manuală. */
@@ -13,17 +14,19 @@ export type PotEvent =
 export interface PotRun {
   plant: PlantState;
   env: Environment;
+  /** Planta pe noduri; există doar dacă rularea a pornit cu o structură */
+  structure?: PlantStructure;
 }
 
 function applyEvent(run: PotRun, event: PotEvent): PotRun {
-  if (event.kind === "env") return { plant: run.plant, env: { ...run.env, ...event.env } };
+  if (event.kind === "env") return { ...run, env: { ...run.env, ...event.env } };
   if (run.plant.status === "dead" || run.plant.status === "harvested") return run;
   return {
+    ...run,
     plant: {
       ...run.plant,
       soilMoisture: clamp01(run.plant.soilMoisture + (event.amount ?? WATER_AMOUNT)),
     },
-    env: run.env,
   };
 }
 
@@ -38,6 +41,7 @@ export function runPot(opts: {
   curves: SpeciesCurves;
   env: Environment;
   plant?: PlantState;
+  structure?: PlantStructure;
   events?: PotEvent[];
   fromHour?: number;
   toHour: number;
@@ -48,14 +52,16 @@ export function runPot(opts: {
     .filter((e) => e.at >= start && e.at < end)
     .sort((a, b) => a.at - b.at);
 
-  let run: PotRun = { plant: opts.plant ?? initialPlant(), env: opts.env };
+  let run: PotRun = { plant: opts.plant ?? initialPlant(), env: opts.env, structure: opts.structure };
   let next = 0;
   for (let hour = start; hour < end; hour++) {
     while (next < events.length && Math.floor(events[next].at) === hour) {
       run = applyEvent(run, events[next]);
       next++;
     }
-    run = { plant: stepHour(run.plant, run.env, opts.curves, hour), env: run.env };
+    const plant = stepHour(run.plant, run.env, opts.curves, hour);
+    const structure = run.structure && growStructure(run.structure, run.plant, plant, run.env, opts.curves);
+    run = { plant, env: run.env, structure };
   }
   return run;
 }

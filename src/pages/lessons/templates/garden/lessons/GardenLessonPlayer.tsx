@@ -20,12 +20,14 @@ import { PLACES } from "../engine/environment";
 import type { PlantState } from "../engine/types";
 import {
   daylightAt,
+  growthAt,
   leafTone,
   lightNow,
   settingsAt,
   simulatePot,
   withChange,
   WATERING_LABEL,
+  type PlantRun,
   type PotSettings,
   type PotTimeline,
 } from "../lab/potTimeline";
@@ -48,7 +50,7 @@ const LabScene = lazy(() => import("../lab/LabScene"));
 const LESSON_SPEED = 48;
 
 /** În experiment microscopul e la îndemână, dar pornește închis. */
-const EXPERIMENT_MICROSCOPE: LabMicroscope = {};
+const EXPERIMENT_MICROSCOPE: LabMicroscope = { zones: ["seed", "leaf"] };
 
 const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", microscope: "microscopul" };
 
@@ -177,9 +179,13 @@ function useStepLab(setup: LabSetup | undefined) {
   const startHour = setup ? dayToHour(setup.day) : 0;
   const clock = useLabClock(LESSON_SPEED, startHour);
   const [pots, setPots] = useState<PotTimeline[]>(() => (setup ? setupToPots(setup) : []));
-  const plants = useMemo(
-    () => Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, clock.hour).plant])) as Record<string, PlantState>,
+  const runs = useMemo(
+    () => Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, clock.hour)])) as Record<string, PlantRun>,
     [pots, clock.hour],
+  );
+  const plants = useMemo(
+    () => Object.fromEntries(Object.entries(runs).map(([id, run]) => [id, run.plant])) as Record<string, PlantState>,
+    [runs],
   );
 
   /** Rulează de la ora de start (sau de unde a rămas) până la ziua dată. */
@@ -200,7 +206,7 @@ function useStepLab(setup: LabSetup | undefined) {
   const change = (potId: string, settings: Partial<PotSettings>) =>
     setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
 
-  return { clock, pots, plants, runTo, restart, change, startHour };
+  return { clock, pots, runs, plants, runTo, restart, change, startHour };
 }
 
 type StepLab = ReturnType<typeof useStepLab>;
@@ -254,10 +260,14 @@ function Feedback({ ok, children }: { ok: boolean; children: ReactNode }) {
 }
 
 function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: LabMicroscope; children?: ReactNode }) {
-  const { clock, pots, plants } = lab;
+  const { clock, pots, runs } = lab;
   const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
   const daylight = clock.playing ? 1 : daylightAt(clock.hour);
+  const growths = useMemo(
+    () => Object.fromEntries(pots.map((pot) => [pot.id, growthAt(runs[pot.id], clock.hour, clock.playing ? 0 : 1)])),
+    [pots, runs, clock.hour, clock.playing],
+  );
   return (
     <div className="garden-lesson-lab">
       <div className="garden-lesson-stage">
@@ -265,13 +275,15 @@ function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: La
           <LabScene
             pots={pots.map((pot) => {
               const place = settingsAt(pot, clock.hour).place;
+              // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
+              const light = clock.playing ? PLACES[place].light : lightNow(pot, clock.hour);
               return {
                 id: pot.id,
                 label: potName(lab, pot),
-                plant: plants[pot.id],
+                plant: runs[pot.id].plant,
+                growth: { ...growths[pot.id], brightness: light },
                 place,
-                // Cât timp rulează repede, raza arată lumina de zi a locului, ca să nu clipească.
-                light: clock.playing ? PLACES[place].light : lightNow(pot, clock.hour),
+                light,
               };
             })}
             focus={focus}
@@ -302,7 +314,9 @@ function PotChips({ lab, extra }: { lab: StepLab; extra?: (pot: PotTimeline) => 
                 ? "sămânță în pământ"
                 : p.heightCm < 0.05
                   ? "a încolțit, încă sub pământ"
-                  : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p)}`}
+                  : p.status === "dead"
+                    ? `${p.heightCm.toFixed(1)} cm · a murit`
+                    : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p, lab.runs[pot.id].structure.dry)}`}
             </span>
             {extra?.(pot)}
           </li>

@@ -5327,7 +5327,7 @@ body.circuit-is-dragging * {
   outline-offset: 2px;
 }
 
-.lab-scene-hint {
+.lab-scene .lab-scene-hint {
   position: absolute;
   left: 50%;
   bottom: 30px;
@@ -5348,8 +5348,28 @@ body.circuit-is-dragging * {
   position: absolute;
   top: 56px;
   right: 6px;
+  left: 6px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  pointer-events: none;
   gap: 4px;
+}
+
+.lab-scene-zones > button {
+  pointer-events: auto;
+  flex: none;
+}
+
+/* Pe telefon, un singur rând care se trage cu degetul, ca să nu acopere planta */
+@media (max-width: 640px) {
+  .lab-scene-zones {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
 }
 
 .micro-hotspot {
@@ -5458,9 +5478,22 @@ body.circuit-is-dragging * {
 }
 
 .micro-lens-glass {
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+  user-select: none;
   width: min(100%, 52vh);
   aspect-ratio: 1;
   height: auto;
+}
+
+.micro-lens-glass:active {
+  cursor: grabbing;
+}
+
+.micro-lens-glass:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 50%;
 }
 
 .micro-lens-side {

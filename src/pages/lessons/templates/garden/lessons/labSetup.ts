@@ -14,9 +14,16 @@ export function dayToHour(day: number): number {
   return day * 24 + 4;
 }
 
+/**
+ * Semințele din lecții sunt mereu aceleași, ca toți elevii să vadă aceeași plantă. Alese ca ghivecele să pornească
+ * la fel de repede și să ajungă la fel de înalte: diferențele vin din condiții, nu din sămânță.
+ */
+export const LESSON_SEEDS: Record<string, number> = { A: 225, B: 348 };
+
 export function setupToPots(setup: LabSetup): PotTimeline[] {
   return setup.pots.map((p) => ({
     id: p.id,
+    seed: LESSON_SEEDS[p.id],
     start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal" },
     changes: [],
   }));

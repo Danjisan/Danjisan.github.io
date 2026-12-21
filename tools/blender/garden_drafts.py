@@ -4,9 +4,11 @@ Modele de lucru (schițe) pentru laboratorul de fasole — vezi docs/garden-lab-
 Rulare, din rădăcina repo-ului:
     blender -b --factory-startup --python tools/blender/garden_drafts.py
 
-Scrie în public/garden/fasole/draft/ (ignorat de git):
-    garden_pot_glass.glb, fasole_germ.glb, fasole_sprout.glb, fasole_grow.glb,
-    fasole_flower.glb, fasole_mature.glb
+Scrie în public/garden/fasole/draft/:
+    fasole_parts.glb (piesele plantei crescute nod cu nod; doar ele: adaugă `-- --parts` la comandă)
+    garden_pot_glass.glb (ghiveciul)
+    cu `-- --stages`, și plantele întregi pe etape (fasole_germ, fasole_sprout, fasole_grow, fasole_flower,
+    fasole_mature), pe care site-ul nu le mai folosește
 
 Convenții (aceleași ca pentru modelele finale):
 - 1 unitate = 1 m; exportul e Y-up.
@@ -24,26 +26,30 @@ Convenții (aceleași ca pentru modelele finale):
 import math
 import os
 import random
+import sys
 
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from leaf_texture import leaf_images, leaf_uv, outline  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "public", "garden", "fasole", "draft")
 
 # --- Ghiveci --------------------------------------------------------------------------------
 
-X_IN = 0.065
+# Raza interioară la suprafața solului și la fund; în față ghiveciul e turtit la `POT_FRONT` din rază
+POT_R_TOP = 0.074
+POT_R_BOTTOM = 0.064
+POT_FRONT = 0.5
 WALL = 0.005
-Y_GLASS_OUT = -0.0065
-Y_GLASS_IN = -0.004
 Y_SOIL_FRONT = 0.0004
-Y_BACK_IN = 0.036
 Z_BOTTOM_IN = -0.155
 Z_RIM = 0.01
 
 # Rădăcinile rămân în interior, sub suprafața solului
-ROOT_X_MAX = X_IN - 0.004
+ROOT_X_MAX = POT_R_BOTTOM - 0.003
 ROOT_Z_MIN = Z_BOTTOM_IN + 0.004
 ROOT_Z_MAX = -0.004
 
@@ -51,13 +57,14 @@ CROWN_Z = -0.02
 STEM_SEGS = 16
 
 MATERIALS = {
-    "fasole_leaf": ("#4c8a35", 0.75, 1.0),
+    # Culoarea nervurilor; textura întunecă restul frunzei. Aceeași ca în `plantLook` (labModels.ts).
+    "fasole_leaf": ("#5fa544", 0.6, 1.0),
     "fasole_stem": ("#78a64a", 0.7, 1.0),
     "fasole_cotyledon": ("#c9c46a", 0.7, 1.0),
     "fasole_seed": ("#7b2d26", 0.45, 1.0),
     "fasole_root": ("#eadfc4", 0.85, 1.0),
     "fasole_nodule": ("#d9a69a", 0.7, 1.0),
-    "fasole_flower": ("#efe6f5", 0.6, 1.0),
+    "fasole_flower": ("#efe6f5", 0.55, 1.0),
     "fasole_pod": ("#6aa343", 0.6, 1.0),
     "pot_body": ("#c07048", 0.85, 1.0),
     "pot_glass": ("#dff3ff", 0.05, 0.15),
@@ -99,16 +106,35 @@ def clamp_root(p):
     ))
 
 
+# Cât se apleacă frunzele spre geam (Blender -Y), ca din față să li se vadă suprafața, nu muchia
+LEAN = math.radians(38)
+YOUNG_YAW = math.radians(70)
+LEAF_ROWS = 9
+LEAF_COLS = {
+    "heart": (-1, -0.88, -0.68, -0.4, -0.18, 0, 0.18, 0.4, 0.68, 0.88, 1),
+    "leaflet": (-1, -0.75, -0.42, 0, 0.42, 0.75, 1),
+}
+
+
+def leaf_frame(yaw, pitch, lean=LEAN):
+    """Ca `orient`, dar cu planul frunzei înclinat spre privitor."""
+    return Matrix.Rotation(lean, 3, "X") @ orient(yaw, pitch)
+
+
 class Builder:
     def __init__(self):
         self.verts = []
+        self.uvs = {}
+        self.colors = {}
         self.faces = []
         self.mats = []
         self.smooth = []
         self.names = list(MATERIALS)
 
-    def v(self, p):
+    def v(self, p, color=None):
         self.verts.append((p[0], p[1], p[2]))
+        if color is not None:
+            self.colors[len(self.verts) - 1] = color
         return len(self.verts) - 1
 
     def f(self, idx, mat, smooth=True):
@@ -206,26 +232,78 @@ class Builder:
             self.f([rows[-1][k], rows[-1][k + 1], tip], mat)
         return base + m @ Vector((0.5 * length, 0, -0.25 * curl * length))
 
+    def blade(self, base, frame, length, shape, fold=0.25, curl=0.12, wide=(1.0, 1.0), wave=0.0):
+        """Frunză cu contur real și UV; `frame`: X = nervura, Z = fața de sus. Întoarce centrul ei.
+
+        `wide` = lățimea celor două jumătăți (foliolele laterale sunt asimetrice), `fold` = îndoirea pe nervură.
+        """
+        phi = math.atan(fold)
+
+        def point(t, v):
+            x, y = outline(shape, t, v)
+            across = abs(y) * wide[0 if v < 0 else 1]
+            z = across * math.sin(phi) - 0.35 * across * across - curl * max(0.0, x) ** 2
+            z += wave * v * v * math.sin(9 * t + (0.8 if v < 0 else 2.4)) * (1 - t)
+            i = self.v(base + frame @ (Vector((x, math.copysign(across * math.cos(phi), v), z)) * length))
+            self.uvs[i] = leaf_uv(shape, x, y)
+            return i
+
+        cols = LEAF_COLS[shape]
+        rows = [[point((i / LEAF_ROWS) ** 1.2, v) for v in cols] for i in range(LEAF_ROWS)]
+        tip = point(1.0, 0.0)
+        for i in range(LEAF_ROWS - 1):
+            for k in range(len(cols) - 1):
+                self.f([rows[i][k], rows[i + 1][k], rows[i + 1][k + 1], rows[i][k + 1]], "fasole_leaf")
+        for k in range(len(cols) - 1):
+            self.f([rows[-1][k], tip, rows[-1][k + 1]], "fasole_leaf")
+        return base + frame @ Vector((0.5 * length, 0, -0.25 * curl * length))
+
+    def cotyledon(self, base, frame, length, shrivel=0.0, stalk=True):
+        """Jumătate de sămânță prinsă de un capăt: spate bombat, față plată (sus), ușor arcuită ca un bob."""
+        rings, sides = 9, 10
+        loops = []
+        for i in range(rings):
+            t = i / (rings - 1)
+            body = max(0.0, 1 - abs(2 * t - 1) ** 2.6) ** 0.5
+            r = max(0.07 if i == 0 else 0.02, body)
+            wrinkle = 1 - shrivel * (0.35 + 0.15 * (i % 2))
+            center = Vector((0.12 + t, 0.16 * math.sin(math.pi * t), -(0.12 + 0.5 * shrivel) * t * t))
+            loop = []
+            for k in range(sides):
+                a = 2 * math.pi * k / sides
+                z = math.sin(a) * (0.07 if math.sin(a) > 0 else 0.24)
+                loop.append(self.v(base + frame @ ((center + Vector((0, 0.27 * math.cos(a) * r * wrinkle, z * r * wrinkle))) * length)))
+            loops.append(loop)
+        for i in range(rings - 1):
+            for k in range(sides):
+                k2 = (k + 1) % sides
+                self.f([loops[i][k], loops[i][k2], loops[i + 1][k2], loops[i + 1][k]], "fasole_cotyledon")
+        self.f(loops[0][::-1], "fasole_cotyledon")
+        self.f(loops[-1], "fasole_cotyledon")
+        if stalk:
+            self.tube([base, base + frame @ Vector((0.14 * length, 0, -0.03 * length))], [0.0011, 0.001], "fasole_stem", sides=6, cap_end=False)
+        return base + frame @ Vector((0.6 * length, 0, 0))
+
 
 # --- Planta ---------------------------------------------------------------------------------
 
 STAGES = {
     "fasole_sprout": dict(
-        height=0.10, stem_r=0.0018, cotyledons=1.0,
-        unifoliate=dict(z=0.088, length=0.045, width=0.038, petiole=0.012),
+        height=0.10, stem_r=0.0021, cotyledons=1.0,
+        unifoliate=dict(z=0.088, length=0.052, petiole=0.016),
         trifoliates=[], top=None, racemes=[], pods=[],
         roots=dict(depth=0.10, laterals=6, sub=0), nodules=4,
     ),
     "fasole_grow": dict(
         height=0.25, stem_r=0.0028, cotyledons=0.55,
-        unifoliate=dict(z=0.085, length=0.055, width=0.046, petiole=0.02),
+        unifoliate=dict(z=0.085, length=0.06, petiole=0.024),
         trifoliates=[(0.13, 0.065, 0.07), (0.175, 0.07, 0.075), (0.215, 0.06, 0.065)],
         top=(0.245, 0.025), racemes=[], pods=[],
         roots=dict(depth=0.145, laterals=10, sub=2), nodules=14,
     ),
     "fasole_flower": dict(
         height=0.38, stem_r=0.0032, cotyledons=0.0,
-        unifoliate=dict(z=0.085, length=0.055, width=0.046, petiole=0.02),
+        unifoliate=dict(z=0.085, length=0.06, petiole=0.024),
         trifoliates=[(0.13, 0.07, 0.075), (0.17, 0.075, 0.08), (0.21, 0.075, 0.08),
                      (0.25, 0.07, 0.078), (0.29, 0.065, 0.072), (0.33, 0.055, 0.062)],
         top=(0.37, 0.03), racemes=[2, 3, 4], pods=[],
@@ -233,7 +311,7 @@ STAGES = {
     ),
     "fasole_mature": dict(
         height=0.45, stem_r=0.0034, cotyledons=0.0,
-        unifoliate=dict(z=0.085, length=0.055, width=0.046, petiole=0.02),
+        unifoliate=dict(z=0.085, length=0.06, petiole=0.024),
         trifoliates=[(0.13, 0.07, 0.075), (0.17, 0.075, 0.08), (0.21, 0.078, 0.082), (0.25, 0.075, 0.08),
                      (0.29, 0.072, 0.078), (0.33, 0.068, 0.074), (0.37, 0.06, 0.066), (0.41, 0.05, 0.056)],
         top=(0.44, 0.03), racemes=[6], pods=[2, 3, 4, 5],
@@ -247,7 +325,6 @@ def plan_plant(cfg, rng):
     return dict(
         tri_yaw=[(k % 2) * math.pi + rng.uniform(-0.6, 0.6) for k in range(len(cfg["trifoliates"]))],
         uni_yaw=rng.uniform(-0.3, 0.3),
-        top_yaw=rng.uniform(0, 2 * math.pi),
         pods=[[(rng.uniform(-0.5, 0.5), rng.uniform(0.085, 0.11), rng.uniform(0.01, 0.03)) for _ in range(2)]
               for _ in cfg["pods"]],
         flowers=[[rng.uniform(-0.6, 0.6) for _ in range(3)] for _ in cfg["racemes"]],
@@ -259,10 +336,13 @@ def stem_points(cfg, wilt, etiol):
     ds = length / STEM_SEGS
     pos = Vector((0, 0, CROWN_Z))
     pts = [pos.copy()]
+    sway = 0.09 * (1 - 0.6 * etiol)
     for i in range(STEM_SEGS):
         s = (i + 0.5) / STEM_SEGS
         bend = (wilt * math.radians(75) * smoothstep(0.5, 1.0, s)
                 + etiol * math.radians(150) * smoothstep(0.86, 1.0, s))
+        # Ușor șerpuită: o tulpină perfect dreaptă pare un băț
+        bend += sway * math.sin(2.4 * math.pi * s) * smoothstep(0.1, 0.3, s)
         pos = pos + Vector((math.sin(bend), 0, math.cos(bend))) * ds
         pts.append(pos.copy())
     return pts
@@ -276,22 +356,32 @@ def point_at(pts, cfg, z):
     return pts[i].lerp(pts[i + 1], x - i)
 
 
-def petiole_and_leaflets(b, node, yaw, petiole, length, wilt, etiol, hotspots=None, key=None):
+def petiole_and_leaflets(b, node, yaw, petiole, length, wilt, etiol, hotspots=None, key=None, young=False):
     size = 1 - 0.55 * etiol
     petiole *= 1 + 0.2 * etiol
-    p_pitch = math.radians(lerp(lerp(35, -25, wilt), 70, etiol))
-    l_pitch = math.radians(lerp(lerp(10, -65, wilt), 55, etiol))
-    fold = lerp(0.2, 0.55, wilt) + 0.6 * etiol
-    curl = lerp(0.12, 0.55, wilt)
+    p_pitch = math.radians(lerp(lerp(38, -25, wilt), 70, etiol))
+    l_pitch = math.radians(lerp(lerp(62 if young else -8, -70, wilt), 55, etiol))
+    fold = lerp(0.9 if young else 0.22, 1.1, wilt) + 0.6 * etiol
+    curl = lerp(0.14, 0.4, wilt)
+    # Frunza tânără stă aproape verticală, cu fața de sus spre privitor (vezi YOUNG_YAW)
+    lean = 0 if young else LEAN * (1 - 0.5 * wilt)
     m = orient(yaw, p_pitch)
     pts = [node + m @ Vector((petiole * t, 0, 0.15 * petiole * math.sin(math.pi * t))) for t in (0, 0.25, 0.5, 0.75, 1)]
-    b.tube(pts, [0.0012, 0.0011, 0.001, 0.0009, 0.0008], "fasole_stem", sides=5, cap_end=False)
-    tip = pts[-1]
-    back = tip - (m @ Vector((0.006, 0, 0)))
-    center = b.leaf(tip, yaw, l_pitch, length * size, 0.65 * length * size, "fasole_leaf", fold=fold, curl=curl)
+    b.tube(pts, [0.0014, 0.0012, 0.0011, 0.001, 0.0009], "fasole_stem", sides=5, cap_end=False)
+    fork = pts[-1]
+    # Foliola din mijloc stă pe o codiță mai lungă, cele laterale pornesc direct din nod
+    frame = leaf_frame(yaw, l_pitch, lean)
+    tip = fork + frame @ Vector((0.27 * length * size, 0, 0))
+    b.tube([fork, tip], [0.0009, 0.0007], "fasole_stem", sides=5, cap_end=False)
+    center = b.blade(tip, frame, length * size, "leaflet", fold=fold, curl=curl, wide=(1.05, 1.05), wave=0.02)
     for side in (-1, 1):
-        b.leaf(back, yaw + side * math.radians(80), l_pitch - math.radians(5), 0.85 * length * size,
-               0.55 * length * size, "fasole_leaf", fold=fold, curl=curl)
+        spread = math.radians(lerp(35 if young else 78, 50, wilt))
+        side_frame = leaf_frame(yaw + side * spread, l_pitch - math.radians(4), lean)
+        start = fork + side_frame @ Vector((0.05 * length * size, 0, 0))
+        b.tube([fork, start], [0.0009, 0.0008], "fasole_stem", sides=5, cap_end=False)
+        # Jumătatea dinspre codița frunzei e mai lată
+        wide = (0.8, 1.2) if side > 0 else (1.2, 0.8)
+        b.blade(start, side_frame, 0.9 * length * size, "leaflet", fold=fold, curl=curl, wide=wide, wave=0.02)
     if hotspots is not None and key:
         hotspots.setdefault(key, center)
 
@@ -308,32 +398,33 @@ def build_plant(cfg, plan, wilt, etiol, hotspots=None):
     r0 = cfg["stem_r"] * (1 - 0.35 * etiol)
     radii = [r0 * lerp(1.0, 0.4, i / STEM_SEGS) for i in range(len(pts))]
     b.tube(pts, radii, "fasole_stem", sides=8)
-    b.ellipsoid(pts[-1], (0.002, 0.002, 0.003), "fasole_leaf", u=6, v=4)
+    if not cfg["top"]:
+        # Mugurele: prima frunză trifoliată, încă împăturită
+        petiole_and_leaflets(b, pts[-1], YOUNG_YAW, 0.003, 0.014, wilt, etiol, young=True)
     if hotspots is not None:
         hotspots["hotspot_stem"] = point_at(pts, cfg, 0.35 * cfg["height"])
 
     cot = cfg["cotyledons"]
     if cot > 0:
         node = point_at(pts, cfg, 0.055)
+        # Decusate față de prima pereche de frunze, dar rotite puțin, ca să se vadă amândouă din față
         for side in (-1, 1):
-            tilt = math.radians(lerp(lerp(25, -40, wilt), 70, etiol))
-            offset = lerp(0.007, 0.004, etiol) * cot
-            rot = Matrix.Rotation(side * -tilt, 3, "X")
-            c = node + Vector((0, side * offset, 0))
-            b.ellipsoid(c, (0.009 * cot, 0.0055 * cot, 0.0035 * cot), "fasole_cotyledon", rot=rot)
+            yaw = math.radians(-50 if side == -1 else 130)
+            pitch = math.radians(lerp(lerp(30 - 55 * (1 - cot), -50, wilt), 65, etiol))
+            c = b.cotyledon(node, orient(yaw, pitch), 0.021 * lerp(0.6, 1, cot), shrivel=1 - cot)
             if hotspots is not None and side == -1:
                 hotspots["hotspot_seed"] = c
 
     uni = cfg["unifoliate"]
     node = point_at(pts, cfg, uni["z"])
     size = 1 - 0.55 * etiol
-    pitch = math.radians(lerp(lerp(25, -65, wilt), 60, etiol))
+    pitch = math.radians(lerp(lerp(4, -70, wilt), 60, etiol))
     for k, yaw in enumerate((plan["uni_yaw"], plan["uni_yaw"] + math.pi)):
         m = orient(yaw, math.radians(lerp(30, -20, wilt)))
         p_tip = node + m @ Vector((uni["petiole"] * (1 + 0.2 * etiol), 0, 0))
         b.tube([node, node.lerp(p_tip, 0.5), p_tip], [0.001, 0.0009, 0.0008], "fasole_stem", sides=5, cap_end=False)
-        center = b.leaf(p_tip, yaw, pitch, uni["length"] * size, uni["width"] * size, "fasole_leaf",
-                        heart=True, fold=lerp(0.2, 0.55, wilt) + 0.6 * etiol, curl=lerp(0.1, 0.5, wilt))
+        center = b.blade(p_tip, leaf_frame(yaw, pitch, LEAN * (1 - 0.5 * wilt)), uni["length"] * size, "heart",
+                         fold=lerp(0.25, 1.0, wilt) + 0.6 * etiol, curl=lerp(0.16, 0.45, wilt), wave=0.03)
         if hotspots is not None and k == 0 and not cfg["trifoliates"]:
             hotspots["hotspot_leaf"] = center
 
@@ -343,7 +434,7 @@ def build_plant(cfg, plan, wilt, etiol, hotspots=None):
 
     if cfg["top"]:
         z, length = cfg["top"]
-        petiole_and_leaflets(b, point_at(pts, cfg, z), plan["top_yaw"], 0.01, length, wilt, etiol)
+        petiole_and_leaflets(b, point_at(pts, cfg, z), YOUNG_YAW, 0.01, length, wilt, etiol, young=True)
 
     for r, k in enumerate(cfg["racemes"]):
         z = cfg["trifoliates"][k][0]
@@ -439,6 +530,27 @@ def build_nodules(laterals, count, rng, hotspots):
 
 # --- Blender: scenă, materiale, export ------------------------------------------------------
 
+def add_leaf_texture(m, bsdf, rgb):
+    """Culoare × textură (glTF: baseColorFactor × baseColorTexture) + normal map."""
+    color, normal = leaf_images()
+    nodes, links = m.node_tree.nodes, m.node_tree.links
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = color
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    a, b = [i for i in mix.inputs if i.type == "RGBA"]
+    b.default_value = (*rgb, 1.0)
+    links.new(tex.outputs["Color"], a)
+    links.new(next(o for o in mix.outputs if o.type == "RGBA"), bsdf.inputs["Base Color"])
+    ntex = nodes.new("ShaderNodeTexImage")
+    ntex.image = normal
+    nmap = nodes.new("ShaderNodeNormalMap")
+    links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+    links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def reset_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = {}
@@ -454,6 +566,8 @@ def reset_scene():
         rgb = hex_rgb(color)
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
         bsdf.inputs["Roughness"].default_value = rough
+        if name == "fasole_leaf":
+            add_leaf_texture(m, bsdf, rgb)
         m.diffuse_color = (*rgb, alpha)
         m.use_backface_culling = False
         if alpha < 1:
@@ -474,6 +588,14 @@ def make_object(name, b, mats, shape_keys=None):
         me.materials.append(mats[n])
     me.polygons.foreach_set("material_index", b.mats)
     me.polygons.foreach_set("use_smooth", b.smooth)
+    if b.uvs:
+        layer = me.uv_layers.new(name="UVMap")
+        for loop in me.loops:
+            layer.data[loop.index].uv = b.uvs.get(loop.vertex_index, (0.0, 0.0))
+    if b.colors:
+        layer = me.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+        for i in range(len(b.verts)):
+            layer.data[i].color = (*b.colors.get(i, (1.0, 1.0, 1.0)), 1.0)
     me.update()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
@@ -504,6 +626,9 @@ def export(name):
         export_yup=True,
         export_apply=False,
         export_morph=True,
+        export_vertex_color="ACTIVE",
+        export_image_format="JPEG",
+        export_image_quality=82,
         export_cameras=False,
         export_lights=False,
     )
@@ -512,41 +637,78 @@ def export(name):
 
 
 def make_pot():
+    """Ghiveci rotund, tăiat ca într-o ilustrație: în spate lut și pământ, în față un geam bombat.
+
+    Pământul e secționat în planul rădăcinilor (y = 0). În față ghiveciul e turtit (`POT_FRONT`),
+    ca între geam și secțiune să rămână puțin gol.
+    """
     mats = reset_scene()
     rng = random.Random(7)
+    window = math.radians(14)  # cât urcă lutul pe lângă geam, pe fiecare parte
+
+    def at(r, a, z):
+        y = r * math.sin(a)
+        return (r * math.cos(a), y * POT_FRONT if y < 0 else y, z)
+
+    def radius(z):
+        return lerp(POT_R_BOTTOM, POT_R_TOP, (z - Z_BOTTOM_IN) / -Z_BOTTOM_IN)
+
+    def loft(b, profile, a0, a1, n, mat):
+        """Suprafață de rotație din perechi (rază, z); fiecare fâșie are vârfurile ei, ca muchiile să rămână clare."""
+        for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+            rows = [[b.v(at(r, lerp(a0, a1, i / n), z)) for i in range(n + 1)] for r, z in ((r0, z0), (r1, z1))]
+            for i in range(n):
+                b.f([rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]], mat)
+
+    full = (-math.pi, math.pi, 56)
+    bottom = Z_BOTTOM_IN - WALL
     b = Builder()
-    b.box((-X_IN - WALL, Y_GLASS_OUT - 0.001, Z_BOTTOM_IN - WALL), (X_IN + WALL, Y_BACK_IN + WALL, Z_BOTTOM_IN), "pot_body")
-    b.box((-X_IN, Y_BACK_IN, Z_BOTTOM_IN), (X_IN, Y_BACK_IN + WALL, Z_RIM), "pot_body")
-    for side in (-1, 1):
-        x0, x1 = sorted((side * X_IN, side * (X_IN + WALL)))
-        b.box((x0, Y_GLASS_OUT - 0.001, Z_BOTTOM_IN), (x1, Y_BACK_IN + WALL, Z_RIM), "pot_body")
+    back = (-window, math.pi + window, 34)
+    loft(b, [(radius(bottom) + WALL, bottom), (radius(Z_RIM) + WALL, Z_RIM)], *back, "pot_body")
+    loft(b, [(radius(Z_RIM), Z_RIM), (radius(Z_BOTTOM_IN), Z_BOTTOM_IN)], *back, "pot_body")
+    for a in (-window, math.pi + window):
+        b.f([b.v(at(r, a, z)) for r, z in (
+            (radius(bottom) + WALL, bottom), (radius(Z_RIM) + WALL, Z_RIM), (radius(Z_RIM), Z_RIM), (radius(Z_BOTTOM_IN), Z_BOTTOM_IN),
+        )], "pot_body", smooth=False)
+    # Fundul, buza de sus și farfuria sunt întregi, de jur împrejur
+    loft(b, [(0.0, Z_BOTTOM_IN), (radius(Z_BOTTOM_IN) + WALL, Z_BOTTOM_IN), (radius(bottom) + WALL, bottom)], *full, "pot_body")
+    lip = radius(Z_RIM)
+    loft(b, [(lip + WALL, -0.0015), (lip + 0.0095, -0.0005), (lip + 0.011, 0.004), (lip + 0.0105, Z_RIM), (lip + 0.0085, Z_RIM + 0.002),
+             (lip + 0.0015, Z_RIM + 0.002), (lip, Z_RIM), (lip, 0.003)], *full, "pot_body")
+    foot = radius(bottom) + WALL
+    loft(b, [(foot, bottom + 0.004), (foot + 0.009, bottom + 0.005), (foot + 0.013, bottom + 0.011), (foot + 0.016, bottom + 0.011),
+             (foot + 0.011, bottom)], *full, "pot_body")
     make_object("pot_body", b, mats)
 
     g = Builder()
-    g.box((-X_IN, Y_GLASS_OUT, Z_BOTTOM_IN), (X_IN, Y_GLASS_IN, Z_RIM), "pot_glass")
+    loft(g, [(radius(Z_BOTTOM_IN) + WALL * 0.6, Z_BOTTOM_IN), (radius(0.0) + WALL * 0.6, 0.0)], -math.pi + window, -window, 28, "pot_glass")
     make_object("pot_glass", g, mats)
 
     s = Builder()
-    s.box((-X_IN, Y_SOIL_FRONT, Z_BOTTOM_IN), (X_IN, Y_BACK_IN, 0.0), "soil")
-    nx, ny = 14, 4
+    y0 = Y_SOIL_FRONT
+    s.f([s.v((x * radius(z), y0, z)) for x, z in ((-1, Z_BOTTOM_IN), (1, Z_BOTTOM_IN), (1, 0.0), (-1, 0.0))], "soil", smooth=False)
+    # Suprafața pământului acoperă tot ghiveciul, cu mici denivelări; la perete și la secțiune rămâne la nivel.
+    # Partea din față e doar o coajă: din față o ascunde buza, iar de sus ghiveciul arată plin.
+    rings, n = 6, 44
     grid = []
-    for j in range(ny + 1):
+    for j in range(rings + 1):
         row = []
-        for i in range(nx + 1):
-            x = lerp(-X_IN, X_IN, i / nx)
-            y = lerp(Y_SOIL_FRONT, Y_BACK_IN, j / ny)
-            z = 0.0 if j == 0 or i in (0, nx) else rng.uniform(0.0004, 0.0025)
-            row.append(s.v((x, y, z)))
+        for i in range(n + 1):
+            a = 2 * math.pi * i / n
+            z = 0.0 if j in (0, rings) or i % (n // 2) == 0 else rng.uniform(0.0004, 0.003)
+            row.append(s.v(at(POT_R_TOP * j / rings, a, z)))
         grid.append(row)
-    for j in range(ny):
-        for i in range(nx):
-            s.f([grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]], "soil", smooth=False)
+    for j in range(rings):
+        for i in range(n):
+            s.f([grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]], "soil", smooth=False)
     make_object("soil", s, mats)
 
     st = Builder()
-    for _ in range(16):
+    for _ in range(18):
         r = rng.uniform(0.0015, 0.0035)
-        c = Vector((rng.uniform(-X_IN + 0.006, X_IN - 0.006), Y_SOIL_FRONT + 0.0004, rng.uniform(Z_BOTTOM_IN + 0.006, -0.008)))
+        z = rng.uniform(Z_BOTTOM_IN + 0.006, -0.008)
+        side = radius(z) - 0.006
+        c = Vector((rng.uniform(-side, side), Y_SOIL_FRONT + 0.0004, z))
         st.ellipsoid(c, (r, 0.0011, r * 0.7), "soil_stone", rot=Matrix.Rotation(rng.uniform(0, math.pi), 3, "Y"), u=6, v=4)
     make_object("soil_stones", st, mats)
 
@@ -596,9 +758,154 @@ def make_stage(name, cfg, seed):
     export(name)
 
 
+def petal(b, base, yaw, roll, pitch, bend, length, width, cup, tints, notch=0.0, ruffle=0.0, claw=0.06):
+    """Petală pornită din `base`; `bend` o curbează pe lungime, `cup` îi ridică marginile, `notch` îi crestează vârful,
+    `ruffle` îi ondulează marginea. `tints`: culorile de la bază, din mijloc și de pe margine."""
+    rows, cols = 11, 12
+    m = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(roll, 3, "X")
+    inner, middle, edge = (Vector(hex_rgb(c)) for c in tints)
+    spine = [(0.0, 0.0, pitch)]
+    for i in range(rows):
+        x, z, _ = spine[-1]
+        angle = pitch + bend * (i + 1) / rows
+        spine.append((x + length / rows * math.cos(angle), z + length / rows * math.sin(angle), angle))
+    grid = []
+    for i, (x, z, angle) in enumerate(spine):
+        t = i / rows
+        half = width * (claw + (1 - claw) * smoothstep(0.0, 0.62, t)) * math.sqrt(max(0.0, 1 - (max(0.0, t - 0.55) / 0.46) ** 2.4))
+        row = []
+        for j in range(cols + 1):
+            u = 2 * j / cols - 1
+            turn = cup * abs(u) * 0.6
+            side = half * u * math.cos(turn)
+            lift = half * abs(u) * math.sin(turn) + ruffle * width * t * t * abs(u) * math.sin(7.5 * u + 1.2)
+            back = notch * length * math.exp(-(u / 0.3) ** 2) * t ** 5
+            p = Vector((x - lift * math.sin(angle) - back * math.cos(angle), side, z + lift * math.cos(angle) - back * math.sin(angle)))
+            rim = max(smoothstep(0.45, 1.0, t), 0.75 * smoothstep(0.35, 1.0, abs(u)) * smoothstep(0.15, 0.5, t))
+            tint = inner.lerp(middle, smoothstep(0.08, 0.42, t)).lerp(edge, rim)
+            # Vinișoare: dungi puțin mai închise, din bază spre margine
+            tint *= 1 - 0.13 * (j % 2) * smoothstep(0.1, 0.35, t) * (1 - smoothstep(0.75, 1.0, t))
+            row.append(b.v(base + m @ p, tint))
+        grid.append(row)
+    for i in range(rows):
+        for j in range(cols):
+            b.f([grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]], "fasole_flower")
+
+
+STANDARD_TINTS = ("#fbf3cf", "#efb6e4", "#d67fd0")
+WING_TINTS = ("#f6dcf0", "#c866cf", "#9a45bd")
+KEEL_TINT = "#fbe9f3"
+
+
+def bean_flower(opened, wither):
+    """Floarea de fasole, privind spre +X: steagul (petala mare, răsfrântă), două aripi rotunde și luntrița răsucită
+    în melc dintre ele. Culorile stau pe vârfuri; caliciul verde îl desenează webul: o piesă are un singur material."""
+    b = Builder()
+    shrink = 1 - 0.35 * wither
+    base = Vector((0.0, 0.0, 0.0))
+    # În mugure steagul le învelește pe toate, ca un acoperiș
+    petal(b, base, 0.0, 0.0, math.radians(lerp(42, 34, opened) - 22 * wither), math.radians(lerp(-72, 84, opened) - 45 * wither),
+          lerp(0.92, 1.0, opened) * shrink, lerp(0.36, 0.6, opened) * shrink, lerp(-2.3, -0.45, opened), STANDARD_TINTS,
+          notch=0.13 * opened, ruffle=0.09 * opened)
+    for side in (-1, 1):
+        petal(b, base + Vector((0.1, 0.04 * side, 0.02)), math.radians(lerp(3, 30, opened)) * side, math.radians(lerp(80, 38, opened)) * side,
+              math.radians(lerp(4, 10, opened)), math.radians(lerp(6, -42, opened)), lerp(0.66, 0.82, opened) * shrink,
+              lerp(0.13, 0.34, opened) * shrink, lerp(0.5, 0.75, opened), WING_TINTS, ruffle=0.07 * opened)
+    # Luntrița: un tub care se răsucește în melc, semnul florilor de fasole
+    pts, radii = [], []
+    for i in range(19):
+        t = i / 18
+        if t < 0.4:
+            p = Vector((0.08 + 0.85 * t, 0.0, 0.02 + 0.1 * t))
+        else:
+            k = (t - 0.4) / 0.6
+            a = -math.pi / 2 + 2 * math.pi * 1.15 * k
+            r = 0.115 * (1 - 0.45 * k) * lerp(0.4, 1.0, opened)
+            p = Vector((0.42 + r * math.cos(a), 0.05 * k, 0.06 + r * math.sin(a) + 0.115 * lerp(0.4, 1.0, opened)))
+        pts.append(p * shrink)
+        radii.append(0.06 * smoothstep(-0.25, 0.25, t) * (1 - 0.6 * t) * shrink)
+    first = len(b.verts)
+    b.tube(pts, radii, "fasole_flower", sides=7)
+    for v in range(first, len(b.verts)):
+        b.colors[v] = Vector(hex_rgb(KEEL_TINT))
+    return b
+
+
+def bean_pod(fill):
+    """Păstaie de lungime 1, în lungul lui +X, ușor arcuită, cu cioc; `fill` umflă locurile celor șase boabe."""
+    b = Builder()
+    rings, sides, seeds = 34, 10, 6
+    rows = []
+    for i in range(rings + 1):
+        t = i / rings
+        body = smoothstep(0.0, 0.1, t) * (1 - smoothstep(0.86, 0.97, t))
+        s = (t - 0.1) / 0.78 * seeds
+        bump = math.sin(math.pi * (s % 1.0)) ** 2 if 0 < s < seeds else 0.0
+        half_h = 0.008 + 0.046 * body * (1 + 0.1 * fill * bump)
+        half_w = 0.008 + body * (0.012 + fill * (0.012 + 0.022 * bump))
+        z = -0.16 * t * t - 0.1 * smoothstep(0.88, 1.0, t)
+        row = []
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            row.append(b.v((t, half_w * math.cos(a), z + half_h * math.sin(a))))
+        rows.append(row)
+    for i in range(rings):
+        for k in range(sides):
+            k2 = (k + 1) % sides
+            b.f([rows[i][k], rows[i + 1][k], rows[i + 1][k2], rows[i][k2]], "fasole_pod")
+    b.f(rows[0], "fasole_pod")
+    b.f(rows[-1][::-1], "fasole_pod")
+    return b
+
+
+def make_parts():
+    """Piesele pentru planta crescută nod cu nod în web (`lab/plantShape.ts`), fiecare cu originea la prindere.
+
+    Lungime 1 (se scalează în web), în lungul lui +X, cu fața de sus spre +Z (Y în GLB).
+    Morph targets: frunzele `folded` (împăturită în mugure) și `wilt`; cotiledonul `shrivel`.
+    """
+    mats = reset_scene()
+    zero, flat = Vector((0, 0, 0)), Matrix.Identity(3)
+
+    def blade(shape, wide, **kw):
+        b = Builder()
+        b.blade(zero, flat, 1.0, shape, wide=wide, **kw)
+        return b
+
+    for name, shape, wide in (
+        ("part_leaf", "heart", (1.0, 1.0)),
+        ("part_leaflet", "leaflet", (1.05, 1.05)),
+        ("part_leaflet_left", "leaflet", (0.8, 1.2)),
+        ("part_leaflet_right", "leaflet", (1.2, 0.8)),
+    ):
+        b = blade(shape, wide, fold=0.23, curl=0.15, wave=0.025)
+        make_object(name, b, mats, {
+            "folded": blade(shape, wide, fold=5.0, curl=-0.1, wave=0.0).verts,
+            "wilt": blade(shape, wide, fold=1.1, curl=0.42, wave=0.05).verts,
+        })
+
+    def cotyledon(shrivel):
+        b = Builder()
+        b.cotyledon(zero, flat, 1.0, shrivel=shrivel, stalk=False)
+        return b
+
+    make_object("part_cotyledon", cotyledon(0.0), mats, {"shrivel": cotyledon(0.8).verts})
+    make_object("part_flower", bean_flower(1.0, 0.0), mats, {
+        "bud": bean_flower(0.0, 0.0).verts,
+        "wither": bean_flower(0.35, 1.0).verts,
+    })
+    make_object("part_pod", bean_pod(0.0), mats, {"filled": bean_pod(1.0).verts})
+    export("fasole_parts")
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    make_parts()
+    if "--parts" in sys.argv:
+        return
     make_pot()
+    if "--stages" not in sys.argv:
+        return
     make_germ()
     for i, (name, cfg) in enumerate(STAGES.items()):
         make_stage(name, cfg, 11 + i)

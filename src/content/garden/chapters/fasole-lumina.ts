@@ -21,7 +21,7 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "predict",
       id: "dulap-sau-pervaz",
-      question: "Aceeași sămânță: una în dulap, una pe pervaz. După două săptămâni, care plantă e mai înaltă?",
+      question: "Două semințe de fasole la fel: una în dulap, una pe pervaz. După două săptămâni, care plantă e mai înaltă?",
       lab: {
         pots: [
           { id: "A", place: "dulap" },

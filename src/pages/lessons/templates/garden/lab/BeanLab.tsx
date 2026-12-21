@@ -1,18 +1,22 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { PLACES, SOILS, START_HOUR_OF_DAY, conditionsAt, type PlaceId, type SoilId } from "../engine/environment";
-import type { PotRun } from "../engine/run";
+import { countBlooms } from "../engine/blooms";
+import { shedLeaves } from "../engine/structure";
 import type { Watering } from "../engine/types";
+import { randomSeed } from "../engine/variation";
 import { stageLabel } from "../species";
 import {
   STATUS_LABEL,
   WATERING_LABEL,
   daylightAt,
+  growthAt,
   leafTone,
   lightNow,
   placeLabel,
   settingsAt,
   simulatePot,
   withChange,
+  type PlantRun,
   type PotChange,
   type PotSettings,
   type PotTimeline,
@@ -25,16 +29,22 @@ const LabScene = lazy(() => import("./LabScene"));
 /** În beta, microscopul e disponibil în laborator de la început. */
 const LAB_MICROSCOPE: LabMicroscope = {};
 
+/** Cât se mișcă frunzele după soare la fiecare viteză: la ×16 o zi ține o secundă și ar părea că flutură. */
+const LEAF_MOTION: Record<(typeof LAB_SPEEDS)[number], number> = { 1: 1, 4: 0.6, 16: 0 };
+
 /** Laboratorul liber (pasul 3 din docs/garden-lab-plan.md): două ghivece, schimbi condițiile și derulezi timpul. */
 
-const INITIAL_POTS: PotTimeline[] = [
+/** De fiecare dată când plantezi, în ghivece ajung alte semințe. */
+const replant = (pots: Omit<PotTimeline, "seed">[]): PotTimeline[] => pots.map((pot) => ({ ...pot, seed: randomSeed() }));
+
+const INITIAL_POTS: Omit<PotTimeline, "seed">[] = [
   { id: "A", start: { place: "dulap", soil: "neutru", watering: "normal" }, changes: [] },
   { id: "B", start: { place: "pervaz", soil: "neutru", watering: "normal" }, changes: [] },
 ];
 
 function PotCard({ pot, run, hour, onChange, onWater }: {
   pot: PotTimeline;
-  run: PotRun;
+  run: PlantRun;
   hour: number;
   onChange: (change: Partial<PotSettings>) => void;
   onWater: () => void;
@@ -42,6 +52,8 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
   const settings = settingsAt(pot, hour);
   const p = run.plant;
   const now = conditionsAt(run.env, hour);
+  const blooms = countBlooms(run.structure.blooms, run.plant.status !== "dead");
+  const shed = shedLeaves(run.structure);
   const pct = (n: number) => `${Math.round(n * 100)}%`;
   return (
     <section className="garden-panel bean-lab-card" data-pot={pot.id} aria-label={`Ghiveciul ${pot.id}`}>
@@ -83,7 +95,7 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
       <dl className="bean-lab-readings">
         <div><dt>Etapă</dt><dd>{p.germination < 1 ? "Sămânță" : stageLabel(p.stage)}</dd></div>
         <div><dt>Înălțime</dt><dd>{p.heightCm.toFixed(1)} cm</dd></div>
-        <div><dt>Frunze</dt><dd>{leafTone(p)}</dd></div>
+        <div><dt>Frunze</dt><dd>{leafTone(p, run.structure.dry)}{shed > 0 && ` (căzute: ${shed})`}</dd></div>
         <div><dt>Sănătate</dt><dd>{pct(p.health)}</dd></div>
         <div><dt>Umiditate sol</dt><dd>{pct(p.soilMoisture)}</dd></div>
         <div><dt>Lumină acum</dt><dd>{pct(now.light)}</dd></div>
@@ -91,6 +103,8 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
         <div><dt>pH sol</dt><dd>{run.env.soilPH}</dd></div>
         <div><dt>Germinare</dt><dd>{pct(p.germination)}</dd></div>
         <div><dt>Nodozități</dt><dd>{pct(p.nodulation)}</dd></div>
+        <div><dt>Flori</dt><dd>{blooms.flowers}{blooms.dropped > 0 && ` (căzute: ${blooms.dropped})`}</dd></div>
+        <div><dt>Păstăi</dt><dd>{blooms.pods}{blooms.seeds > 0 && ` (boabe: ${blooms.seeds})`}</dd></div>
       </dl>
     </section>
   );
@@ -98,10 +112,16 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
 
 export default function BeanLab() {
   const clock = useLabClock();
-  const [pots, setPots] = useState<PotTimeline[]>(INITIAL_POTS);
+  const [pots, setPots] = useState<PotTimeline[]>(() => replant(INITIAL_POTS));
   const [focus, setFocus] = useState<string>("all");
 
   const runs = useMemo(() => pots.map((pot) => simulatePot(pot, clock.hour)), [pots, clock.hour]);
+
+  const leafMotion = LEAF_MOTION[clock.speed as (typeof LAB_SPEEDS)[number]] ?? 0;
+  const growths = useMemo(
+    () => runs.map((run) => growthAt(run, clock.hour, leafMotion)),
+    [runs, clock.hour, leafMotion],
+  );
 
   const addChange = (id: string, change: Omit<PotChange, "at">) => {
     setPots((prev) => prev.map((pot) => (pot.id === id ? withChange(pot, change, clock.hour) : pot)));
@@ -110,7 +130,7 @@ export default function BeanLab() {
   const reset = () => {
     clock.setPlaying(false);
     clock.seek(0);
-    setPots((prev) => prev.map((pot) => ({ ...pot, start: settingsAt(pot, 0), changes: [] })));
+    setPots((prev) => replant(prev.map((pot) => ({ ...pot, start: settingsAt(pot, 0), changes: [] }))));
   };
 
   const day = Math.floor(clock.hour / 24);
@@ -120,7 +140,7 @@ export default function BeanLab() {
   return (
     <section className="bean-lab">
       <p className="garden-muted">
-        Aceeași sămânță în două ghivece. Schimbă un singur lucru și pornește timpul.
+        Două semințe de fasole, în două ghivece. Schimbă un singur lucru și pornește timpul.
       </p>
 
       <div className="bean-lab-stage">
@@ -130,6 +150,7 @@ export default function BeanLab() {
               id: pot.id,
               label: `${pot.id} · ${placeLabel(pot, clock.hour)}`,
               plant: runs[i].plant,
+              growth: growths[i],
               place: settingsAt(pot, clock.hour).place,
               light: lightNow(pot, clock.hour),
             }))}
