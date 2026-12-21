@@ -68,14 +68,32 @@ export interface PlantRun extends PotRun {
   structure: PlantStructure;
 }
 
+/** Ultima oră calculată pentru fiecare ghiveci. Un `PotTimeline` nu se modifică, ci se înlocuiește, deci cheia e sigură. */
+const lastRuns = new WeakMap<PotTimeline, { hour: number; run: PlantRun }>();
+
+/** Când timpul merge înainte, continuă de la ultima oră calculată; altfel ar relua toată viața plantei la fiecare cadru. */
 export function simulatePot(pot: PotTimeline, hour: number): PlantRun {
-  const env = makeEnvironment(pot.start.place, envPatch(pot.start));
+  const toHour = Math.max(0, Math.floor(hour));
+  const last = lastRuns.get(pot);
+  if (last?.hour === toHour) return last.run;
+  const from = last && last.hour < toHour ? last : undefined;
+  const env = from?.run.env ?? makeEnvironment(pot.start.place, envPatch(pot.start));
   const events: PotEvent[] = pot.changes.map((c) =>
     c.water ? { at: c.at, kind: "water" } : { at: c.at, kind: "env", env: envPatch(c) },
   );
-  const structure = initialStructure(pot.seed);
-  const run = runPot({ curves: individualCurves(FASOLE_CURVES, pot.seed), env, events, structure, toHour: hour });
-  return { ...run, structure: run.structure ?? structure };
+  const structure = from?.run.structure ?? initialStructure(pot.seed);
+  const result = runPot({
+    curves: individualCurves(FASOLE_CURVES, pot.seed),
+    env,
+    plant: from?.run.plant,
+    events,
+    structure,
+    fromHour: from?.hour,
+    toHour,
+  });
+  const run = { ...result, structure: result.structure ?? structure };
+  lastRuns.set(pot, { hour: toHour, run });
+  return run;
 }
 
 export function settingsAt(pot: PotTimeline, hour: number): PotSettings {

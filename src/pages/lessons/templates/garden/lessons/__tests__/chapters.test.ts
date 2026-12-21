@@ -10,6 +10,7 @@ import { microZonesOf, plantShape } from "../../lab/plantShape";
 import { leafLightAt, simulatePot, withChange, type PotTimeline } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
 import {
+  bloomText,
   checkConditions,
   controlChange,
   dayToHour,
@@ -19,6 +20,7 @@ import {
   plantsAt,
   setupToPots,
 } from "../labSetup";
+import { fertilisedOvules, sproutedPollen } from "../../microscope/flowerSlides";
 
 /**
  * Conținutul lecțiilor e verificat prin simulare: dacă recalibrăm motorul,
@@ -76,7 +78,8 @@ describe("capitolul fasole — structură", () => {
     for (const c of conditions) for (const pot of conditionPots(c)) expect(ids).toContain(pot);
     if (step.kind === "predict" || step.kind === "experiment") {
       expect(step.run_to_day).toBeGreaterThan(step.lab.day);
-      expect(step.run_to_day).toBeLessThanOrEqual(LAB_MAX_DAYS);
+      // Pașii se opresc la prânz, iar ceasul nu trece de începutul ultimei zile.
+      expect(dayToHour(step.run_to_day)).toBeLessThanOrEqual(LAB_MAX_DAYS * 24);
     }
   });
 });
@@ -197,5 +200,35 @@ describe("Solul — bacteriile din nodozități", () => {
 
   it("în pământ neutru nodozitățile se umplu din nou", () => {
     expect(experimentPlants(step, step.solution).A.nodulation).toBeGreaterThan(0.8);
+  });
+});
+
+describe("Flori și păstăi — setea la înflorire", () => {
+  const step = lessonStep("fasole-flori", "experiment");
+
+  it("cu apă puțină trăiește, dar leagă puține boabe", () => {
+    const plants = experimentPlants(step);
+    expect(plants.A.status).not.toBe("dead");
+    expect(plants.A.blooms.seeds).toBeLessThan(25);
+    expect(failFeedback(step, plants)).toMatch(/puține boabe/);
+  });
+
+  it("cu apă multă moare, iar mesajul spune de ce", () => {
+    const plants = experimentPlants(step, { day: step.lab.day, option: "high" });
+    expect(plants.A.status).toBe("dead");
+    expect(failFeedback(step, plants)).toMatch(/aer/);
+  });
+
+  it("la microscop se văd mai puține tuburi și ovule fecundate la A", () => {
+    const { lab } = lessonStep("fasole-flori", "microscope");
+    const { A, B } = plantsAt(setupToPots(lab), dayToHour(lab.day));
+    expect(sproutedPollen(A.flower)).toBeLessThanOrEqual(sproutedPollen(B.flower) - 3);
+    expect(fertilisedOvules(A.flower)).toBeLessThan(fertilisedOvules(B.flower));
+  });
+
+  it("numărătoarea e scrisă corect în română", () => {
+    expect(bloomText({ flowers: 1, dropped: 1, pods: 1, seeds: 1 })).toBe("1 floare · 1 căzută · 1 păstaie · 1 bob");
+    expect(bloomText({ flowers: 0, dropped: 16, pods: 12, seeds: 58 })).toBe("16 căzute · 12 păstăi · 58 de boabe");
+    expect(bloomText({ flowers: 0, dropped: 0, pods: 0, seeds: 0 })).toBe("");
   });
 });

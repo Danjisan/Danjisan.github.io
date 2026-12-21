@@ -33,6 +33,7 @@ import {
 } from "../lab/potTimeline";
 import { useLabClock } from "../lab/useLabClock";
 import {
+  bloomText,
   checkConditions,
   controlChange,
   controlLabel,
@@ -41,8 +42,10 @@ import {
   luxmeterReading,
   phReading,
   moistureReading,
+  plantFacts,
   setupToPots,
   type MeterReading,
+  type PlantFacts,
 } from "./labSetup";
 
 const LabScene = lazy(() => import("../lab/LabScene"));
@@ -185,7 +188,7 @@ function useStepLab(setup: LabSetup | undefined) {
     [pots, clock.hour],
   );
   const plants = useMemo(
-    () => Object.fromEntries(Object.entries(runs).map(([id, run]) => [id, run.plant])) as Record<string, PlantState>,
+    () => Object.fromEntries(Object.entries(runs).map(([id, run]) => [id, plantFacts(run)])) as Record<string, PlantFacts>,
     [runs],
   );
 
@@ -207,14 +210,14 @@ function useStepLab(setup: LabSetup | undefined) {
   const change = (potId: string, settings: Partial<PotSettings>) =>
     setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
 
-  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true };
+  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true, countBlooms: setup?.count_blooms === true };
 }
 
 type StepLab = ReturnType<typeof useStepLab>;
 
 /** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, solul, udarea. */
 function potName(lab: StepLab, pot: PotTimeline): string {
-  const all = lab.pots.flatMap((p) => [p.start, settingsAt(p, lab.clock.hour)]);
+  const all = lab.pots.flatMap((p) => [p.start, settingsAt(p, lab.startHour), settingsAt(p, lab.clock.hour)]);
   const s = settingsAt(pot, lab.clock.hour);
   const placesDiffer = new Set(all.map((x) => x.place)).size > 1;
   const wateringDiffers = new Set(all.map((x) => x.watering)).size > 1;
@@ -322,6 +325,7 @@ function PotChips({ lab, extra }: { lab: StepLab; extra?: (pot: PotTimeline) => 
                     ? `${p.heightCm.toFixed(1)} cm · a murit`
                     : `${p.heightCm.toFixed(1)} cm · frunze ${leafTone(p, lab.runs[pot.id].structure.dry)}`}
             </span>
+            {lab.countBlooms && <span className="garden-lesson-pot-info">{bloomText(p.blooms) || "fără flori încă"}</span>}
             {extra?.(pot)}
           </li>
         );

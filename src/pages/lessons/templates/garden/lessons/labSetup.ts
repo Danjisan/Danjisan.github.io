@@ -5,10 +5,12 @@ import type {
   GardenCondition,
   LabSetup,
 } from "../../../../../content/garden/chapters/types";
+import { countBlooms } from "../engine/blooms";
 import { PLACES, SOILS, type PlaceId, type SoilId } from "../engine/environment";
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState, Watering } from "../engine/types";
-import { WATERING_LABEL, simulatePot, type PotSettings, type PotTimeline } from "../lab/potTimeline";
+import { WATERING_LABEL, simulatePot, type PlantRun, type PotSettings, type PotTimeline } from "../lab/potTimeline";
+import { shownBloom } from "../microscope/slides";
 
 /** Pașii de lecție pornesc și se opresc la prânz, ca scena să fie luminată (ora 0 = 08:00). */
 export function dayToHour(day: number): number {
@@ -26,11 +28,30 @@ export function setupToPots(setup: LabSetup): PotTimeline[] {
     id: p.id,
     seed: LESSON_SEEDS[p.id],
     start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal" },
-    changes: p.dry_from_day === undefined ? [] : [{ at: p.dry_from_day * 24, watering: "manual" }],
+    changes: [
+      ...(p.low_from_day === undefined ? [] : [{ at: p.low_from_day * 24, watering: "low" as const }]),
+      ...(p.dry_from_day === undefined ? [] : [{ at: p.dry_from_day * 24, watering: "manual" as const }]),
+    ],
   }));
 }
 
-function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean {
+/** Ce verifică lecțiile la o plantă: starea ei, plus florile și păstăile. */
+export interface PlantFacts extends PlantState {
+  blooms: ReturnType<typeof countBlooms>;
+  /** Cât de bine i-a mers florii care se vede la microscop; 0 dacă nu e niciuna deschisă */
+  flower: number;
+}
+
+export function plantFacts({ plant, structure }: PlantRun): PlantFacts {
+  const alive = plant.status !== "dead";
+  return {
+    ...plant,
+    blooms: countBlooms(structure.blooms, alive),
+    flower: alive ? (shownBloom(structure.blooms, "flower")?.quality ?? 0) : 0,
+  };
+}
+
+function holds(c: GardenCondition, plants: Record<string, PlantFacts>): boolean {
   switch (c.is) {
     case "alive":
       return plants[c.pot]?.status !== "dead";
@@ -48,6 +69,16 @@ function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean 
       return (plants[c.pot]?.nodulation ?? 0) >= c.value;
     case "max_nodulation":
       return (plants[c.pot]?.nodulation ?? 1) <= c.value;
+    case "min_flower":
+      return (plants[c.pot]?.flower ?? 0) >= c.value;
+    case "max_flower":
+      return (plants[c.pot]?.flower ?? 1) <= c.value;
+    case "min_pods":
+      return (plants[c.pot]?.blooms.pods ?? 0) >= c.value;
+    case "max_pods":
+      return (plants[c.pot]?.blooms.pods ?? Infinity) <= c.value;
+    case "min_seeds":
+      return (plants[c.pot]?.blooms.seeds ?? 0) >= c.value;
     case "min_height":
       return (plants[c.pot]?.heightCm ?? 0) >= c.value;
     case "taller":
@@ -55,15 +86,15 @@ function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean 
   }
 }
 
-export function checkConditions(conditions: GardenCondition[], plants: Record<string, PlantState>): boolean {
+export function checkConditions(conditions: GardenCondition[], plants: Record<string, PlantFacts>): boolean {
   return conditions.every((c) => holds(c, plants));
 }
 
-export function plantsAt(pots: PotTimeline[], hour: number): Record<string, PlantState> {
-  return Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, hour).plant]));
+export function plantsAt(pots: PotTimeline[], hour: number): Record<string, PlantFacts> {
+  return Object.fromEntries(pots.map((pot) => [pot.id, plantFacts(simulatePot(pot, hour))]));
 }
 
-export function failFeedback(step: ExperimentStep, plants: Record<string, PlantState>): string {
+export function failFeedback(step: ExperimentStep, plants: Record<string, PlantFacts>): string {
   return step.fail_feedback?.find((f) => checkConditions(f.when, plants))?.text ?? step.explain_fail;
 }
 
@@ -76,6 +107,25 @@ export function controlLabel(control: ExperimentControl, option: ControlOption):
   if (control.kind === "place") return PLACES[option as PlaceId].short;
   if (control.kind === "soil") return SOILS[option as SoilId].label;
   return WATERING_LABEL[option as Watering];
+}
+
+function count(n: number, one: string, many: string): string {
+  if (n === 1) return `1 ${one}`;
+  // În română, de la 20 în sus se spune „20 de boabe”.
+  const rest = n % 100;
+  return `${n} ${n >= 20 && (rest === 0 || rest >= 20) ? "de " : ""}${many}`;
+}
+
+/** „4 flori · 3 păstăi · 12 boabe”; gol cât timp planta nu a înflorit. */
+export function bloomText({ flowers, pods, seeds, dropped }: PlantFacts["blooms"]): string {
+  return [
+    flowers > 0 && count(flowers, "floare", "flori"),
+    dropped > 0 && (dropped === 1 ? "1 căzută" : `${dropped} căzute`),
+    pods > 0 && count(pods, "păstaie", "păstăi"),
+    seeds > 0 && count(seeds, "bob", "boabe"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export interface MeterReading {

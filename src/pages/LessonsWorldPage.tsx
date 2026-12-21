@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { LESSONS_IN_ORDER } from "./lessons/templates/circuit/lessonStatus";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import {
@@ -114,6 +115,7 @@ export default function LessonsWorldPage() {
 
   function getLessonState(lesson: Lesson): LessonState {
     if (completedIds.has(lesson.id)) return "completed";
+    if (!LESSONS_IN_ORDER) return "available";
     if ((profile?.xp ?? 0) < lesson.min_xp_required) return "locked";
     if (lesson.prerequisite_lesson_id && !completedIds.has(lesson.prerequisite_lesson_id)) return "locked";
     return "available";

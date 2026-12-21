@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { XP_BY_DIFFICULTY, type Chapter } from "../../../../../content/circuits/chapters/types";
 import { useChapterProgress } from "../hooks/useChapterProgress";
+import { lessonStatuses, STATUS_WORD } from "../lessonStatus";
 import { parseCircuitMetadata } from "../parseMetadata";
 import type { TemplateProps } from "../../types";
 import MiniLessonPlayer from "./MiniLessonPlayer";
@@ -9,11 +10,9 @@ interface CircuitChapterProps extends TemplateProps {
   chapter: Chapter;
 }
 
-type LessonStatus = "done" | "next" | "locked";
-
 /**
  * Harta unui capitol: mini-lecțiile în ordine, cu XP. Cele terminate se pot redeschide oricând;
- * următoarea e deschisă; restul așteaptă.
+ * dacă restul așteaptă sau sunt deschise hotărăște `lessonStatus.ts`.
  */
 export default function CircuitChapter({ chapter, lesson, userId, onProgressChange }: CircuitChapterProps) {
   // Valorile electrice vin din lecție (dacă le are), altfel cele implicite.
@@ -21,17 +20,7 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
   const { done, loading, markDone } = useChapterProgress(lesson.id, userId, onProgressChange);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  const statuses: LessonStatus[] = useMemo(() => {
-    let nextGiven = false;
-    return chapter.lessons.map((l) => {
-      if (done.has(l.id)) return "done";
-      if (!nextGiven) {
-        nextGiven = true;
-        return "next";
-      }
-      return "locked";
-    });
-  }, [chapter.lessons, done]);
+  const statuses = useMemo(() => lessonStatuses(chapter.lessons.map((l) => l.id), done), [chapter.lessons, done]);
 
   const totalXp = chapter.lessons.reduce((s, l) => s + XP_BY_DIFFICULTY[l.difficulty], 0);
   const earnedXp = chapter.lessons.reduce((s, l) => s + (done.has(l.id) ? XP_BY_DIFFICULTY[l.difficulty] : 0), 0);
@@ -67,9 +56,7 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
                 className={`circuit-chapter-item circuit-chapter-item--${status}`}
                 disabled={status === "locked"}
                 onClick={() => setOpenIndex(i)}
-                aria-label={`${i + 1}. ${l.title}, ${XP_BY_DIFFICULTY[l.difficulty]} XP, ${
-                  status === "done" ? "terminată" : status === "next" ? "următoarea" : "blocată"
-                }`}
+                aria-label={`${i + 1}. ${l.title}, ${XP_BY_DIFFICULTY[l.difficulty]} XP, ${STATUS_WORD[status]}`}
               >
                 <span className="circuit-chapter-item-dot" aria-hidden="true">
                   {status === "done" ? "✓" : status === "locked" ? "🔒" : i + 1}
@@ -82,7 +69,7 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
                   </span>
                 </span>
                 <span className="circuit-chapter-item-xp">{XP_BY_DIFFICULTY[l.difficulty]} XP</span>
-                {status === "next" && <span className="circuit-chapter-item-go">Începe →</span>}
+                {(status === "next" || status === "open") && <span className="circuit-chapter-item-go">Începe →</span>}
                 {status === "done" && <span className="circuit-chapter-item-again">Reia</span>}
               </button>
             </li>

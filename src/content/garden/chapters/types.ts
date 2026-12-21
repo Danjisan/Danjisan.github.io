@@ -14,6 +14,8 @@ export interface PotSetup {
   watering?: Watering;
   /** Din ziua asta nu-l mai udă nimeni */
   dry_from_day?: number;
+  /** Din ziua asta primește puțină apă */
+  low_from_day?: number;
 }
 
 /** Ghivecele unui pas și ziua din care pornește timpul (ora 08:00). */
@@ -22,6 +24,8 @@ export interface LabSetup {
   day: number;
   /** Numele ghivecelor nu spun ce sol au; într-un pas de măsurare apare după ce elevul le măsoară pe toate */
   hide_soil?: boolean;
+  /** Lângă fiecare ghiveci se numără florile, păstăile și boabele */
+  count_blooms?: boolean;
 }
 
 /** Condiții verificate pe starea plantelor la sfârșitul pasului. */
@@ -36,6 +40,12 @@ export type GardenCondition =
   /** Cât de pline de bacterii sunt nodozitățile, 0..1 */
   | { is: "min_nodulation"; pot: string; value: number }
   | { is: "max_nodulation"; pot: string; value: number }
+  /** Cât de bine i-a mers florii care se vede la microscop, 0..1 (0 = nicio floare deschisă) */
+  | { is: "min_flower"; pot: string; value: number }
+  | { is: "max_flower"; pot: string; value: number }
+  | { is: "min_pods"; pot: string; value: number }
+  | { is: "max_pods"; pot: string; value: number }
+  | { is: "min_seeds"; pot: string; value: number }
   /** Înălțimea deasupra solului, în cm */
   | { is: "min_height"; pot: string; value: number }
   | { is: "taller"; a: string; b: string };
