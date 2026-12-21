@@ -8,10 +8,8 @@ import { stageLabel } from "../species";
 import {
   STATUS_LABEL,
   WATERING_LABEL,
-  daylightAt,
   growthAt,
   leafTone,
-  lightNow,
   placeLabel,
   settingsAt,
   simulatePot,
@@ -22,15 +20,13 @@ import {
   type PotTimeline,
 } from "./potTimeline";
 import type { LabMicroscope } from "./LabScene";
+import { isSteady, potLight, prefersReducedMotion, sceneDaylight, useScrubbing } from "./calmLight";
 import { LAB_SPEEDS, useLabClock } from "./useLabClock";
 
 const LabScene = lazy(() => import("./LabScene"));
 
 /** În beta, microscopul e disponibil în laborator de la început. */
 const LAB_MICROSCOPE: LabMicroscope = {};
-
-/** Cât se mișcă frunzele după soare la fiecare viteză: la ×16 o zi ține o secundă și ar părea că flutură. */
-const LEAF_MOTION: Record<(typeof LAB_SPEEDS)[number], number> = { 1: 1, 4: 0.6, 16: 0 };
 
 /** Laboratorul liber (pasul 3 din docs/garden-lab-plan.md): două ghivece, schimbi condițiile și derulezi timpul. */
 
@@ -42,16 +38,18 @@ const INITIAL_POTS: Omit<PotTimeline, "seed">[] = [
   { id: "B", start: { place: "pervaz", soil: "neutru", watering: "normal" }, changes: [] },
 ];
 
-function PotCard({ pot, run, hour, onChange, onWater }: {
+function PotCard({ pot, run, hour, steady, onChange, onWater }: {
   pot: PotTimeline;
   run: PlantRun;
   hour: number;
+  /** Timpul trece repede: arătăm valorile de zi ale locului, nu cele care se schimbă de la oră la oră */
+  steady: boolean;
   onChange: (change: Partial<PotSettings>) => void;
   onWater: () => void;
 }) {
   const settings = settingsAt(pot, hour);
   const p = run.plant;
-  const now = conditionsAt(run.env, hour);
+  const now = steady ? run.env : conditionsAt(run.env, hour);
   const blooms = countBlooms(run.structure.blooms, run.plant.status !== "dead");
   const shed = shedLeaves(run.structure);
   const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -98,7 +96,7 @@ function PotCard({ pot, run, hour, onChange, onWater }: {
         <div><dt>Frunze</dt><dd>{leafTone(p, run.structure.dry)}{shed > 0 && ` (căzute: ${shed})`}</dd></div>
         <div><dt>Sănătate</dt><dd>{pct(p.health)}</dd></div>
         <div><dt>Umiditate sol</dt><dd>{pct(p.soilMoisture)}</dd></div>
-        <div><dt>Lumină acum</dt><dd>{pct(now.light)}</dd></div>
+        <div><dt>{steady ? "Lumină ziua" : "Lumină acum"}</dt><dd>{pct(now.light)}</dd></div>
         <div><dt>Aer / sol</dt><dd>{now.airTempC.toFixed(0)}° / {now.soilTempC.toFixed(0)}°C</dd></div>
         <div><dt>pH sol</dt><dd>{run.env.soilPH}</dd></div>
         <div><dt>Germinare</dt><dd>{pct(p.germination)}</dd></div>
@@ -117,7 +115,10 @@ export default function BeanLab() {
 
   const runs = useMemo(() => pots.map((pot) => simulatePot(pot, clock.hour)), [pots, clock.hour]);
 
-  const leafMotion = LEAF_MOTION[clock.speed as (typeof LAB_SPEEDS)[number]] ?? 0;
+  const [scrubbing, touchScrub] = useScrubbing();
+  const steady = isSteady({ ...clock, scrubbing, reducedMotion: prefersReducedMotion() });
+  // Frunzele se întorc după soare doar când ziua se vede; altfel ar părea că flutură.
+  const leafMotion = steady ? 0 : 1;
   const growths = useMemo(
     () => runs.map((run) => growthAt(run, clock.hour, leafMotion)),
     [runs, clock.hour, leafMotion],
@@ -135,7 +136,6 @@ export default function BeanLab() {
 
   const day = Math.floor(clock.hour / 24);
   const hod = (START_HOUR_OF_DAY + clock.hour) % 24;
-  const daylight = daylightAt(clock.hour);
 
   return (
     <section className="bean-lab">
@@ -150,13 +150,13 @@ export default function BeanLab() {
               id: pot.id,
               label: `${pot.id} · ${placeLabel(pot, clock.hour)}`,
               plant: runs[i].plant,
-              growth: growths[i],
+              growth: { ...growths[i], brightness: potLight(pot, clock.hour, steady) },
               place: settingsAt(pot, clock.hour).place,
-              light: lightNow(pot, clock.hour),
+              light: potLight(pot, clock.hour, steady),
             }))}
             focus={focus}
             onFocus={setFocus}
-            daylight={daylight}
+            daylight={sceneDaylight(clock.hour, steady)}
             microscope={LAB_MICROSCOPE}
           />
         </Suspense>
@@ -186,7 +186,8 @@ export default function BeanLab() {
             ))}
           </div>
           <p className="bean-lab-clock" aria-live="off">
-            <span aria-hidden>{daylight > 0 ? "☀️" : "🌙"}</span> Ziua {day} · {String(hod).padStart(2, "0")}:00
+            <span aria-hidden>{steady || (hod > 6 && hod < 20) ? "☀️" : "🌙"}</span> Ziua {day}
+            {!steady && ` · ${String(hod).padStart(2, "0")}:00`}
           </p>
         </div>
         <input
@@ -196,7 +197,10 @@ export default function BeanLab() {
           max={clock.maxHour}
           step={1}
           value={clock.hour}
-          onChange={(e) => clock.seek(Number(e.target.value))}
+          onChange={(e) => {
+            touchScrub();
+            clock.seek(Number(e.target.value));
+          }}
           aria-label="Ziua experimentului"
         />
       </div>
@@ -214,6 +218,7 @@ export default function BeanLab() {
             pot={pot}
             run={runs[i]}
             hour={clock.hour}
+            steady={steady}
             onChange={(change) => addChange(pot.id, change)}
             onWater={() => addChange(pot.id, { water: true })}
           />

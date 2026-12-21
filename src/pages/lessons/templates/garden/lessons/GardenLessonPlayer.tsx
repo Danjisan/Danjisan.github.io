@@ -19,10 +19,8 @@ import RichText, { RichInline } from "../../circuit/components/RichText";
 import { PLACES, SOILS } from "../engine/environment";
 import type { PlantState } from "../engine/types";
 import {
-  daylightAt,
   growthAt,
   leafTone,
-  lightNow,
   settingsAt,
   simulatePot,
   withChange,
@@ -31,6 +29,7 @@ import {
   type PotSettings,
   type PotTimeline,
 } from "../lab/potTimeline";
+import { potLight, sceneDaylight } from "../lab/calmLight";
 import { useLabClock } from "../lab/useLabClock";
 import {
   bloomText,
@@ -270,7 +269,7 @@ function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: La
   const { clock, pots, runs } = lab;
   const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
-  const daylight = clock.playing ? 1 : daylightAt(clock.hour);
+  const daylight = sceneDaylight(clock.hour, clock.playing);
   const growths = useMemo(
     () => Object.fromEntries(pots.map((pot) => [pot.id, growthAt(runs[pot.id], clock.hour, clock.playing ? 0 : 1)])),
     [pots, runs, clock.hour, clock.playing],
@@ -283,7 +282,7 @@ function LabStage({ lab, microscope, children }: { lab: StepLab; microscope?: La
             pots={pots.map((pot) => {
               const place = settingsAt(pot, clock.hour).place;
               // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
-              const light = clock.playing ? PLACES[place].light : lightNow(pot, clock.hour);
+              const light = potLight(pot, clock.hour, clock.playing);
               return {
                 id: pot.id,
                 label: potName(lab, pot),

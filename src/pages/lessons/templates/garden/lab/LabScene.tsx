@@ -1,7 +1,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import { Box3, Color, Plane, Vector3 } from "three";
+import { Box3, Color, Plane, Vector3, type DirectionalLight, type HemisphereLight } from "three";
+import { useGlide } from "./calmLight";
 import { EMERGED_STAGE } from "../engine/step";
 import type { PlantState } from "../engine/types";
 import type { PlaceId } from "../engine/environment";
@@ -47,13 +48,17 @@ function potX(index: number, count: number): number {
 
 function Daylight({ daylight }: { daylight: number }) {
   const scene = useThree((s) => s.scene);
-  useEffect(() => {
-    scene.background = new Color("#16122a").lerp(new Color("#d9e3ec"), daylight);
-  }, [scene, daylight]);
+  const sky = useRef<HemisphereLight>(null);
+  const sun = useRef<DirectionalLight>(null);
+  useGlide(daylight, (d) => {
+    scene.background = new Color("#16122a").lerp(new Color("#d9e3ec"), d);
+    if (sky.current) sky.current.intensity = 0.35 + 0.85 * d;
+    if (sun.current) sun.current.intensity = 0.25 + 1.6 * d;
+  });
   return (
     <>
-      <hemisphereLight args={["#ffffff", "#b3a58c"]} intensity={0.35 + 0.85 * daylight} />
-      <directionalLight position={[0.8, 1.6, 1.2]} intensity={0.25 + 1.6 * daylight} />
+      <hemisphereLight args={["#ffffff", "#b3a58c"]} ref={sky} />
+      <directionalLight position={[0.8, 1.6, 1.2]} ref={sun} />
       <directionalLight position={[-1, 0.6, -0.8]} intensity={0.3} />
     </>
   );

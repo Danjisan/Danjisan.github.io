@@ -71,7 +71,7 @@ export default function ModelViewer3D({ src, settings }: ModelViewer3DProps) {
       <OrbitControls
         makeDefault
         enablePan={false}
-        autoRotate={autoRotate}
+        autoRotate={autoRotate && !window.matchMedia("(prefers-reduced-motion: reduce)").matches}
         autoRotateSpeed={autoRotateSpeed}
         minDistance={minDistance}
         maxDistance={maxDistance}

@@ -6824,3 +6824,11 @@ body.circuit-is-dragging * {
 .page .feedback-note {
   font-size: 0.95rem;
 }
+
+/* La final, ca să treacă peste regulile de mai sus care pornesc animațiile */
+@media (prefers-reduced-motion: reduce) {
+  .circuit-terminal--pending,
+  .circuit-node-2d.motor-running .circuit-icon-motor-rotor {
+    animation: none;
+  }
+}

@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from "three";
+import { useMemo, useRef } from "react";
+import { BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, MathUtils, Quaternion, Vector3, type MeshBasicMaterial } from "three";
+import { useGlide, useGlideValue } from "./calmLight";
 import type { PlaceId } from "../engine/environment";
 
 /**
@@ -104,14 +105,13 @@ function Window({ daylight }: { daylight: number }) {
   const h = WINDOW_TOP - TABLE_TOP - bar;
   const cy = (WINDOW_TOP + TABLE_TOP + bar) / 2;
   const transom = h * 0.18;
-  const pane = `#${[0x1d, 0x24, 0x40]
-    .map((night, i) => Math.round(night + ([0xd6, 0xec, 0xff][i] - night) * daylight).toString(16).padStart(2, "0"))
-    .join("")}`;
+  const pane = useRef<MeshBasicMaterial>(null);
+  useGlide(daylight, (d) => pane.current?.color.set("#1d2440").lerp(new Color("#d6ecff"), d));
   return (
     <group position={[0, cy, WINDOW_Z]}>
       <mesh>
         <planeGeometry args={[w, h]} />
-        <meshBasicMaterial color={pane} />
+        <meshBasicMaterial ref={pane} />
       </mesh>
       <Panel size={[w + bar * 2, bar, bar]} position={[0, h / 2 + bar / 2, 0.004]} color={frame} />
       <Panel size={[w + bar * 2, bar, bar]} position={[0, -h / 2 - bar / 2, 0.004]} color={frame} />
@@ -358,7 +358,7 @@ function LightBeam({ strength, place, plantTopM, lightDir }: {
   );
 }
 
-export default function PlaceProps({ place, light, daylight, plantTopM, lightDir, reach }: {
+export default function PlaceProps({ place, light: lightNow, daylight, plantTopM, lightDir, reach }: {
   place: PlaceId;
   /** Lumina care ajunge acum la plantă, 0..1 */
   light: number;
@@ -368,6 +368,7 @@ export default function PlaceProps({ place, light, daylight, plantTopM, lightDir
   lightDir?: [number, number, number];
   reach?: PlantReach;
 }) {
+  const light = useGlideValue(lightNow);
   return (
     <group>
       {place === "dulap" && <Cabinet plantTopM={plantTopM} reach={reach} />}
