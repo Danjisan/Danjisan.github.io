@@ -1,9 +1,10 @@
-import { DoubleSide, Euler, MathUtils, Quaternion, Vector3 } from "three";
+import { useMemo } from "react";
+import { BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, MathUtils, Quaternion, Vector3 } from "three";
 import type { PlaceId } from "../engine/environment";
 
 /**
  * Recuzita din jurul unui ghiveci, ca locul să se vadă fără să citești eticheta.
- * Forme simple, fără GLB: dulap cu ușa deschisă, fereastră, lampă de creștere și raza de lumină.
+ * Forme simple, fără GLB: dulap cu ușa deschisă, fereastră, lampă de creștere, raza de lumină și pata soarelui pe masă.
  * Coordonatele sunt în sistemul ghiveciului: solul la y = 0, sticla spre privitor (z pozitiv).
  */
 
@@ -145,19 +146,192 @@ function GrowLamp({ plantTopM, on }: { plantTopM: number; on: boolean }) {
   );
 }
 
-/** Raza de lumină: un con transparent care se vede doar cât planta chiar primește lumină. */
+const BAR = 0.016;
+/** Masa se termină aici spre privitor; pata de lumină nu trece de ea. */
+const TABLE_FRONT = 0.27;
+const POT_SHADOW_HALF = 0.072;
+
+/** Dreptunghiuri culcate pe masă: `z` de la, până la, apoi marginile în x la `z` = geam; `slant` = cât fuge x pe metru. */
+function onTable(rects: [z0: number, z1: number, x0: number, x1: number][], slant: number, originZ: number): BufferGeometry {
+  const positions: number[] = [];
+  const index: number[] = [];
+  for (const [z0, z1, x0, x1] of rects) {
+    const at = positions.length / 3;
+    for (const [x, z] of [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]) positions.push(x + (z - originZ) * slant, 0, z);
+    index.push(at, at + 2, at + 1, at, at + 3, at + 2);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** Soarele care intră pe geam: ochiurile ferestrei proiectate pe masă, cu umbra ghiveciului. Se mută odată cu soarele. */
+function SunPatch({ strength, lightDir: [dx, dy, dz] }: { strength: number; lightDir: [number, number, number] }) {
+  const { panes, shadow } = useMemo(() => {
+    const slant = dx / dz;
+    /** Unde ajunge pe masă lumina care trece prin geam la înălțimea `h` deasupra mesei */
+    const reach = (h: number) => Math.min(TABLE_FRONT, WINDOW_Z + (h * -dz) / Math.max(0.05, dy));
+    const half = POT_SPACING / 2 - BAR;
+    const height = WINDOW_TOP - TABLE_TOP;
+    const transom = height * 0.68;
+    const rows = [[BAR, transom - BAR / 2], [transom + BAR / 2, height]].map(([a, b]) => [reach(a), reach(b)]);
+    return {
+      panes: onTable(
+        rows.filter(([a, b]) => b > a).flatMap(([a, b]): [number, number, number, number][] => [[a, b, -half, -BAR / 2], [a, b, BAR / 2, half]]),
+        slant,
+        WINDOW_Z,
+      ),
+      shadow: onTable([[0, TABLE_FRONT, -POT_SHADOW_HALF, POT_SHADOW_HALF]], slant, 0),
+    };
+  }, [dx, dy, dz]);
+  return (
+    <group position={[0, TABLE_TOP + 0.0012, 0]}>
+      <mesh geometry={panes} renderOrder={1}>
+        <meshBasicMaterial color="#ffcf6b" transparent opacity={0.5 * Math.min(1, strength)} depthWrite={false} side={DoubleSide} />
+      </mesh>
+      <mesh geometry={shadow} position={[0, 0.0004, 0]} renderOrder={1}>
+        <meshBasicMaterial color="#5f452c" transparent opacity={0.4 * Math.min(1, strength)} depthWrite={false} side={DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Câte straturi de lumină pornesc de pe înălțimea geamului; suprapuse, par un volum. */
+const RAY_SHEETS = 9;
+const RAYS_VERTEX = `
+varying vec2 vUv;
+void main() {
+  vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}`;
+const RAYS_FRAGMENT = `
+uniform vec3 color; uniform float opacity;
+varying vec2 vUv;
+void main() {
+  float sides = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+  gl_FragColor = vec4(color, opacity * sides * pow(1.0 - vUv.y, 1.3));
+  #include <colorspace_fragment>
+}`;
+
+/** Lumina care umple aerul de la geam până la masă: cea mai puternică lângă geam, ca să se vadă de unde vine. */
+function WindowRays({ strength, lightDir: [dx, dy, dz] }: { strength: number; lightDir: [number, number, number] }) {
+  const geometry = useMemo(() => {
+    const half = POT_SPACING / 2 - BAR;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const index: number[] = [];
+    for (let i = 0; i < RAY_SHEETS; i++) {
+      const h = ((i + 1) / RAY_SHEETS) * (WINDOW_TOP - TABLE_TOP);
+      const y = TABLE_TOP + h;
+      const depth = Math.min(TABLE_FRONT - WINDOW_Z, (h * -dz) / Math.max(0.05, dy));
+      const at = positions.length / 3;
+      for (const [x, v] of [[-half, 0], [half, 0], [half, 1], [-half, 1]]) {
+        const z = v * depth;
+        positions.push(x + (z * dx) / dz, y + (z * dy) / dz, WINDOW_Z + 0.01 + z);
+        uvs.push((x + half) / (2 * half), v);
+      }
+      index.push(at, at + 1, at + 2, at, at + 2, at + 3);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    g.setIndex(index);
+    return g;
+  }, [dx, dy, dz]);
+  const uniforms = useMemo(() => ({ color: { value: new Color("#ffd75e") }, opacity: { value: 0 } }), []);
+  return (
+    <mesh geometry={geometry} renderOrder={2}>
+      <shaderMaterial
+        vertexShader={RAYS_VERTEX}
+        fragmentShader={RAYS_FRAGMENT}
+        uniforms={uniforms}
+        uniforms-opacity-value={0.11 * Math.min(1, strength)}
+        transparent
+        depthWrite={false}
+        side={DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+const SHAFT_VERTEX = `
+varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main() {
+  vUv = uv; vN = normalMatrix * normal;
+  vec4 p = modelViewMatrix * vec4(position, 1.0);
+  vV = -p.xyz; gl_Position = projectionMatrix * p;
+}`;
+/** Se stinge spre margini (unde suprafața e văzută din muchie) și spre capete, deci nu are contur. */
+const SHAFT_FRAGMENT = `
+uniform vec3 color; uniform float opacity;
+varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+void main() {
+  float edge = pow(abs(dot(normalize(vN), normalize(vV))), 2.0);
+  float ends = smoothstep(0.0, 0.45, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
+  gl_FragColor = vec4(color, opacity * edge * ends);
+  #include <colorspace_fragment>
+}`;
+
+const GLOW_RADIUS = 0.24;
+const GLOW_FRAGMENT = `
+uniform vec3 color; uniform float opacity;
+varying vec2 vUv;
+void main() {
+  gl_FragColor = vec4(color, opacity * smoothstep(0.5, 0.2, distance(vUv, vec2(0.5))));
+  #include <colorspace_fragment>
+}`;
+
+/** Afară nu e nicio fereastră: masa e luminată larg în jurul ghiveciului, care își lasă umbra în partea opusă soarelui. */
+function OutdoorSun({ strength, lightDir: [dx, dy, dz] }: { strength: number; lightDir: [number, number, number] }) {
+  const uniforms = useMemo(() => ({ color: { value: new Color("#ffcf6b") }, opacity: { value: 0 } }), []);
+  const flat = Math.hypot(dx, dz);
+  const length = Math.min(GLOW_RADIUS - 0.04, (-TABLE_TOP * flat) / Math.max(0.05, dy));
+  return (
+    <group position={[0, TABLE_TOP + 0.0012, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+        <circleGeometry args={[GLOW_RADIUS, 40]} />
+        <shaderMaterial
+          vertexShader={RAYS_VERTEX}
+          fragmentShader={GLOW_FRAGMENT}
+          uniforms={uniforms}
+          uniforms-opacity-value={0.55 * Math.min(1, strength)}
+          transparent
+          depthWrite={false}
+        />
+      </mesh>
+      <group rotation={[0, Math.atan2(-dx, -dz), 0]}>
+        <mesh position={[0, 0.0004, length / 2]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+          <planeGeometry args={[POT_SHADOW_HALF * 2, length]} />
+          <meshBasicMaterial color="#5f452c" transparent opacity={0.4 * Math.min(1, strength)} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, 0.0004, length]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+          <circleGeometry args={[POT_SHADOW_HALF, 24, Math.PI, Math.PI]} />
+          <meshBasicMaterial color="#5f452c" transparent opacity={0.4 * Math.min(1, strength)} depthWrite={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Raza de lumină, difuză; se vede doar cât planta chiar primește lumină. */
 function LightBeam({ strength, place, plantTopM, lightDir }: {
   strength: number;
   place: PlaceId;
   plantTopM: number;
   lightDir?: [number, number, number];
 }) {
-  if (strength <= 0.02) return null;
   const fromLamp = place === "lampa";
-  const top = fromLamp ? lampHeight(plantTopM) - 0.02 : Math.max(0.35, plantTopM + 0.2);
+  const uniforms = useMemo(() => ({ color: { value: new Color(fromLamp ? "#ffb3e6" : "#ffd75e") }, opacity: { value: 0 } }), [fromLamp]);
+  if (strength <= 0.02) return null;
+  // Soarele de afară cuprinde toată planta.
+  const outside = place === "afara";
+  const wide = outside ? Math.max(0.2, plantTopM * 0.5) : 0.11;
+  const top = fromLamp ? lampHeight(plantTopM) - 0.02 : outside ? Math.max(0.55, plantTopM + 0.35) : Math.max(0.35, plantTopM + 0.2);
   const bottom = -0.01;
   // Cu soare mobil, raza vine din direcția lui și se oprește la geam.
   const moving = lightDir && !fromLamp ? new Vector3(...lightDir) : null;
+  // Afară raza e lată: o înclinăm mai puțin în lateral, ca să nu intre în dulapul de alături.
+  if (moving && place === "afara") moving.setX(moving.x * 0.25).normalize();
   const baseY = moving && place === "pervaz" ? plantTopM * 0.3 : bottom;
   const length = moving && place === "pervaz" ? (-WINDOW_Z - 0.01) / Math.max(0.5, -moving.z) : top - bottom;
   // Lampa luminează drept în jos; soarele vine de sus, din spate (fereastră) sau din stânga.
@@ -169,11 +343,13 @@ function LightBeam({ strength, place, plantTopM, lightDir }: {
   return (
     <group position={[0, baseY, 0]} quaternion={turn}>
       <mesh position={[0, length / 2, 0]} renderOrder={2}>
-        <cylinderGeometry args={[fromLamp ? 0.05 : 0.03, 0.11, length, 24, 1, true]} />
-        <meshBasicMaterial
-          color={fromLamp ? "#ffb3e6" : "#ffd75e"}
+        <cylinderGeometry args={[fromLamp ? 0.05 : outside ? wide : 0.08, wide, length, 24, 1, true]} />
+        <shaderMaterial
+          vertexShader={SHAFT_VERTEX}
+          fragmentShader={SHAFT_FRAGMENT}
+          uniforms={uniforms}
+          uniforms-opacity-value={(outside ? 0.25 : 0.4) * Math.min(1, strength)}
           transparent
-          opacity={0.32 * Math.min(1, strength)}
           depthWrite={false}
           side={DoubleSide}
         />
@@ -197,7 +373,19 @@ export default function PlaceProps({ place, light, daylight, plantTopM, lightDir
       {place === "dulap" && <Cabinet plantTopM={plantTopM} reach={reach} />}
       {place === "pervaz" && <Window daylight={daylight} />}
       {place === "lampa" && <GrowLamp plantTopM={plantTopM} on={light > 0} />}
-      <LightBeam strength={light} place={place} plantTopM={plantTopM} lightDir={lightDir} />
+      {place === "pervaz" && lightDir ? (
+        light > 0.02 && (
+          <>
+            <SunPatch strength={light} lightDir={lightDir} />
+            <WindowRays strength={light} lightDir={lightDir} />
+          </>
+        )
+      ) : (
+        <>
+          {place === "afara" && lightDir && light > 0.02 && <OutdoorSun strength={light} lightDir={lightDir} />}
+          <LightBeam strength={light} place={place} plantTopM={plantTopM} lightDir={lightDir} />
+        </>
+      )}
     </group>
   );
 }
