@@ -3,7 +3,7 @@
  * Doar date: simularea e deterministă, deci un pas care pornește din ziua N
  * arată exact cum ar fi arătat ghivecele dacă rulai de la zero.
  */
-import type { PlaceId, SoilId } from "../../../pages/lessons/templates/garden/engine/environment";
+import type { PlaceId, SoilId, WarmthId } from "../../../pages/lessons/templates/garden/engine/environment";
 import type { Watering } from "../../../pages/lessons/templates/garden/engine/types";
 import type { MicroZone } from "../../../pages/lessons/templates/garden/microscope/slides";
 
@@ -18,6 +18,8 @@ export interface PotSetup {
   dry_from_day?: number;
   /** Din ziua asta primește puțină apă */
   low_from_day?: number;
+  /** Sol rece (lângă geam, iarna) sau încălzit; implicit cât e de cald în cameră */
+  warmth?: WarmthId;
 }
 
 /** Ghivecele unui pas și ziua din care pornește timpul (ora 08:00). */
@@ -60,9 +62,9 @@ export type GardenCondition =
   | { is: "taller"; a: string; b: string };
 
 /** Instrumentele se primesc din lecții, pe rând. */
-export type ToolId = "luxmeter" | "moisture" | "ph" | "microscope";
+export type ToolId = "luxmeter" | "moisture" | "ph" | "thermometer" | "microscope";
 /** Instrumentele cu care măsori fiecare ghiveci (cip cu citirea lângă ghiveci). */
-export type MeterId = Extract<ToolId, "luxmeter" | "moisture" | "ph">;
+export type MeterId = Extract<ToolId, "luxmeter" | "moisture" | "ph" | "thermometer">;
 
 export interface ConceptStep {
   kind: "concept";
@@ -116,11 +118,12 @@ export interface MicroscopeStep {
   explain_after: string;
 }
 
-/** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul, udarea sau pământul. */
+/** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul, udarea, pământul sau căldura. */
 export type ExperimentControl =
   | { kind: "place"; pot: string; options: PlaceId[] }
   | { kind: "watering"; pot: string; options: Watering[] }
-  | { kind: "soil"; pot: string; options: SoilId[] };
+  | { kind: "soil"; pot: string; options: SoilId[] }
+  | { kind: "warmth"; pot: string; options: WarmthId[] };
 
 export type ControlOption = ExperimentControl["options"][number];
 

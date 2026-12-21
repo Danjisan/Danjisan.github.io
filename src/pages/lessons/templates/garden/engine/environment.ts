@@ -46,6 +46,18 @@ export const SOILS = {
 
 export type SoilId = keyof typeof SOILS;
 
+/**
+ * Cât de cald e la ghiveci față de locul lui: lângă un geam rece, iarna, sau pe un covoraș încălzit
+ * (grădinarii pun semințele la încolțit pe așa ceva).
+ */
+export const WARMTH = {
+  rece: { label: "Sol rece", soilC: -12, airC: -11 },
+  normal: { label: "Sol călduț", soilC: 0, airC: 0 },
+  cald: { label: "Sol încălzit", soilC: 7, airC: 2 },
+} as const;
+
+export type WarmthId = keyof typeof WARMTH;
+
 /** Mediu complet pentru un loc; implicit sol neutru și udare normală. */
 export function makeEnvironment(place: PlaceId, overrides: Partial<Environment> = {}): Environment {
   const { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC } = PLACES[place];

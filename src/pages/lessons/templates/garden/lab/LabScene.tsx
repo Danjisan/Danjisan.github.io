@@ -5,7 +5,7 @@ import { Box3, Color, Plane, Vector3, type DirectionalLight, type HemisphereLigh
 import { useGlide } from "./calmLight";
 import { EMERGED_STAGE } from "../engine/step";
 import type { PlantState } from "../engine/types";
-import type { PlaceId } from "../engine/environment";
+import type { PlaceId, WarmthId } from "../engine/environment";
 import MicroscopeLens, { type LensView } from "../microscope/MicroscopeLens";
 import { MICRO_ZONES, ZONE_LABEL, ZONE_MISSING, slideInputOf, type MicroZone } from "../microscope/slides";
 import {
@@ -31,6 +31,8 @@ export interface LabPot {
   plant: PlantState;
   growth: PotGrowth;
   place: PlaceId;
+  /** Pe „cald” ghiveciul stă pe un covoraș încălzit */
+  warmth?: WarmthId;
   /** Lumina care ajunge acum la plantă, 0..1 (raza de lumină din scenă) */
   light: number;
   /** Rânduri sub eticheta din scenă: cum arată planta, ce s-a măsurat */
@@ -41,6 +43,22 @@ export interface TagLine {
   text: string;
   /** Culoarea unei citiri: `bad` = problemă, `low` = la limită, `ok` = bine */
   tone?: "bad" | "low" | "ok";
+}
+
+/** Covorașul încălzit de sub ghiveci, cu becul lui aprins. */
+function HeatMat() {
+  return (
+    <group position={[0, POT_BOTTOM + 0.002, 0]}>
+      <mesh>
+        <boxGeometry args={[0.21, 0.004, 0.19]} />
+        <meshStandardMaterial color="#7a2e2a" roughness={0.8} />
+      </mesh>
+      <mesh position={[0.09, 0.003, 0.08]}>
+        <boxGeometry args={[0.012, 0.003, 0.012]} />
+        <meshStandardMaterial color="#ff9a3c" emissive="#ff7a1a" emissiveIntensity={1.5} />
+      </mesh>
+    </group>
+  );
 }
 
 /** În dulap, ghiveciul și planta se văd la umbră. */
@@ -397,6 +415,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
               lightDir={p.growth.light.dir}
               reach={p.reach}
             />
+            {p.warmth === "cald" && <HeatMat />}
             <Suspense fallback={null}>
               <group name={SPECIMEN}>
                 <PotPlant

@@ -6,10 +6,10 @@ import type {
   LabSetup,
 } from "../../../../../content/garden/chapters/types";
 import { countBlooms } from "../engine/blooms";
-import { PLACES, SOILS, type PlaceId, type SoilId } from "../engine/environment";
+import { PLACES, SOILS, WARMTH, type PlaceId, type SoilId, type WarmthId } from "../engine/environment";
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState, Watering } from "../engine/types";
-import { WATERING_LABEL, simulatePot, type PlantRun, type PotSettings, type PotTimeline } from "../lab/potTimeline";
+import { WATERING_LABEL, placeClimate, simulatePot, type PlantRun, type PotSettings, type PotTimeline } from "../lab/potTimeline";
 import { shownBloom } from "../microscope/slides";
 
 /** Pașii de lecție pornesc și se opresc la prânz, ca scena să fie luminată (ora 0 = 08:00). */
@@ -30,7 +30,7 @@ export function setupToPots(setup: LabSetup): PotTimeline[] {
   return setup.pots.map((p) => ({
     id: p.id,
     seed: LESSON_SEEDS[p.id],
-    start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal" },
+    start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal", ...(p.warmth ? { warmth: p.warmth } : {}) },
     ...(p.dry_soil ? { soilMoisture: DRY_SOIL } : {}),
     changes: [
       ...(p.low_from_day === undefined ? [] : [{ at: p.low_from_day * 24, watering: "low" as const }]),
@@ -120,6 +120,7 @@ export function controlChange(control: ExperimentControl, option: ControlOption)
 export function controlLabel(control: ExperimentControl, option: ControlOption): string {
   if (control.kind === "place") return PLACES[option as PlaceId].short;
   if (control.kind === "soil") return SOILS[option as SoilId].label;
+  if (control.kind === "warmth") return WARMTH[option as WarmthId].label;
   return WATERING_LABEL[option as Watering];
 }
 
@@ -175,4 +176,15 @@ export function phReading(soil: SoilId): MeterReading {
   const good = soilPH >= optLow && soilPH <= optHigh;
   const value = `pH ${String(soilPH).replace(".", ",")} · ${label.toLowerCase()}`;
   return { level: good ? "ok" : "bad", icon: "🧪", text: good ? `${value}, potrivit` : value };
+}
+
+/** Termometrul înfipt în pământ: temperatura medie a solului, pe pragurile de încolțire ale fasolei. */
+export function thermometerReading(settings: PotSettings): MeterReading {
+  const t = Math.round(placeClimate(settings).soilTempC);
+  const g = FASOLE_CURVES.germinationSoilTemp;
+  const value = `${t} °C`;
+  if (t < g.min) return { level: "bad", icon: "🌡️", text: `${value} · prea rece` };
+  if (t < g.optLow - 4) return { level: "low", icon: "🌡️", text: `${value} · răcoros` };
+  if (t <= g.optHigh) return { level: "ok", icon: "🌡️", text: `${value} · potrivit` };
+  return { level: "bad", icon: "🌡️", text: `${value} · prea cald` };
 }

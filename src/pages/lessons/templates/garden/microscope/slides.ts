@@ -237,8 +237,8 @@ const IODINE = "Colorat cu iod: amidonul apare albastru-închis.";
 const NOTES: Record<MicroZone, string | Record<Magnification, string>> = {
   seed: `Secțiune prin cotiledon (jumătatea de sămânță). ${IODINE}`,
   root: {
-    100: "Vârful rădăcinii, tăiat pe lung, printre fire de pământ. Cu albastru, apa.",
-    400: "Celule din vârful rădăcinii. Cele cu bastonașe mov (cromozomi) tocmai se împart în două.",
+    100: "Vârful rădăcinii, tăiat pe lung, printre fire de pământ: jos căpăcelul, deasupra lui celule mici, mai sus celule lungi. Cu albastru, apa.",
+    400: "Celulele mici de deasupra căpăcelului, mărite. Cele cu bastonașe mov (cromozomi) tocmai se împart în două.",
   },
   nodule: "Secțiune prin nodozitate. Bastonașele sunt bacterii Rhizobium.",
   leaf: "Secțiune prin frunză. Boabele verzi din celule sunt cloroplastele.",

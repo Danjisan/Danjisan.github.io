@@ -16,7 +16,7 @@ import type { LabMicroscope, TagLine } from "../lab/LabScene";
 import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
-import { PLACES, SOILS } from "../engine/environment";
+import { PLACES, SOILS, WARMTH } from "../engine/environment";
 import type { PlantState } from "../engine/types";
 import {
   growthAt,
@@ -39,6 +39,7 @@ import {
   dayToHour,
   failFeedback,
   luxmeterReading,
+  thermometerReading,
   phReading,
   moistureReading,
   plantFacts,
@@ -55,7 +56,7 @@ const LESSON_SPEED = 48;
 /** În experiment microscopul e la îndemână, dar pornește închis. */
 const EXPERIMENT_ZONES: MicroZone[] = ["seed", "leaf"];
 
-const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", ph: "pH-metrul", microscope: "microscopul" };
+const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", ph: "pH-metrul", thermometer: "termometrul", microscope: "microscopul" };
 
 function listRo(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} și ${items[items.length - 1]}`;
@@ -222,8 +223,10 @@ function potName(lab: StepLab, pot: PotTimeline): string {
   const wateringDiffers = new Set(all.map((x) => x.watering)).size > 1;
   const parts = [pot.id];
   const soilDiffers = !lab.hideSoil && new Set(all.map((x) => x.soil)).size > 1;
-  if (placesDiffer || !(wateringDiffers || soilDiffers)) parts.push(PLACES[s.place].short);
+  const warmthDiffers = new Set(all.map((x) => x.warmth ?? "normal")).size > 1;
+  if (placesDiffer || !(wateringDiffers || soilDiffers || warmthDiffers)) parts.push(PLACES[s.place].short);
   if (soilDiffers) parts.push(`Sol ${SOILS[s.soil].label.toLowerCase()}`);
+  if (warmthDiffers) parts.push(WARMTH[s.warmth ?? "normal"].label);
   // În lecții nu există udare cu mâna: „manual” înseamnă că ghiveciul a fost lăsat fără apă.
   if (wateringDiffers) parts.push(s.watering === "manual" ? "Neudat" : `Udare ${WATERING_LABEL[s.watering].toLowerCase()}`);
   return parts.join(" · ");
@@ -285,12 +288,13 @@ function LabStage({ lab, microscope, readings }: {
       <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
         <LabScene
           pots={pots.map((pot) => {
-            const place = settingsAt(pot, clock.hour).place;
+            const { place, warmth } = settingsAt(pot, clock.hour);
             // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
             const light = potLight(pot, clock.hour, clock.playing);
             return {
               id: pot.id,
               label: potName(lab, pot),
+              warmth,
               plant: runs[pot.id].plant,
               growth: { ...growths[pot.id], brightness: light },
               place,
@@ -443,6 +447,11 @@ const METERS: Record<
     read: (_, plant) => moistureReading(plant.soilMoisture),
   },
   ph: { action: "Măsoară pH-ul", key: (s) => s.soil, read: (s) => phReading(s.soil) },
+  thermometer: {
+    action: "Măsoară temperatura",
+    key: (s) => `${s.place}|${s.warmth ?? "normal"}`,
+    read: (s) => thermometerReading(s),
+  },
 };
 
 const isMeter = (t: ToolId): t is MeterId => t in METERS;
@@ -613,6 +622,7 @@ const CONTROL_TITLE: Record<ExperimentStep["control"]["kind"], (pot: string) => 
   place: (pot) => `Mută ghiveciul ${pot}`,
   watering: (pot) => `Udarea lui ${pot}`,
   soil: (pot) => `Pământul lui ${pot}`,
+  warmth: (pot) => `Căldura lui ${pot}`,
 };
 
 function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep>) {
@@ -629,7 +639,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
   const won = ended && checkConditions(step.win, lab.plants);
   const { control } = step;
   const controlledPot = lab.pots.find((p) => p.id === control.pot);
-  const current = controlledPot ? settingsAt(controlledPot, clock.hour)[control.kind] : undefined;
+  const current = controlledPot ? (settingsAt(controlledPot, clock.hour)[control.kind] ?? "normal") : undefined;
   const controlTitle = CONTROL_TITLE[control.kind](control.pot);
 
   useEffect(() => {

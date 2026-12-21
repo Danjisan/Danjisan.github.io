@@ -300,7 +300,7 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 1. ✅ **Verificare:** lecția de acum încă merge (login, tabelele `garden_*` în Supabase).
 2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
 3. 🟡 **Laboratorul v1:** beta pe site, cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
-4. 🟡 **Primul capitol:** schema de date + mini-lecțiile „Sămânța”, „Lumina”, „Apa”, „Solul” și „Flori și păstăi”, beta pe site, cu progres local. Lipsește XP-ul pe server.
+4. 🟡 **Primul capitol:** schema de date + mini-lecțiile „Sămânța”, „Germinarea”, „Lumina”, „Apa”, „Solul” și „Flori și păstăi”, beta pe site, cu progres local. Lipsește XP-ul pe server.
 5. 🟡 **Microscopul:** frunza și sămânța pe site; stomatele, vârful rădăcinii, nodozitatea, floarea și bobul din păstaie doar local, pe planta nod cu nod. ×100 / ×400, „Compară”, puncte de atins pe planta 3D, pasul `microscope` în „Lumina”. Lipsesc vasele din tulpină și etichetele de Nivel 2.
 6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
 7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
@@ -317,6 +317,7 @@ Actualizat la 2026-12-21. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 - `npm run dev`, apoi `/lectii/planta-tamagotchi` (lecția trebuie să fie publicată în Supabase). Filele, în `PlantTamagotchiTemplate.tsx`:
   - **Lecții** (implicit) — capitolul „Fasolea” (merge și fără cont):
     - „Sămânța”, 5 pași: concept, predicție (pământ uscat vs. umed), sămânța la microscop în ziua 4 (A și B), apoi în ziua 10 (câtă rezervă a rămas), experiment (trezești sămânța uscată). `dry_soil` pune sămânța în pământ uscat;
+    - „Germinarea”, 5 pași: concept (radicula iese prima), predicție (dulap vs. pervaz: încolțesc deodată), termometrul (sol rece 9 °C vs. 21 °C), vârful rădăcinii la microscop, experiment (încălzești pământul lui A). `warmth` (`WARMTH`: rece / normal / cald) schimbă temperatura solului și a aerului față de loc; pe „cald” ghiveciul stă pe un covoraș încălzit. Necomis.
     - „Lumina”, 5 pași: concept, predicție, luxmetru, microscop, experiment (muți ghiveciul);
     - „Apa”, 5 pași: concept, stomatele la microscop (o plantă neudată de 4 zile lângă una udată), predicție (udare multă vs. normală), umidometru, experiment (schimbi udarea);
     - „Solul”, 5 pași: concept, predicție (sol acid vs. neutru), pH-metru, nodozitățile la microscop, experiment (schimbi solul). Tipul de sol apare pe etichete abia după măsurare (`hide_soil`);
@@ -399,7 +400,7 @@ Ghiveciul (`make_pot`, doar el: `-- --pot`) e rotund, cu geam bombat în față:
 
 ### Ce urmează (în ordine)
 
-1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Sămânța”, „Lumina”, „Apa”, „Solul”, „Flori și păstăi”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
+1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Sămânța”, „Germinarea”, „Lumina”, „Apa”, „Solul”, „Flori și păstăi”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
 2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
 3. **Microscopul în lecții:** stomatele sunt în „Apa” (`dry_from_day` lasă un ghiveci neudat dintr-o zi anume; `look_for` ascunde explicația din lentilă până răspunde elevul). Nodozitățile sunt în „Solul”. Urmează vasele din tulpină.
 4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.

@@ -5,8 +5,10 @@ import {
   START_HOUR_OF_DAY,
   conditionsAt,
   makeEnvironment,
+  WARMTH,
   type PlaceId,
   type SoilId,
+  type WarmthId,
 } from "../engine/environment";
 import { runPot, type PotEvent, type PotRun } from "../engine/run";
 import { EMERGED_STAGE, initialPlant } from "../engine/step";
@@ -20,6 +22,8 @@ export interface PotSettings {
   place: PlaceId;
   soil: SoilId;
   watering: Watering;
+  /** Lipsă = „normal”, cât e de cald în locul acela */
+  warmth?: WarmthId;
 }
 
 /** O schimbare făcută de elev la ora `at`; viitorul de după ea se recalculează. */
@@ -54,12 +58,17 @@ export const STATUS_LABEL: Record<PlantState["status"], string> = {
   dead: "Moartă",
 };
 
-function envPatch(change: Partial<PotSettings>): Partial<Environment> {
+/** Lumina și temperaturile pentru un loc, cu încălzirea sau răcirea ghiveciului. */
+export function placeClimate(s: Pick<PotSettings, "place" | "warmth">) {
+  const { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC } = makeEnvironment(s.place);
+  const w = WARMTH[s.warmth ?? "normal"];
+  return { light, photoperiodH, lightSide, airTempC: airTempC + w.airC, soilTempC: soilTempC + w.soilC, tempSwingC };
+}
+
+/** `full` = toate setările după schimbare: locul și încălzirea se calculează împreună. */
+function envPatch(change: Partial<PotSettings>, full: PotSettings): Partial<Environment> {
   const patch: Partial<Environment> = {};
-  if (change.place) {
-    const { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC } = makeEnvironment(change.place);
-    Object.assign(patch, { light, photoperiodH, lightSide, airTempC, soilTempC, tempSwingC });
-  }
+  if (change.place || change.warmth) Object.assign(patch, placeClimate(full));
   if (change.soil) patch.soilPH = SOILS[change.soil].soilPH;
   if (change.watering) patch.watering = change.watering;
   return patch;
@@ -79,9 +88,9 @@ export function simulatePot(pot: PotTimeline, hour: number): PlantRun {
   const last = lastRuns.get(pot);
   if (last?.hour === toHour) return last.run;
   const from = last && last.hour < toHour ? last : undefined;
-  const env = from?.run.env ?? makeEnvironment(pot.start.place, envPatch(pot.start));
+  const env = from?.run.env ?? makeEnvironment(pot.start.place, envPatch({ ...pot.start, warmth: pot.start.warmth ?? "normal" }, pot.start));
   const events: PotEvent[] = pot.changes.map((c) =>
-    c.water ? { at: c.at, kind: "water" } : { at: c.at, kind: "env", env: envPatch(c) },
+    c.water ? { at: c.at, kind: "water" } : { at: c.at, kind: "env", env: envPatch(c, settingsAt(pot, c.at)) },
   );
   const structure = from?.run.structure ?? initialStructure(pot.seed);
   const result = runPot({
@@ -105,6 +114,7 @@ export function settingsAt(pot: PotTimeline, hour: number): PotSettings {
     if (c.place) s.place = c.place;
     if (c.soil) s.soil = c.soil;
     if (c.watering) s.watering = c.watering;
+    if (c.warmth) s.warmth = c.warmth;
   }
   return s;
 }

@@ -19,6 +19,7 @@ import {
   phReading,
   plantsAt,
   setupToPots,
+  thermometerReading,
 } from "../labSetup";
 import { fertilisedOvules, sproutedPollen } from "../../microscope/flowerSlides";
 
@@ -247,5 +248,28 @@ describe("Sămânța — apa o trezește", () => {
     const plants = experimentPlants(step, { day: step.lab.day, option });
     expect(checkConditions(step.win, plants)).toBe(false);
     expect(failFeedback(step, plants)).toMatch(reason);
+  });
+});
+
+describe("Germinarea — căldura o trezește", () => {
+  const step = lessonStep("fasole-germinarea", "experiment");
+
+  it("termometrul arată că A e prea rece și B potrivit", () => {
+    expect(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal", warmth: "rece" })).toMatchObject({ level: "bad", text: "9 °C · prea rece" });
+    expect(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal" })).toMatchObject({ level: "ok", text: "21 °C · potrivit" });
+    expect(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal", warmth: "cald" }).level).toBe("ok");
+  });
+
+  it("lăsată la rece, sămânța nu încolțește, iar mesajul spune de ce", () => {
+    const plants = experimentPlants(step);
+    expect(plants.A.germination).toBe(0);
+    expect(plants.A.status).not.toBe("dead");
+    expect(failFeedback(step, plants)).toMatch(/10 °C/);
+  });
+
+  it("încălzită, crește cel puțin la fel de repede ca în camera caldă", () => {
+    const warm = experimentPlants(step, { day: step.lab.day, option: "cald" });
+    expect(checkConditions(step.win, warm)).toBe(true);
+    expect(warm.A.heightCm).toBeGreaterThanOrEqual(experimentPlants(step, step.solution).A.heightCm);
   });
 });
