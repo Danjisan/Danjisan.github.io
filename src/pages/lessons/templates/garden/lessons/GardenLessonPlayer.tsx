@@ -13,10 +13,10 @@ import type {
   ToolId,
 } from "../../../../../content/garden/chapters/types";
 import type { LabMicroscope } from "../lab/LabScene";
-import { ZONE_LABEL } from "../microscope/slides";
+import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
-import { PLACES } from "../engine/environment";
+import { PLACES, SOILS } from "../engine/environment";
 import type { PlantState } from "../engine/types";
 import {
   daylightAt,
@@ -39,6 +39,7 @@ import {
   dayToHour,
   failFeedback,
   luxmeterReading,
+  phReading,
   moistureReading,
   setupToPots,
   type MeterReading,
@@ -50,9 +51,9 @@ const LabScene = lazy(() => import("../lab/LabScene"));
 const LESSON_SPEED = 48;
 
 /** În experiment microscopul e la îndemână, dar pornește închis. */
-const EXPERIMENT_MICROSCOPE: LabMicroscope = { zones: ["seed", "leaf"] };
+const EXPERIMENT_ZONES: MicroZone[] = ["seed", "leaf"];
 
-const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", microscope: "microscopul" };
+const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", ph: "pH-metrul", microscope: "microscopul" };
 
 function listRo(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} și ${items[items.length - 1]}`;
@@ -206,19 +207,21 @@ function useStepLab(setup: LabSetup | undefined) {
   const change = (potId: string, settings: Partial<PotSettings>) =>
     setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
 
-  return { clock, pots, runs, plants, runTo, restart, change, startHour };
+  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true };
 }
 
 type StepLab = ReturnType<typeof useStepLab>;
 
-/** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, udarea sau amândouă. */
+/** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, solul, udarea. */
 function potName(lab: StepLab, pot: PotTimeline): string {
   const all = lab.pots.flatMap((p) => [p.start, settingsAt(p, lab.clock.hour)]);
   const s = settingsAt(pot, lab.clock.hour);
   const placesDiffer = new Set(all.map((x) => x.place)).size > 1;
   const wateringDiffers = new Set(all.map((x) => x.watering)).size > 1;
   const parts = [pot.id];
-  if (placesDiffer || !wateringDiffers) parts.push(PLACES[s.place].short);
+  const soilDiffers = !lab.hideSoil && new Set(all.map((x) => x.soil)).size > 1;
+  if (placesDiffer || !(wateringDiffers || soilDiffers)) parts.push(PLACES[s.place].short);
+  if (soilDiffers) parts.push(`Sol ${SOILS[s.soil].label.toLowerCase()}`);
   // În lecții nu există udare cu mâna: „manual” înseamnă că ghiveciul a fost lăsat fără apă.
   if (wateringDiffers) parts.push(s.watering === "manual" ? "Neudat" : `Udare ${WATERING_LABEL[s.watering].toLowerCase()}`);
   return parts.join(" · ");
@@ -444,6 +447,7 @@ const METERS: Record<
     key: (s) => `${s.place}|${s.watering}`,
     read: (_, plant) => moistureReading(plant.soilMoisture),
   },
+  ph: { action: "Măsoară pH-ul", key: (s) => s.soil, read: (s) => phReading(s.soil) },
 };
 
 const isMeter = (t: ToolId): t is MeterId => t in METERS;
@@ -486,8 +490,9 @@ function useMeters(lab: StepLab, tools: MeterId[]) {
 }
 
 function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
-  const lab = useStepLab(step.lab);
-  const meters = useMeters(lab, [step.tool]);
+  const stepLab = useStepLab(step.lab);
+  const meters = useMeters(stepLab, [step.tool]);
+  const lab = { ...stepLab, hideSoil: stepLab.hideSoil && !meters.allMeasured };
   const done = meters.allMeasured;
 
   useEffect(() => {
@@ -606,9 +611,19 @@ function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) 
   );
 }
 
+const CONTROL_TITLE: Record<ExperimentStep["control"]["kind"], (pot: string) => string> = {
+  place: (pot) => `Mută ghiveciul ${pot}`,
+  watering: (pot) => `Udarea lui ${pot}`,
+  soil: (pot) => `Pământul lui ${pot}`,
+};
+
 function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep>) {
   const lab = useStepLab(step.lab);
   const { clock } = lab;
+  const microscope = useMemo(
+    () => (step.tools?.includes("microscope") ? { zones: step.micro_zones ?? EXPERIMENT_ZONES } : undefined),
+    [step],
+  );
   const [hintsShown, setHintsShown] = useState(0);
   const meters = useMeters(lab, (step.tools ?? []).filter(isMeter));
   const endHour = dayToHour(step.run_to_day);
@@ -617,7 +632,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
   const { control } = step;
   const controlledPot = lab.pots.find((p) => p.id === control.pot);
   const current = controlledPot ? settingsAt(controlledPot, clock.hour)[control.kind] : undefined;
-  const controlTitle = control.kind === "place" ? `Mută ghiveciul ${control.pot}` : `Udarea lui ${control.pot}`;
+  const controlTitle = CONTROL_TITLE[control.kind](control.pot);
 
   useEffect(() => {
     if (won) onCompleted();
@@ -642,7 +657,7 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
           </Feedback>
         )}
       </section>
-      <LabStage lab={lab} microscope={step.tools?.includes("microscope") ? EXPERIMENT_MICROSCOPE : undefined}>
+      <LabStage lab={lab} microscope={microscope}>
         <PotChips lab={lab} extra={meters.control} />
         <div className="garden-lesson-move" role="group" aria-label={controlTitle}>
           <span>{controlTitle}:</span>

@@ -15,6 +15,7 @@ import {
   dayToHour,
   failFeedback,
   moistureReading,
+  phReading,
   plantsAt,
   setupToPots,
 } from "../labSetup";
@@ -175,5 +176,26 @@ describe("Apa — prea multă apă", () => {
     expect(plants.A.status).not.toBe("dead");
     expect(checkConditions(step.win, plants)).toBe(false);
     expect(failFeedback(step, plants)).toMatch(/prea puțină apă/);
+  });
+});
+
+describe("Solul — bacteriile din nodozități", () => {
+  const step = lessonStep("fasole-solul", "experiment");
+
+  it("pH-metrul arată care pământ e potrivit", () => {
+    expect(phReading("acid").level).toBe("bad");
+    expect(phReading("neutru").level).toBe("ok");
+    expect(phReading("bazic").level).toBe("bad");
+  });
+
+  it.each(["acid", "bazic"] as const)("în pământ %s planta trăiește, dar rămâne gălbuie", (option) => {
+    const plants = experimentPlants(step, { day: step.lab.day, option });
+    expect(plants.A.status).not.toBe("dead");
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(/gălbuie/);
+  });
+
+  it("în pământ neutru nodozitățile se umplu din nou", () => {
+    expect(experimentPlants(step, step.solution).A.nodulation).toBeGreaterThan(0.8);
   });
 });

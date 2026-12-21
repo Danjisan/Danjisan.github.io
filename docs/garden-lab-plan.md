@@ -300,7 +300,7 @@ Ordine recomandată: `garden_pot_glass` + `fasole_sprout` (cu rădăcini, hotspo
 1. ✅ **Verificare:** lecția de acum încă merge (login, tabelele `garden_*` în Supabase).
 2. ✅ **Motorul v2:** `Environment` + `PlantState` + curbe pe specie + ceas virtual, cu teste vitest. UI-ul live nu s-a schimbat.
 3. 🟡 **Laboratorul v1:** beta pe site, cu 2 ghivece, controlul timpului și citiri (loc, sol, udare, buton „Udă”). Lipsesc instrumentele pe niveluri și jurnalul.
-4. 🟡 **Primul capitol:** schema de date + mini-lecțiile „Lumina” și „Apa”, beta pe site, cu progres local. Lipsește XP-ul pe server.
+4. 🟡 **Primul capitol:** schema de date + mini-lecțiile „Lumina”, „Apa” și „Solul”, beta pe site, cu progres local. Lipsește XP-ul pe server.
 5. 🟡 **Microscopul:** frunza și sămânța pe site; stomatele, vârful rădăcinii, nodozitatea, floarea și bobul din păstaie doar local, pe planta nod cu nod. ×100 / ×400, „Compară”, puncte de atins pe planta 3D, pasul `microscope` în „Lumina”. Lipsesc vasele din tulpină și etichetele de Nivel 2.
 6. 🟡 **Asset-urile noi:** există modele de probă generate din script (vezi mai jos); cele finale nu sunt făcute.
 7. ⬜ **Jurnalul + graficele**, restul lecțiilor.
@@ -317,7 +317,8 @@ Actualizat la 2026-12-21. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 - `npm run dev`, apoi `/lectii/planta-tamagotchi` (lecția trebuie să fie publicată în Supabase). Filele, în `PlantTamagotchiTemplate.tsx`:
   - **Lecții** (implicit) — capitolul „Fasolea” (merge și fără cont):
     - „Lumina”, 5 pași: concept, predicție, luxmetru, microscop, experiment (muți ghiveciul);
-    - „Apa”, 5 pași: concept, stomatele la microscop (o plantă neudată de 4 zile lângă una udată), predicție (udare multă vs. normală), umidometru, experiment (schimbi udarea).
+    - „Apa”, 5 pași: concept, stomatele la microscop (o plantă neudată de 4 zile lângă una udată), predicție (udare multă vs. normală), umidometru, experiment (schimbi udarea);
+    - „Solul”, 5 pași: concept, predicție (sol acid vs. neutru), pH-metru, nodozitățile la microscop, experiment (schimbi solul). Tipul de sol apare pe etichete abia după măsurare (`hide_soil`).
   - **Laborator** — ghivecele A (dulap) și B (pervaz): schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci (merge și fără cont).
   - **Grădina mea** — modul vechi în timp real, cu login; codul lui nu s-a schimbat (`MyGarden` în același fișier).
 - Modelele de probă se regenerează cu Blender 5.x:
@@ -361,6 +362,7 @@ Laboratorul și lecțiile desenează aceeași plantă, crescută **nod cu nod**;
 - **Tulpina și rădăcina principală** sunt un singur tub (`mainAxis`), cu aceeași grosime la colet.
 - **Florile și păstăile** (`engine/blooms.ts`): de la al patrulea nod în sus, fiecare floare trece prin mugure → floare → păstaie sau cade. Cât leagă, cât cresc păstăile și câte boabe au depinde de apă, lumină, nopți calde, azot și sănătate; o secetă scurtă la înflorire costă păstăi chiar dacă planta își revine. Păstăile se usucă la final. Pragurile sunt orientative, nu măsurători; nopțile calde (peste ~21 °C) sunt cele dovedite ca dăunătoare, dar niciun loc de acum nu e destul de cald ca să conteze mult.
 - **Floarea** (`bean_flower`) e roz-lila, ca să se vadă și pe fundalul deschis, și pe cel de noapte. Culorile petalelor stau pe vârfurile piesei (`COLOR_0`), nu în web; `ProceduralPlant.tsx` doar lasă lumina să treacă prin ele.
+- **Solul acid** lasă puține nodozități: la fasole, coborârea de la pH 5,5 la 5,0 le-a redus de la circa 60 la 10 pe plantă ([Franco, 1982](https://acsess.onlinelibrary.wiley.com/doi/abs/10.2136/sssaj1982.03615995004600020016x)).
 - **Solul bazic** îngălbenește mai ales frunzele noi (lipsă de fier), cel acid mai ales pe cele vechi (lipsă de azot).
 - `racemeYaw` pune ciorchinele în golul dintre frunzele de dedesubt; `blooms.test.ts` numără păstăile care trec prin ceva.
 - **Frunzele îmbătrânesc și cad** (`agingPressure` în `structure.ts`, `fallenLeaf` în `plantShape.ts`): de jos în sus, când se coc păstăile, la întuneric, fără azot sau după o secetă. Frunza se îngălbenește, apoi foliolele cad pe rând și rămân pe masă, iar din codiță rămâne un ciot. O frunză trecută de un prag nu mai înverzește. La o plantă sănătoasă nu cade nimic cât timp păstăile sunt verzi, iar sus rămân frunze verzi și la final. Durata (circa 6 zile) e orientativă.
@@ -386,15 +388,15 @@ Ghiveciul (`make_pot`, doar el: `-- --pot`) e rotund, cu geam bombat în față:
 ### O mini-lecție nouă
 
 1. Fișier nou în `src/content/garden/chapters/` (vezi `fasole-lumina.ts`), adăugat în `CHAPTER_FASOLE.lessons` în ordinea din „Capitolul de bază”.
-2. Experimentul schimbă o singură setare a unui ghiveci (`control`: `place` sau `watering`). Pentru o setare nouă (ex. sol) adaugi un tip în `ExperimentControl` și cazul lui în `controlChange` / `controlLabel` (`labSetup.ts`); pentru un instrument de măsură nou, o intrare în `METERS` (`GardenLessonPlayer.tsx`). Testele de conținut acoperă automat pașii `predict`, `microscope` și `experiment`.
+2. Experimentul schimbă o singură setare a unui ghiveci (`control`: `place`, `watering` sau `soil`). Pentru o setare nouă adaugi un tip în `ExperimentControl` și cazul lui în `controlChange` / `controlLabel` (`labSetup.ts`); pentru un instrument de măsură nou, o intrare în `METERS` (`GardenLessonPlayer.tsx`). Testele de conținut acoperă automat pașii `predict`, `microscope` și `experiment`.
 3. Explorezi întâi în simulare ce iese de fapt (înălțimi, ziua în care moare planta), apoi scrii textul.
 4. Pentru XP pe cont: id-ul mini-lecției și XP-ul trebuie adăugate în lista albă din migrația `lesson_item_progress` din `colabme-server` (vezi testul `circuit/logic/__tests__/serverItems.test.ts`).
 
 ### Ce urmează (în ordine)
 
-1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Lumina”, „Apa”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
+1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Lumina”, „Apa”, „Solul”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
 2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
-3. **Microscopul în lecții:** stomatele sunt în „Apa” (`dry_from_day` lasă un ghiveci neudat dintr-o zi anume; `look_for` ascunde explicația din lentilă până răspunde elevul). Urmează vârful rădăcinii și nodozitățile în „Solul”. Apoi vasele din tulpină.
+3. **Microscopul în lecții:** stomatele sunt în „Apa” (`dry_from_day` lasă un ghiveci neudat dintr-o zi anume; `look_for` ascunde explicația din lentilă până răspunde elevul). Nodozitățile sunt în „Solul”. Urmează vasele din tulpină.
 4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
 5. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
 6. **Deblocarea:** în plan, laboratorul liber se deschide după primele lecții; în beta toate filele sunt deschise.

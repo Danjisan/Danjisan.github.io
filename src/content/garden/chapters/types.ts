@@ -20,6 +20,8 @@ export interface PotSetup {
 export interface LabSetup {
   pots: PotSetup[];
   day: number;
+  /** Numele ghivecelor nu spun ce sol au; într-un pas de măsurare apare după ce elevul le măsoară pe toate */
+  hide_soil?: boolean;
 }
 
 /** Condiții verificate pe starea plantelor la sfârșitul pasului. */
@@ -31,14 +33,17 @@ export type GardenCondition =
   /** Cât de deschise sunt stomatele, 0..1 */
   | { is: "min_stomata"; pot: string; value: number }
   | { is: "max_stomata"; pot: string; value: number }
+  /** Cât de pline de bacterii sunt nodozitățile, 0..1 */
+  | { is: "min_nodulation"; pot: string; value: number }
+  | { is: "max_nodulation"; pot: string; value: number }
   /** Înălțimea deasupra solului, în cm */
   | { is: "min_height"; pot: string; value: number }
   | { is: "taller"; a: string; b: string };
 
 /** Instrumentele se primesc din lecții, pe rând. */
-export type ToolId = "luxmeter" | "moisture" | "microscope";
+export type ToolId = "luxmeter" | "moisture" | "ph" | "microscope";
 /** Instrumentele cu care măsori fiecare ghiveci (cip cu citirea lângă ghiveci). */
-export type MeterId = Extract<ToolId, "luxmeter" | "moisture">;
+export type MeterId = Extract<ToolId, "luxmeter" | "moisture" | "ph">;
 
 export interface ConceptStep {
   kind: "concept";
@@ -92,10 +97,13 @@ export interface MicroscopeStep {
   explain_after: string;
 }
 
-/** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul sau udarea. */
+/** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul, udarea sau pământul. */
 export type ExperimentControl =
   | { kind: "place"; pot: string; options: PlaceId[] }
-  | { kind: "watering"; pot: string; options: Watering[] };
+  | { kind: "watering"; pot: string; options: Watering[] }
+  | { kind: "soil"; pot: string; options: SoilId[] };
+
+export type ControlOption = ExperimentControl["options"][number];
 
 export interface ExperimentStep {
   kind: "experiment";
@@ -105,6 +113,8 @@ export interface ExperimentStep {
   control: ExperimentControl;
   /** Instrumente pe care elevul le poate folosi la fiecare ghiveci înainte să pornească timpul */
   tools?: ToolId[];
+  /** Ce poate privi la microscop, dacă îl are printre instrumente (implicit sămânța și frunza) */
+  micro_zones?: MicroZone[];
   run_to_day: number;
   win: GardenCondition[];
   /** Dezvăluite pe rând, la cerere */
@@ -114,7 +124,7 @@ export interface ExperimentStep {
   fail_feedback?: { when: GardenCondition[]; text: string }[];
   explain_fail: string;
   /** O soluție: în ce zi și ce variantă din `control.options` alegi (doar pentru teste) */
-  solution: { day: number; option: PlaceId | Watering };
+  solution: { day: number; option: ControlOption };
 }
 
 export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep;

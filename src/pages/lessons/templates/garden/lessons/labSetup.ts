@@ -1,10 +1,11 @@
 import type {
+  ControlOption,
   ExperimentControl,
   ExperimentStep,
   GardenCondition,
   LabSetup,
 } from "../../../../../content/garden/chapters/types";
-import { PLACES, type PlaceId } from "../engine/environment";
+import { PLACES, SOILS, type PlaceId, type SoilId } from "../engine/environment";
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState, Watering } from "../engine/types";
 import { WATERING_LABEL, simulatePot, type PotSettings, type PotTimeline } from "../lab/potTimeline";
@@ -43,6 +44,10 @@ function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean 
       return (plants[c.pot]?.stomataOpen ?? 0) >= c.value;
     case "max_stomata":
       return (plants[c.pot]?.stomataOpen ?? 1) <= c.value;
+    case "min_nodulation":
+      return (plants[c.pot]?.nodulation ?? 0) >= c.value;
+    case "max_nodulation":
+      return (plants[c.pot]?.nodulation ?? 1) <= c.value;
     case "min_height":
       return (plants[c.pot]?.heightCm ?? 0) >= c.value;
     case "taller":
@@ -63,12 +68,14 @@ export function failFeedback(step: ExperimentStep, plants: Record<string, PlantS
 }
 
 /** Schimbarea de ghiveci pentru o variantă din `control.options`. */
-export function controlChange(control: ExperimentControl, option: PlaceId | Watering): Partial<PotSettings> {
-  return control.kind === "place" ? { place: option as PlaceId } : { watering: option as Watering };
+export function controlChange(control: ExperimentControl, option: ControlOption): Partial<PotSettings> {
+  return { [control.kind]: option };
 }
 
-export function controlLabel(control: ExperimentControl, option: PlaceId | Watering): string {
-  return control.kind === "place" ? PLACES[option as PlaceId].short : WATERING_LABEL[option as Watering];
+export function controlLabel(control: ExperimentControl, option: ControlOption): string {
+  if (control.kind === "place") return PLACES[option as PlaceId].short;
+  if (control.kind === "soil") return SOILS[option as SoilId].label;
+  return WATERING_LABEL[option as Watering];
 }
 
 export interface MeterReading {
@@ -95,4 +102,13 @@ export function moistureReading(soilMoisture: number): MeterReading {
   if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: "puțin umed" };
   if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: "umed, potrivit" };
   return { level: "bad", icon: "💧", text: "îmbibat cu apă" };
+}
+
+/** pH-metrul: cât de acid e solul, pe pragurile fasolei. */
+export function phReading(soil: SoilId): MeterReading {
+  const { label, soilPH } = SOILS[soil];
+  const { optLow, optHigh } = FASOLE_CURVES.soilPH;
+  const good = soilPH >= optLow && soilPH <= optHigh;
+  const value = `pH ${String(soilPH).replace(".", ",")} · ${label.toLowerCase()}`;
+  return { level: good ? "ok" : "bad", icon: "🧪", text: good ? `${value}, potrivit` : value };
 }
