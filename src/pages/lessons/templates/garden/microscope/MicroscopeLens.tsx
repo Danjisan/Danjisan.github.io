@@ -65,11 +65,13 @@ function ShapeEl({ s }: { s: Shape }) {
 const ARROWS: Record<string, Point> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] };
 
 /** Lentila microscopului: unul sau două ghivece (jumătate-jumătate), la ×100 sau ×400. */
-export default function MicroscopeLens({ zone, views, canCompare, comparing, onToggleCompare, onClose }: {
+export default function MicroscopeLens({ zone, views, canCompare, comparing, lookFor, onToggleCompare, onClose }: {
   zone: MicroZone;
   views: LensView[];
   canCompare: boolean;
   comparing: boolean;
+  /** Dacă există, apare în locul explicației */
+  lookFor?: string;
   onToggleCompare: () => void;
   onClose: () => void;
 }) {
@@ -205,7 +207,9 @@ export default function MicroscopeLens({ zone, views, canCompare, comparing, onT
         </div>
 
         <p className="micro-lens-note">{zoneNote(zone, mag)} Trage de imagine ca să vezi și alte celule.</p>
-        {alike ? (
+        {lookFor ? (
+          <p className="micro-lens-caption">{lookFor}</p>
+        ) : alike ? (
           <p className="micro-lens-caption">
             <strong>Aproape la fel:</strong> {slideLevel(zone, views[0].input)}. Celulele sunt așezate altfel la fiecare plantă; contează câte sunt și cum arată.
           </p>

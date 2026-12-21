@@ -25,7 +25,7 @@ export function setupToPots(setup: LabSetup): PotTimeline[] {
     id: p.id,
     seed: LESSON_SEEDS[p.id],
     start: { place: p.place, soil: p.soil ?? "neutru", watering: p.watering ?? "normal" },
-    changes: [],
+    changes: p.dry_from_day === undefined ? [] : [{ at: p.dry_from_day * 24, watering: "manual" }],
   }));
 }
 
@@ -39,6 +39,10 @@ function holds(c: GardenCondition, plants: Record<string, PlantState>): boolean 
       return (plants[c.pot]?.chlorophyll ?? 0) >= c.value;
     case "max_chlorophyll":
       return (plants[c.pot]?.chlorophyll ?? 1) <= c.value;
+    case "min_stomata":
+      return (plants[c.pot]?.stomataOpen ?? 0) >= c.value;
+    case "max_stomata":
+      return (plants[c.pot]?.stomataOpen ?? 1) <= c.value;
     case "min_height":
       return (plants[c.pot]?.heightCm ?? 0) >= c.value;
     case "taller":

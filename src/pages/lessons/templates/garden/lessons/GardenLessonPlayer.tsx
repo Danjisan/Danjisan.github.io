@@ -219,7 +219,8 @@ function potName(lab: StepLab, pot: PotTimeline): string {
   const wateringDiffers = new Set(all.map((x) => x.watering)).size > 1;
   const parts = [pot.id];
   if (placesDiffer || !wateringDiffers) parts.push(PLACES[s.place].short);
-  if (wateringDiffers) parts.push(`Udare ${WATERING_LABEL[s.watering].toLowerCase()}`);
+  // În lecții nu există udare cu mâna: „manual” înseamnă că ghiveciul a fost lăsat fără apă.
+  if (wateringDiffers) parts.push(s.watering === "manual" ? "Neudat" : `Udare ${WATERING_LABEL[s.watering].toLowerCase()}`);
   return parts.join(" · ");
 }
 
@@ -517,6 +518,11 @@ function MeasureView({ step, onCompleted, next }: StepProps<MeasureStep>) {
   );
 }
 
+/** Pe telefon textul pasului se derulează: când apare întrebarea, o aducem sus, cu tot cu variante. */
+function showQuestion(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
 function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) {
   const lab = useStepLab(step.lab);
   const [seen, setSeen] = useState<Set<string>>(() => new Set());
@@ -533,11 +539,12 @@ function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) 
     () => ({
       startOn: true,
       zone: step.zone,
+      lookFor: done ? undefined : step.look_for,
       onLook: (potIds, zone) => {
         if (zone === step.zone) setSeen((prev) => new Set([...prev, ...potIds]));
       },
     }),
-    [step.zone],
+    [step.zone, step.look_for, done],
   );
 
   return (
@@ -556,7 +563,7 @@ function MicroscopeView({ step, onCompleted, next }: StepProps<MicroscopeStep>) 
         </ul>
         {allSeen && (
           <>
-            <p className="garden-lesson-question">
+            <p ref={showQuestion} className="garden-lesson-question">
               <RichInline text={step.question} />
             </p>
             <div className="circuit-lesson-options" role="group" aria-label="Variante">

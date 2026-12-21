@@ -161,6 +161,8 @@ export interface LabMicroscope {
   zones?: MicroZone[];
   /** Zona fixată de lecție; altfel elevul alege */
   zone?: MicroZone;
+  /** Ține locul explicației din lentilă, cât timp elevul încă trebuie să deducă */
+  lookFor?: string;
   /** Elevul a deschis lentila pe ghivecele date */
   onLook?: (potIds: string[], zone: MicroZone) => void;
 }
@@ -457,6 +459,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           views={lensViews}
           canCompare={withZone(look.zone).length > 1}
           comparing={comparing}
+          lookFor={microscope?.lookFor}
           onToggleCompare={toggleCompare}
           onClose={closeLook}
         />

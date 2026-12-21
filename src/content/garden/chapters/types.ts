@@ -12,6 +12,8 @@ export interface PotSetup {
   place: PlaceId;
   soil?: SoilId;
   watering?: Watering;
+  /** Din ziua asta nu-l mai udă nimeni */
+  dry_from_day?: number;
 }
 
 /** Ghivecele unui pas și ziua din care pornește timpul (ora 08:00). */
@@ -26,6 +28,9 @@ export type GardenCondition =
   | { is: "dead"; pot: string }
   | { is: "min_chlorophyll"; pot: string; value: number }
   | { is: "max_chlorophyll"; pot: string; value: number }
+  /** Cât de deschise sunt stomatele, 0..1 */
+  | { is: "min_stomata"; pot: string; value: number }
+  | { is: "max_stomata"; pot: string; value: number }
   /** Înălțimea deasupra solului, în cm */
   | { is: "min_height"; pot: string; value: number }
   | { is: "taller"; a: string; b: string };
@@ -78,6 +83,8 @@ export interface MicroscopeStep {
   zone: MicroZone;
   /** Ghivecele la care trebuie să se uite înainte să poată răspunde */
   look_at: string[];
+  /** Ce să urmărească la microscop; până răspunde, ține locul explicației, ca elevul să deducă singur */
+  look_for?: string;
   question: string;
   options: { text: string; correct?: boolean }[];
   /** Ce trebuie să fie adevărat în ziua pasului, ca imaginea să arate răspunsul corect (verificat în teste) */

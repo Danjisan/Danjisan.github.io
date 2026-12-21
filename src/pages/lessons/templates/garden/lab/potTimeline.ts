@@ -153,6 +153,10 @@ export function growthAt(run: PlantRun, hour: number, motion: number): PotGrowth
 export function leafTone(p: PlantState, dry: number): string {
   if (p.stage < EMERGED_STAGE) return "—";
   if (p.status === "dead") return dry < 0.7 ? "se usucă" : "uscate";
+  return p.turgor < 0.4 ? `${leafHue(p)}, ofilite` : leafHue(p);
+}
+
+function leafHue(p: PlantState): string {
   if (p.chlorophyll < 0.4 && p.etiolation > 0.4) return "palide, albicioase";
   if (p.chlorophyll < 0.75) return p.status === "growing" && p.stage < YOUNG_LEAVES ? "verde-deschis" : "gălbui";
   return "verzi";

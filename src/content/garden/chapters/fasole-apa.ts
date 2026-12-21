@@ -19,6 +19,37 @@ export const LESSON_APA: GardenMiniLesson = {
       lab: { pots: [{ id: "B", place: "pervaz", watering: "normal" }], day: 20 },
     },
     {
+      kind: "microscope",
+      id: "stomate",
+      goal:
+        "Planta A n-a fost udată de 4 zile. Uită-te la stomate, găurelele prin care frunza respiră: " +
+        "intră aer și ies vapori de apă.",
+      lab: {
+        pots: [
+          { id: "A", place: "pervaz", dry_from_day: 14 },
+          { id: "B", place: "pervaz" },
+        ],
+        day: 18,
+      },
+      zone: "stomata",
+      look_at: ["A", "B"],
+      look_for: "Cum sunt stomatele: deschise sau închise? Uită-te și la cealaltă plantă.",
+      question: "Cum o ajută stomatele pe planta A?",
+      options: [
+        { text: "Deschise, trag apă din aer" },
+        { text: "Închise, păstrează apa din frunză", correct: true },
+        { text: "Închise, opresc lumina prea puternică" },
+      ],
+      truth: [
+        { is: "alive", pot: "A" },
+        { is: "max_stomata", pot: "A", value: 0.2 },
+        { is: "min_stomata", pot: "B", value: 0.9 },
+      ],
+      explain_after:
+        "Stomatele plantei A sunt închise: nu mai ies vapori, deci planta păstrează apa care i-a mai rămas. Dar nu " +
+        "mai intră nici dioxidul de carbon din aer, așa că nu-și mai poate face hrana.",
+    },
+    {
       kind: "predict",
       id: "mai-multa-apa",
       question:
@@ -103,7 +134,7 @@ export const LESSON_APA: GardenMiniLesson = {
     },
   ],
   summary:
-    "Planta are nevoie de apă cât trebuie: prea puțină o încetinește și o ofilește, iar prea multă îi " +
+    "Planta are nevoie de apă cât trebuie: prea puțină o ofilește și îi închide stomatele, iar prea multă îi " +
     "sufocă rădăcinile, care au nevoie și de aer.",
   unlocksTools: ["moisture"],
 };

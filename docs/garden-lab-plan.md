@@ -317,7 +317,7 @@ Actualizat la 2026-12-21. Lecțiile și laboratorul sunt pe site ca beta, cu mod
 - `npm run dev`, apoi `/lectii/planta-tamagotchi` (lecția trebuie să fie publicată în Supabase). Filele, în `PlantTamagotchiTemplate.tsx`:
   - **Lecții** (implicit) — capitolul „Fasolea” (merge și fără cont):
     - „Lumina”, 5 pași: concept, predicție, luxmetru, microscop, experiment (muți ghiveciul);
-    - „Apa”, 4 pași: concept, predicție (udare multă vs. normală), umidometru, experiment (schimbi udarea).
+    - „Apa”, 5 pași: concept, stomatele la microscop (o plantă neudată de 4 zile lângă una udată), predicție (udare multă vs. normală), umidometru, experiment (schimbi udarea).
   - **Laborator** — ghivecele A (dulap) și B (pervaz): schimbi locul, solul, udarea, derulezi timpul, „Compară” sau un singur ghiveci (merge și fără cont).
   - **Grădina mea** — modul vechi în timp real, cu login; codul lui nu s-a schimbat (`MyGarden` în același fișier).
 - Modelele de probă se regenerează cu Blender 5.x:
@@ -394,7 +394,7 @@ Ghiveciul (`make_pot`, doar el: `-- --pot`) e rotund, cu geam bombat în față:
 
 1. **XP pe server** (amânat de Dan până are capitolul mai multe mini-lecții): migrație în `colabme-server` care adaugă mini-lecțiile în `lesson_items` pentru lecția `planta-tamagotchi`. Atenție: `complete_lesson_item` marchează lecția „completată” când sunt gata toate itemii ei, deci trebuie adăugate toate mini-lecțiile existente („Lumina”, „Apa”), altfel una singură ar marca toată lecția fasolei. Până atunci, la cei logați serverul respinge itemul („Mini-lecție necunoscută”) și progresul rămâne local, fără erori vizibile.
 2. **Modelele finale** la aceleași căi (`public/garden/fasole/draft/` sau altă cale schimbată în `labModels.ts`), comprimate.
-3. **Microscopul în lecții:** stomatele în „Apa”, vârful rădăcinii și nodozitățile în „Solul”. Apoi vasele din tulpină.
+3. **Microscopul în lecții:** stomatele sunt în „Apa” (`dry_from_day` lasă un ghiveci neudat dintr-o zi anume; `look_for` ascunde explicația din lentilă până răspunde elevul). Urmează vârful rădăcinii și nodozitățile în „Solul”. Apoi vasele din tulpină.
 4. **Luxmetrul ca obiect în scenă**; acum e doar o etichetă.
 5. **Ecranul de final la vizitatori:** arată „+20 XP” deși nu primesc XP (la fel ca la circuite).
 6. **Deblocarea:** în plan, laboratorul liber se deschide după primele lecții; în beta toate filele sunt deschise.
