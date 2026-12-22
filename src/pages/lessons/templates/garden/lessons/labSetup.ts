@@ -1,4 +1,5 @@
 import type {
+  CauseId,
   ControlOption,
   ExperimentControl,
   ExperimentStep,
@@ -35,7 +36,8 @@ export function setupToPots(setup: LabSetup): PotTimeline[] {
     changes: [
       ...(p.low_from_day === undefined ? [] : [{ at: p.low_from_day * 24, watering: "low" as const }]),
       ...(p.dry_from_day === undefined ? [] : [{ at: p.dry_from_day * 24, watering: "manual" as const }]),
-    ],
+      ...(p.later ?? []).map(({ day, ...change }) => ({ at: day * 24, ...change })),
+    ].sort((a, b) => a.at - b.at),
   }));
 }
 
@@ -73,6 +75,8 @@ function holds(c: GardenCondition, plants: Record<string, PlantFacts>): boolean 
       return (plants[c.pot]?.starchReserve ?? 0) >= c.value;
     case "max_starch":
       return (plants[c.pot]?.starchReserve ?? 1) <= c.value;
+    case "min_health":
+      return (plants[c.pot]?.health ?? 0) >= c.value;
     case "max_health":
       return (plants[c.pot]?.health ?? 1) <= c.value;
     case "min_stomata":
@@ -108,7 +112,7 @@ export function plantsAt(pots: PotTimeline[], hour: number): Record<string, Plan
   return Object.fromEntries(pots.map((pot) => [pot.id, plantFacts(simulatePot(pot, hour))]));
 }
 
-export function failFeedback(step: ExperimentStep, plants: Record<string, PlantFacts>): string {
+export function failFeedback(step: Pick<ExperimentStep, "fail_feedback" | "explain_fail">, plants: Record<string, PlantFacts>): string {
   return step.fail_feedback?.find((f) => checkConditions(f.when, plants))?.text ?? step.explain_fail;
 }
 
@@ -150,23 +154,36 @@ export interface MeterReading {
   text: string;
 }
 
+/** Cât arată luxmetrul ziua, în fiecare loc (doar pentru afișare; simularea lucrează cu `light`). */
+const LUX: Record<PlaceId, number> = { dulap: 0, camera: 800, pervaz: 12000, afara: 60000, lampa: 20000 };
+
+/** „12 000”: în română mii se despart cu spațiu. */
+const thousands = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+
+/** Ce arată luxmetrul, fără verdict: lucșii și câte ore pe zi. */
+function luxText(place: PlaceId): string {
+  const { photoperiodH } = PLACES[place];
+  return LUX[place] > 0 ? `${thousands(LUX[place])} lux, ${photoperiodH} ore/zi` : "0 lux";
+}
+
 /** Luxmetrul la Nivelul 1: cât de multă lumină primește locul ziua, nu valoarea de acum (noaptea ar arăta 0). */
 export function luxmeterReading(place: PlaceId): MeterReading {
   const { light, photoperiodH } = PLACES[place];
-  const hours = ` · ${photoperiodH} ore/zi`;
-  if (light <= 0 || photoperiodH <= 0) return { level: "bad", icon: "💡", text: "întuneric" };
-  if (light < 0.4) return { level: "low", icon: "💡", text: `puțină${hours}` };
-  if (light < 0.9) return { level: "ok", icon: "💡", text: `potrivită${hours}` };
-  return { level: "ok", icon: "💡", text: `multă${hours}` };
+  const value = luxText(place);
+  if (light <= 0 || photoperiodH <= 0) return { level: "bad", icon: "💡", text: `${value} · întuneric` };
+  if (light < 0.4) return { level: "low", icon: "💡", text: `${value} · puțină` };
+  if (light < 0.9) return { level: "ok", icon: "💡", text: `${value} · potrivită` };
+  return { level: "ok", icon: "💡", text: `${value} · multă` };
 }
 
 /** Umidometrul la Nivelul 1: umiditatea solului acum, pe pragurile fasolei. */
 export function moistureReading(soilMoisture: number): MeterReading {
   const m = FASOLE_CURVES.moisture;
-  if (soilMoisture < m.min) return { level: "bad", icon: "💧", text: "uscat" };
-  if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: "puțin umed" };
-  if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: "umed, potrivit" };
-  return { level: "bad", icon: "💧", text: "îmbibat cu apă" };
+  const value = `${Math.round(soilMoisture * 100)}%`;
+  if (soilMoisture < m.min) return { level: "bad", icon: "💧", text: `${value} · uscat` };
+  if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: `${value} · puțin umed` };
+  if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: `${value} · umed, potrivit` };
+  return { level: "bad", icon: "💧", text: `${value} · îmbibat cu apă` };
 }
 
 /** pH-metrul: cât de acid e solul, pe pragurile fasolei. */
@@ -187,4 +204,18 @@ export function thermometerReading(settings: PotSettings): MeterReading {
   if (t < g.optLow - 4) return { level: "low", icon: "🌡️", text: `${value} · răcoros` };
   if (t <= g.optHigh) return { level: "ok", icon: "🌡️", text: `${value} · potrivit` };
   return { level: "bad", icon: "🌡️", text: `${value} · prea cald` };
+}
+
+/** Cauzele din „Detectivul de plante”, cu instrumentul care le confirmă sau le exclude. */
+export const CAUSES: Record<CauseId, { label: string; check: string }> = {
+  light: { label: "Prea puțină lumină", check: "Compară lumina cu carnetul: dacă e cel puțin cât pe pervaz, nu lumina e de vină." },
+  dry: { label: "Prea puțină apă", check: "Compară umiditatea cu carnetul: dacă pământul e umed, nu îi e sete." },
+  wet: { label: "Prea multă apă", check: "Compară umiditatea cu carnetul: dacă nu trece de 75%, nu e prea multă apă." },
+  acid: { label: "Pământ acid", check: "Compară pH-ul cu carnetul: dacă e între 6 și 7,2, nu pământul e de vină." },
+  cold: { label: "E prea frig", check: "Compară temperatura cu carnetul: dacă e între 18 și 28 °C, nu frigul e de vină." },
+};
+
+/** O citire fără verdict, doar cifra: în „Detectivul de plante” elevul o judecă singur, cu carnetul. */
+export function rawReading(reading: MeterReading): string {
+  return `${reading.icon} ${reading.text.split(" · ")[0]}`;
 }

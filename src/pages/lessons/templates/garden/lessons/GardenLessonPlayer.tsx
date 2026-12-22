@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
 import type {
   ConceptStep,
+  CauseId,
+  DiagnoseStep,
   ExperimentStep,
   GardenMiniLesson,
   GardenStep,
@@ -35,7 +37,9 @@ import {
   bloomText,
   checkConditions,
   controlChange,
+  CAUSES,
   controlLabel,
+  rawReading,
   dayToHour,
   failFeedback,
   luxmeterReading,
@@ -210,13 +214,14 @@ function useStepLab(setup: LabSetup | undefined) {
   const change = (potId: string, settings: Partial<PotSettings>) =>
     setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
 
-  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true, countBlooms: setup?.count_blooms === true };
+  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true, countBlooms: setup?.count_blooms === true, hideNames: setup?.hide_names === true };
 }
 
 type StepLab = ReturnType<typeof useStepLab>;
 
 /** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, solul, udarea. */
 function potName(lab: StepLab, pot: PotTimeline): string {
+  if (lab.hideNames) return pot.id;
   const all = lab.pots.flatMap((p) => [p.start, settingsAt(p, lab.startHour), settingsAt(p, lab.clock.hour)]);
   const s = settingsAt(pot, lab.clock.hour);
   const placesDiffer = new Set(all.map((x) => x.place)).size > 1;
@@ -251,6 +256,7 @@ function StepView({ step, ...rest }: StepProps<GardenStep>) {
     case "microscope":
       return <MicroscopeView step={step} {...rest} />;
     case "experiment":
+    case "diagnose":
       return <ExperimentView step={step} {...rest} />;
   }
 }
@@ -457,8 +463,14 @@ const METERS: Record<
 const isMeter = (t: ToolId): t is MeterId => t in METERS;
 
 /** Butoanele „Măsoară” lângă fiecare ghiveci și, după măsurare, citirile. */
-function useMeters(lab: StepLab, tools: MeterId[]) {
+/**
+ * `raw`: citirile arată doar cifra, fără verdict și fără culoare (în „Detectivul de plante”).
+ * `budget`: câte măsurători are elevul; fiecare aparat la fiecare ghiveci costă una.
+ */
+function useMeters(lab: StepLab, tools: MeterId[], { raw = false, budget }: { raw?: boolean; budget?: number } = {}) {
   const [measured, setMeasured] = useState<Record<string, string>>({});
+  const used = Object.keys(measured).length;
+  const left = budget === undefined ? Infinity : Math.max(0, budget - used);
   const settingsOf = (pot: PotTimeline) => settingsAt(pot, lab.clock.hour);
   const isMeasured = (tool: MeterId, pot: PotTimeline) =>
     measured[`${tool}:${pot.id}`] === METERS[tool].key(settingsOf(pot));
@@ -466,10 +478,10 @@ function useMeters(lab: StepLab, tools: MeterId[]) {
     tools.flatMap((tool) => {
       if (!isMeasured(tool, pot)) return [];
       const r = METERS[tool].read(settingsOf(pot), lab.plants[pot.id]);
-      return [{ text: `${r.icon} ${r.text}`, tone: r.level }];
+      return [raw ? { text: rawReading(r) } : { text: `${r.icon} ${r.text}`, tone: r.level }];
     });
   /** Un rând pe aparat: „Măsoară umiditatea: A · B”; citirile apar în scenă, sub etichete. */
-  const row = tools.map((tool) => {
+  const rows = tools.map((tool) => {
     const meter = METERS[tool];
     return (
       <div key={tool} className="garden-lesson-move" role="group" aria-label={meter.action}>
@@ -480,6 +492,7 @@ function useMeters(lab: StepLab, tools: MeterId[]) {
             type="button"
             className="bean-lab-chip"
             aria-pressed={isMeasured(tool, pot)}
+            disabled={!isMeasured(tool, pot) && !(`${tool}:${pot.id}` in measured) && left <= 0}
             onClick={() => setMeasured((prev) => ({ ...prev, [`${tool}:${pot.id}`]: meter.key(settingsOf(pot)) }))}
           >
             {isMeasured(tool, pot) ? `✓ ${pot.id}` : pot.id}
@@ -488,8 +501,20 @@ function useMeters(lab: StepLab, tools: MeterId[]) {
       </div>
     );
   });
+  const row =
+    tools.length === 0 ? null : (
+      <>
+        {budget !== undefined && (
+          <p className={`garden-lesson-budget${left === 0 ? " is-empty" : ""}`}>
+            🔎 Măsurători rămase: <strong>{left}</strong> din {budget}
+          </p>
+        )}
+        {rows}
+      </>
+    );
   return {
-    row: tools.length > 0 ? row : null,
+    row,
+    used,
     readings,
     allMeasured: tools.every((tool) => lab.pots.every((pot) => isMeasured(tool, pot))),
   };
@@ -625,22 +650,45 @@ const CONTROL_TITLE: Record<ExperimentStep["control"]["kind"], (pot: string) => 
   warmth: (pot) => `Căldura lui ${pot}`,
 };
 
-function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep>) {
+/**
+ * Stelele la un caz rezolvat: 3, minus una pentru fiecare cauză greșită și una dacă a terminat toate măsurătorile.
+ * Așa ghicitul la nimereală nu merită, dar nici nu e pedepsit mai rău de atât.
+ */
+function stars(used: number, budget: number, wrong: number): string {
+  const n = Math.max(1, 3 - wrong - (used >= budget ? 1 : 0));
+  const measured = used === 1 ? "o măsurătoare" : `${used} măsurători`;
+  const mistakes = wrong === 0 ? "" : wrong === 1 ? " și ai greșit o dată" : ` și ai greșit de ${wrong} ori`;
+  return `${"⭐".repeat(n)} Ai folosit ${measured}${mistakes}.`;
+}
+
+/** Ordinea variantelor de cauză în „Detectivul de plante” e aceeași la fiecare caz. */
+const CAUSE_IDS = Object.keys(CAUSES) as CauseId[];
+
+/** Un experiment; la „diagnose” elevul găsește întâi cauza, apoi tratează planta. */
+function ExperimentView({ step, completed, onCompleted, next }: StepProps<ExperimentStep | DiagnoseStep>) {
   const lab = useStepLab(step.lab);
+  const [guesses, setGuesses] = useState<CauseId[]>([]);
+  const diagnosing = step.kind === "diagnose";
+  // La o lecție reluată, diagnosticul rămâne de ghicit; „Continuă” apare oricum.
+  const causes = diagnosing ? step.causes : [];
+  const found = causes.every((id) => guesses.includes(id));
+  const wrong = guesses.filter((id) => !causes.includes(id)).length;
+  const lastGuess = guesses.at(-1);
   const { clock } = lab;
   const microscope = useMemo(
     () => (step.tools?.includes("microscope") ? { zones: step.micro_zones ?? EXPERIMENT_ZONES } : undefined),
     [step],
   );
   const [hintsShown, setHintsShown] = useState(0);
-  const meters = useMeters(lab, (step.tools ?? []).filter(isMeter));
+  const meters = useMeters(lab, (step.tools ?? []).filter(isMeter), {
+    raw: diagnosing,
+    // După ce a găsit cauza, poate măsura oricât, ca să urmărească tratamentul.
+    budget: diagnosing && !found ? step.measurements : undefined,
+  });
   const endHour = dayToHour(step.run_to_day);
   const ended = !clock.playing && clock.hour >= endHour;
   const won = ended && checkConditions(step.win, lab.plants);
-  const { control } = step;
-  const controlledPot = lab.pots.find((p) => p.id === control.pot);
-  const current = controlledPot ? (settingsAt(controlledPot, clock.hour)[control.kind] ?? "normal") : undefined;
-  const controlTitle = CONTROL_TITLE[control.kind](control.pot);
+  const controls = [step.control, ...(step.kind === "diagnose" && step.second_control ? [step.second_control] : [])];
 
   useEffect(() => {
     if (won) onCompleted();
@@ -650,10 +698,58 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
     <>
       <div className="garden-lesson-panel">
         <section className="circuit-lesson-text">
-          <p className="circuit-lesson-kind">🧪 Experiment</p>
+          <p className="circuit-lesson-kind">{diagnosing ? "🔎 Detectiv" : "🧪 Experiment"}</p>
           <h3>
             <RichInline text={step.goal} />
           </h3>
+          {diagnosing && (
+            <>
+              <details className="circuit-lesson-aside">
+                <summary>📓 Carnetul de detectiv</summary>
+                <ul className="garden-lesson-notebook">
+                  {step.notebook.map((note) => (
+                    <li key={note.from}>
+                      <strong>{note.from}:</strong> <RichInline text={note.text} />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+              <p className="garden-lesson-ask">
+                Ce o doare pe planta {step.pot}?{causes.length > 1 ? " Sunt două cauze." : ""}
+              </p>
+              <div className="circuit-lesson-options" role="group" aria-label="Cauze">
+                {CAUSE_IDS.map((id) => {
+                  const tried = guesses.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={["circuit-lesson-option", tried && (causes.includes(id) ? "correct" : "wrong")].filter(Boolean).join(" ")}
+                      disabled={found || tried}
+                      aria-pressed={tried}
+                      onClick={() => setGuesses((prev) => [...prev, id])}
+                    >
+                      {CAUSES[id].label}
+                    </button>
+                  );
+                })}
+              </div>
+              {!found && lastGuess && causes.includes(lastGuess) && (
+                <Feedback ok>Da, asta e una dintre cauze. Mai caută una.</Feedback>
+              )}
+              {!found && lastGuess && !causes.includes(lastGuess) && (
+                <Feedback ok={false}>Nu pare asta. {CAUSES[lastGuess].check}</Feedback>
+              )}
+              {!found && !lastGuess && (
+                <p className="circuit-lesson-note">Măsoară întâi și compară cifrele cu carnetul, apoi alege.</p>
+              )}
+              {found && (
+                <Feedback ok>
+                  ✓ {stars(meters.used, step.measurements, wrong)} <RichInline text={step.explain_cause} />
+                </Feedback>
+              )}
+            </>
+          )}
           {step.hints.slice(0, hintsShown).map((h, i) => (
             <p key={i} className="circuit-challenge-hint">
               💡 <RichInline text={h} />
@@ -667,26 +763,34 @@ function ExperimentView({ step, completed, onCompleted, next }: StepProps<Experi
           )}
         </section>
         {meters.row}
-        <div className="garden-lesson-move" role="group" aria-label={controlTitle}>
-          <span>{controlTitle}:</span>
-          {control.options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className="bean-lab-chip"
-              aria-pressed={current === option}
-              disabled={clock.playing || ended}
-              onClick={() => lab.change(control.pot, controlChange(control, option))}
-            >
-              {controlLabel(control, option)}
-            </button>
-          ))}
-        </div>
+        {found &&
+          controls.map((control) => {
+            const pot = lab.pots.find((p) => p.id === control.pot);
+            const current = pot ? (settingsAt(pot, clock.hour)[control.kind] ?? "normal") : undefined;
+            const title = CONTROL_TITLE[control.kind](control.pot);
+            return (
+              <div key={control.kind} className="garden-lesson-move" role="group" aria-label={title}>
+                <span>{title}:</span>
+                {control.options.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    className="bean-lab-chip"
+                    aria-pressed={current === option}
+                    disabled={clock.playing || ended}
+                    onClick={() => lab.change(control.pot, controlChange(control, option))}
+                  >
+                    {controlLabel(control, option)}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
       </div>
       <LabStage lab={lab} microscope={microscope} readings={meters.readings} />
       <footer className="circuit-lesson-bar">
         <div className="circuit-lesson-tools">
-          {!ended && (
+          {found && !ended && (
             <button
               type="button"
               className="circuit-lesson-next garden-lesson-play"

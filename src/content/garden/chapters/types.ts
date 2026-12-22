@@ -20,6 +20,8 @@ export interface PotSetup {
   low_from_day?: number;
   /** Sol rece (lângă geam, iarna) sau încălzit; implicit cât e de cald în cameră */
   warmth?: WarmthId;
+  /** Ce se schimbă mai târziu, din ziua dată (ex. cineva a început să-l ude prea mult) */
+  later?: { day: number; place?: PlaceId; watering?: Watering; warmth?: WarmthId }[];
 }
 
 /** Ghivecele unui pas și ziua din care pornește timpul (ora 08:00). */
@@ -28,6 +30,8 @@ export interface LabSetup {
   day: number;
   /** Numele ghivecelor nu spun ce sol au; într-un pas de măsurare apare după ce elevul le măsoară pe toate */
   hide_soil?: boolean;
+  /** Eticheta arată doar litera ghiveciului, nu locul sau udarea: în „Detectivul” ar da răspunsul */
+  hide_names?: boolean;
   /** Lângă fiecare ghiveci se numără florile, păstăile și boabele */
   count_blooms?: boolean;
 }
@@ -44,6 +48,7 @@ export type GardenCondition =
   /** Cât amidon mai are sămânța, 0..1 */
   | { is: "min_starch"; pot: string; value: number }
   | { is: "max_starch"; pot: string; value: number }
+  | { is: "min_health"; pot: string; value: number }
   | { is: "max_health"; pot: string; value: number }
   /** Cât de deschise sunt stomatele, 0..1 */
   | { is: "min_stomata"; pot: string; value: number }
@@ -149,7 +154,33 @@ export interface ExperimentStep {
   solution: { day: number; option: ControlOption };
 }
 
-export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep;
+/** Ce poate să o doară pe plantă, în „Detectivul de plante”. */
+export type CauseId = "light" | "dry" | "wet" | "acid" | "cold";
+
+/**
+ * O plantă suferă: elevul o cercetează cu instrumentele, alege cauza, apoi o tratează ca într-un experiment.
+ * Variantele de cauză sunt mereu toate cele din `CauseId`, ca elevul să nu ghicească din listă.
+ */
+export interface DiagnoseStep extends Omit<ExperimentStep, "kind"> {
+  kind: "diagnose";
+  /** Ghiveciul bolnav */
+  pot: string;
+  /** Câte măsurători are elevul până găsește cauza (un aparat la un ghiveci = una); microscopul e liber */
+  measurements: number;
+  /** Una sau, în cazul greu, două cauze (nu mai multe: textul spune „Sunt două cauze”); elevul le găsește pe toate */
+  causes: CauseId[];
+  /** Când sunt două cauze: al doilea tratament, cu soluția lui (doar pentru teste) */
+  second_control?: ExperimentControl;
+  second_solution?: { day: number; option: ControlOption };
+  /** Ce trebuie să fie adevărat în ziua pasului, ca simptomul să se vadă (verificat în teste) */
+  symptom: GardenCondition[];
+  /** Apare după ce elevul a găsit cauza, înainte să o trateze */
+  explain_cause: string;
+  /** Regulile învățate în lecțiile de dinainte; aparatele arată doar cifre, iar elevul le judecă cu carnetul */
+  notebook: { from: string; text: string }[];
+}
+
+export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep | DiagnoseStep;
 
 export interface GardenMiniLesson {
   id: string;

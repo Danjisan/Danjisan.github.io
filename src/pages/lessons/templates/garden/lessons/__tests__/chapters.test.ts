@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER_FASOLE } from "../../../../../../content/garden/chapters";
 import type {
+  DiagnoseStep,
   ExperimentStep,
   GardenCondition,
   GardenStep,
   MeasureStep,
 } from "../../../../../../content/garden/chapters/types";
 import { microZonesOf, plantShape } from "../../lab/plantShape";
-import { leafLightAt, simulatePot, withChange, type PotTimeline } from "../../lab/potTimeline";
+import { leafLightAt, settingsAt, simulatePot, withChange, type PotTimeline } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
 import {
   bloomText,
@@ -15,9 +16,11 @@ import {
   controlChange,
   dayToHour,
   failFeedback,
+  luxmeterReading,
   moistureReading,
   phReading,
   plantsAt,
+  rawReading,
   setupToPots,
   thermometerReading,
 } from "../labSetup";
@@ -32,12 +35,17 @@ function conditionPots(c: GardenCondition): string[] {
   return c.is === "taller" ? [c.a, c.b] : [c.pot];
 }
 
-function experimentPlants(step: ExperimentStep, choice?: ExperimentStep["solution"]) {
-  const pots = setupToPots(step.lab).map((pot) =>
-    choice && pot.id === step.control.pot
-      ? withChange(pot, controlChange(step.control, choice.option), dayToHour(choice.day))
-      : pot,
-  );
+function experimentPlants(
+  step: ExperimentStep | DiagnoseStep,
+  choice?: ExperimentStep["solution"],
+  second?: ExperimentStep["solution"],
+) {
+  const apply = (pot: PotTimeline, control: ExperimentStep["control"] | undefined, pick?: ExperimentStep["solution"]) =>
+    control && pick && pot.id === control.pot
+      ? withChange(pot, controlChange(control, pick.option), dayToHour(pick.day))
+      : pot;
+  const secondControl = step.kind === "diagnose" ? step.second_control : undefined;
+  const pots = setupToPots(step.lab).map((pot) => apply(apply(pot, step.control, choice), secondControl, second));
   return plantsAt(pots, dayToHour(step.run_to_day));
 }
 
@@ -73,11 +81,11 @@ describe("capitolul fasole — structură", () => {
     const conditions: GardenCondition[] =
       step.kind === "predict" || step.kind === "microscope"
         ? step.truth
-        : step.kind === "experiment"
-          ? [...step.win, ...(step.fail_feedback ?? []).flatMap((f) => f.when)]
+        : step.kind === "experiment" || step.kind === "diagnose"
+          ? [...step.win, ...(step.kind === "diagnose" ? step.symptom : []), ...(step.fail_feedback ?? []).flatMap((f) => f.when)]
           : [];
     for (const c of conditions) for (const pot of conditionPots(c)) expect(ids).toContain(pot);
-    if (step.kind === "predict" || step.kind === "experiment") {
+    if (step.kind === "predict" || step.kind === "experiment" || step.kind === "diagnose") {
       expect(step.run_to_day).toBeGreaterThan(step.lab.day);
       // Pașii se opresc la prânz, iar ceasul nu trece de începutul ultimei zile.
       expect(dayToHour(step.run_to_day)).toBeLessThanOrEqual(LAB_MAX_DAYS * 24);
@@ -116,12 +124,38 @@ describe("capitolul fasole — simulare", () => {
         expect(checkConditions(step.truth, plants)).toBe(true);
       });
     }
-    if (step.kind === "experiment") {
+    if (step.kind === "diagnose") {
+      it(`${name}: simptomul se vede, iar doar aparatul potrivit iese din ce scrie în carnet`, () => {
+        const pots = setupToPots(step.lab);
+        const hour = dayToHour(step.lab.day);
+        expect(checkConditions(step.symptom, plantsAt(pots, hour))).toBe(true);
+        const sick = pots.find((p) => p.id === step.pot)!;
+        const s = settingsAt(sick, hour);
+        const water = moistureReading(simulatePot(sick, hour).plant.soilMoisture).level;
+        const levels = {
+          light: luxmeterReading(s.place).level,
+          dry: water,
+          wet: water,
+          acid: phReading(s.soil).level,
+          cold: thermometerReading(s).level,
+        };
+        const causes: string[] = step.causes;
+        for (const cause of step.causes) expect(levels[cause], cause).not.toBe("ok");
+        for (const [cause, level] of Object.entries(levels)) {
+          const sameMeter = (cause === "dry" && causes.includes("wet")) || (cause === "wet" && causes.includes("dry"));
+          if (!causes.includes(cause) && !sameMeter) expect(level, cause).toBe("ok");
+        }
+        // Cu măsurătorile date încape măcar aparatul potrivit, la ghiveciul bolnav.
+        expect(step.measurements).toBeGreaterThanOrEqual(1);
+      });
+    }
+    if (step.kind === "experiment" || step.kind === "diagnose") {
       it(`${name}: soluția câștigă, iar „nu fac nimic” pierde`, () => {
         expect(step.lab.pots.map((p) => p.id)).toContain(step.control.pot);
         expect(step.control.options as string[]).toContain(step.solution.option);
         expect(step.solution.day).toBeGreaterThanOrEqual(step.lab.day);
-        expect(checkConditions(step.win, experimentPlants(step, step.solution))).toBe(true);
+        const second = step.kind === "diagnose" ? step.second_solution : undefined;
+        expect(checkConditions(step.win, experimentPlants(step, step.solution, second))).toBe(true);
         expect(checkConditions(step.win, experimentPlants(step))).toBe(false);
       });
     }
@@ -271,5 +305,38 @@ describe("Germinarea — căldura o trezește", () => {
     const warm = experimentPlants(step, { day: step.lab.day, option: "cald" });
     expect(checkConditions(step.win, warm)).toBe(true);
     expect(warm.A.heightCm).toBeGreaterThanOrEqual(experimentPlants(step, step.solution).A.heightCm);
+  });
+});
+
+describe("Detectivul de plante — citiri fără verdict", () => {
+  it("aparatele arată doar cifra, iar carnetul are aceleași praguri ca simularea", () => {
+    expect(rawReading(luxmeterReading("camera"))).toBe("💡 800 lux, 12 ore/zi");
+    expect(rawReading(luxmeterReading("pervaz"))).toBe("💡 12\u00a0000 lux, 12 ore/zi");
+    expect(rawReading(moistureReading(0.88))).toBe("💧 88%");
+    expect(rawReading(phReading("acid"))).toBe("🧪 pH 5");
+    expect(rawReading(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal", warmth: "rece" }))).toBe("🌡️ 9 °C");
+    const notebook = lessonStep("fasole-detectiv", "diagnose").notebook.map((n) => n.text).join(" ");
+    expect(notebook).toContain("40–75%");
+    expect(notebook).toContain("între 6 și 7,2");
+    expect(notebook).toContain("Sub 10 °C");
+  });
+});
+
+describe("Detectivul de plante — cazul cu două cauze", () => {
+  const step = CHAPTER_FASOLE.lessons
+    .find((l) => l.id === "fasole-detectiv")!
+    .steps.find((s): s is DiagnoseStep => s.kind === "diagnose" && s.causes.length > 1)!;
+
+  it("dacă repari doar apa, trăiește, dar nu crește destul, iar mesajul spune că îi e frig", () => {
+    const plants = experimentPlants(step, step.solution);
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(plants.A.status).not.toBe("dead");
+    expect(failFeedback(step, plants)).toMatch(/frig/);
+  });
+
+  it("dacă repari doar căldura, putrezește", () => {
+    const plants = experimentPlants(step, undefined, step.second_solution);
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(/putrezit/);
   });
 });

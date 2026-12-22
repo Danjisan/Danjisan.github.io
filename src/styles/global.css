@@ -5548,6 +5548,32 @@ body.circuit-is-dragging * {
   list-style: none;
 }
 
+/* Câte măsurători mai are elevul în „Detectivul de plante” */
+.garden-lesson-budget {
+  margin: 0.2rem 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.garden-lesson-budget.is-empty strong {
+  color: #fca5a5;
+}
+
+/* Carnetul din „Detectivul de plante” */
+.garden-lesson-notebook {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* Întrebarea din „Detectivul de plante”, deasupra cauzelor */
+.garden-lesson-ask {
+  margin: 0.9rem 0 0.4rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
 .bean-lab-tag-anchor {
   pointer-events: none;
 }
