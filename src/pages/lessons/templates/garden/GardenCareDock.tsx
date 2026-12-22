@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { useBackToClose } from "../../../../hooks/useBackToClose";
 
 function ExpandIcon() {
   return (
@@ -51,6 +52,7 @@ export function GardenEmojiStage({
   careDock: ReactNode;
 }) {
   const [fullscreen, setFullscreen] = useState(false);
+  useBackToClose(fullscreen, () => setFullscreen(false));
 
   useEffect(() => {
     if (!fullscreen) return;

@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react";
+import { useBackToClose } from "../../hooks/useBackToClose";
 import type { ModelSettings } from "./types";
 
 // Three.js + react-three-fiber se încarcă doar când o pagină chiar
@@ -45,7 +46,7 @@ function CloseIcon() {
  * dar scroll-ul/drag-ul trec prin ea ca prin orice element al paginii.
  * La click/tap se activează controalele (orbită + zoom); se dezactivează
  * când mouse-ul iese din casetă (PC) sau la tap în afara ei (mobil).
- * Butonul ⛶ deschide viewerul pe tot ecranul (ieșire cu ✕ sau Esc).
+ * Butonul ⛶ deschide viewerul pe tot ecranul (ieșire cu ✕, Esc sau Back).
  */
 export default function ModelBox({
   src,
@@ -60,6 +61,7 @@ export default function ModelBox({
     setFullscreen(false);
     setActive(false);
   };
+  useBackToClose(fullscreen, exitFullscreen);
 
   // Dezactivare la tap în afara casetei (mobil).
   useEffect(() => {

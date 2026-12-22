@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { ChapterDetails, RoadmapChapter } from "../data/roadmap";
+import { useBackToClose } from "../hooks/useBackToClose";
 import { PrinciplesSketch } from "./RoadmapArt";
 
 interface RoadmapDetailsDialogProps {
@@ -64,6 +65,7 @@ export default function RoadmapDetailsDialog({
   onClose,
 }: RoadmapDetailsDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  useBackToClose(true, onClose);
 
   // showModal aduce din browser: Escape, focus ținut în fereastră și fundal inert.
   useEffect(() => {

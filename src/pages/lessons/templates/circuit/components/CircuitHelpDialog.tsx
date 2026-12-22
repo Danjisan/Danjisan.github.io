@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardSetup } from "../../../../../content/circuits/chapters/types";
+import { useBackToClose } from "../../../../../hooks/useBackToClose";
 import { buildHelpSteps, solutionPartNames } from "../logic/solutionSteps";
 import { simulateCircuit } from "../logic/simulateCircuit";
 import { contentBounds, fitViewport } from "../logic/fitView";
@@ -28,6 +29,7 @@ export default function CircuitHelpDialog({ title, solution, metadata, onClose }
   const surfaceRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useBackToClose(true, onClose);
 
   // Încadrăm schema completă (ultimul pas), ca să nu se taie nimic nici pe telefon.
   useEffect(() => {

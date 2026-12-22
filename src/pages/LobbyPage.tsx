@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useBackToClose } from "../hooks/useBackToClose";
 import { disconnectSocket, getSocket } from "../lib/socket";
 import type {
   LobbySession,
@@ -31,6 +32,7 @@ export default function LobbyPage() {
   const [config, setConfig] = useState({ questionCount: 10, category: "" });
   const [connected, setConnected] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  useBackToClose(drawerOpen, () => setDrawerOpen(false));
   const [aloneNotice, setAloneNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);

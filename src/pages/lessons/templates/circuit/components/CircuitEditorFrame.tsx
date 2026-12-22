@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { useBackToClose } from "../../../../../hooks/useBackToClose";
 
 function CloseIcon() {
   return (
@@ -28,6 +29,8 @@ export default function CircuitEditorFrame({
   onExitFullscreen,
   children,
 }: CircuitEditorFrameProps) {
+  useBackToClose(fullscreen, onExitFullscreen);
+
   useEffect(() => {
     if (!fullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {

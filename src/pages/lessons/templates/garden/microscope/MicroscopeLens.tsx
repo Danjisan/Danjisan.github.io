@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useBackToClose } from "../../../../../hooks/useBackToClose";
 import {
   FIELD_COLOR,
   MAGNIFICATIONS,
@@ -81,6 +82,7 @@ export default function MicroscopeLens({ zone, views, canCompare, comparing, loo
   const centre = clampCentre(zone, mag, wanted);
   const grab = useRef<{ from: Point; centre: Point; scale: number } | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  useBackToClose(true, onClose);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const split = views.length > 1;
   const more = split ? whoHasMore(zone, views[0].input, views[1].input) : null;
