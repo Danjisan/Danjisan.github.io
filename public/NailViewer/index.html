@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"> <!-- test version: keep it out of search engines -->
+  <title>Nail viewer: Missed-Shift</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 15V6a4 5 0 0 1 8 0v9z' fill='%230f8f73'/></svg>">
+  <script type="module" crossorigin src="./assets/index-BXEkngaE.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-AIzHMzAe.css">
+</head>
+<body>
+  <main id="stage">
+    <canvas id="view" tabindex="0" aria-label="The polish in 3D. Drag to move around the nails; the arrow keys do the same."></canvas>
+    <p id="help">
+      <span class="mouse">Drag: turn · right-click + drag: pan · wheel: zoom · Shift + drag: move the light · double-click: recentre</span>
+      <span class="touch">One finger: turn · two fingers: zoom and pan · double tap: recentre</span>
+    </p>
+  </main>
+
+  <section id="panel" aria-label="Controls">
+    <header>
+      <h1 id="name"></h1>
+      <div id="polishes" class="choices" aria-label="Polish"></div>
+    </header>
+
+    <fieldset>
+      <legend>Layout</legend>
+      <div id="views" class="choices"></div>
+    </fieldset>
+
+    <fieldset id="magnetSet" class="sliders" hidden>
+      <legend>Magnet</legend>
+      <div id="magnets" class="choices"></div>
+      <div id="bandRow"></div>
+    </fieldset>
+
+    <fieldset id="heatSet" class="sliders" hidden>
+      <legend>Temperature</legend>
+      <div id="heats" class="choices"></div>
+      <div id="heatRow"></div>
+    </fieldset>
+
+    <fieldset class="sliders">
+      <legend>Light</legend>
+      <div id="contexts" class="choices"></div>
+      <p id="hint"></p>
+      <div id="lightSliders"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Where the light comes from</legend>
+      <div class="padrow">
+        <div id="pad" tabindex="0" role="application" aria-label="Light position. Drag the dot or use the arrow keys."><i></i></div>
+        <p>The centre of the circle means from in front of the nail, the edge means from the side.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Focus</legend>
+      <div id="focuses" class="choices"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Colour by angle</legend>
+      <div id="strip"><canvas width="280" height="1"></canvas><i></i></div>
+      <div class="ends"><span>seen straight on</span><span>seen from the side</span></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Nail shape</legend>
+      <div id="shapes" class="choices"></div>
+    </fieldset>
+
+    <div class="row">
+      <button id="sway" aria-pressed="true">Auto motion</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <details>
+      <summary>Calibration</summary>
+      <div id="sliders" class="sliders"></div>
+    </details>
+
+    <p id="about">Personal, unofficial project, not affiliated with Holo Taco. The polish names belong to them; the colours are a simulation tuned by eye, not a measurement.</p>
+  </section>
+</body>
+</html>
