@@ -1,6 +1,6 @@
 import { clamp01, trapezoid } from "./curves";
 import { conditionsAt } from "./environment";
-import type { Environment, PlantState, SpeciesCurves, Watering } from "./types";
+import type { Environment, PlantState, SpeciesCurves, WateringRegime } from "./types";
 
 /** `stage` imediat după germinare (capătul etichetei „Sămânță”). */
 export const GERMINATED_STAGE = 0.05;
@@ -22,11 +22,13 @@ const TRANSPIRATION_RATE = 0.003;
 
 /** Udarea automată ridică umiditatea dimineața la ora asta, până la ținta regimului. */
 const AUTO_WATER_HOUR = 7;
-const AUTO_WATER_TARGET: Record<Exclude<Watering, "manual">, number> = {
+const AUTO_WATER_TARGET: Record<Exclude<WateringRegime, "manual">, number> = {
   low: 0.4,
   normal: 0.6,
   high: 0.92,
 };
+/** Câtă apă încape în pământul din ghiveci (umiditate 100%), în ml: cam cât la un ghiveci de 2–3 litri. */
+export const POT_WATER_ML = 1200;
 /** Câte ore de întreținere păstrează planta din hrană, ca să nu flămânzească noaptea. */
 const NIGHT_RESERVE_HOURS = 12;
 
@@ -78,7 +80,10 @@ export function stepHour(
   const p = { ...plant };
 
   if (env.watering !== "manual" && Math.floor(c.hourOfDay) === AUTO_WATER_HOUR) {
-    p.soilMoisture = Math.max(p.soilMoisture, AUTO_WATER_TARGET[env.watering]);
+    p.soilMoisture =
+      typeof env.watering === "number"
+        ? clamp01(p.soilMoisture + env.watering / POT_WATER_ML)
+        : Math.max(p.soilMoisture, AUTO_WATER_TARGET[env.watering]);
   }
 
   const emerged = p.stage >= EMERGED_STAGE;

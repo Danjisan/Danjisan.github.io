@@ -4,7 +4,13 @@
  */
 
 /** Manual = doar evenimentele de udare; altfel ghiveciul se udă singur în fiecare dimineață. */
-export type Watering = "manual" | "low" | "normal" | "high";
+export type WateringRegime = "manual" | "low" | "normal" | "high";
+
+/**
+ * Regimurile completează pământul până la o țintă. Un număr = atâția ml în fiecare dimineață,
+ * oricât de ud e deja pământul: prea puțin îl usucă treptat, prea mult îl îmbibă.
+ */
+export type Watering = WateringRegime | number;
 
 /** Condițiile unui ghiveci. Se pot schimba pe parcurs prin evenimente. */
 export interface Environment {

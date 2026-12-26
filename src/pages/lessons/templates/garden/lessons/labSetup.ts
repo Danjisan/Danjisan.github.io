@@ -12,7 +12,7 @@ import { countBlooms } from "../engine/blooms";
 import { PLACES, SOILS, WARMTH, type PlaceId, type SoilId, type WarmthId } from "../engine/environment";
 import { FASOLE_CURVES } from "../engine/fasoleCurves";
 import type { PlantState, Watering } from "../engine/types";
-import { WATERING_LABEL, placeClimate, simulatePot, type PlantRun, type PotSettings, type PotTimeline } from "../lab/potTimeline";
+import { placeClimate, simulatePot, wateringLabel, type PlantRun, type PotSettings, type PotTimeline } from "../lab/potTimeline";
 import { shownBloom } from "../microscope/slides";
 
 /** Pașii de lecție pornesc și se opresc la prânz, ca scena să fie luminată (ora 0 = 08:00). */
@@ -77,6 +77,8 @@ function holds(c: GardenCondition, plants: Record<string, PlantFacts>): boolean 
       return (plants[c.pot]?.starchReserve ?? 0) >= c.value;
     case "max_starch":
       return (plants[c.pot]?.starchReserve ?? 1) <= c.value;
+    case "max_moisture":
+      return (plants[c.pot]?.soilMoisture ?? 1) <= c.value;
     case "min_health":
       return (plants[c.pot]?.health ?? 0) >= c.value;
     case "max_health":
@@ -127,7 +129,7 @@ export function controlLabel(control: ExperimentControl, option: ControlOption):
   if (control.kind === "place") return PLACES[option as PlaceId].short;
   if (control.kind === "soil") return SOILS[option as SoilId].label;
   if (control.kind === "warmth") return WARMTH[option as WarmthId].label;
-  return WATERING_LABEL[option as Watering];
+  return wateringLabel(option as Watering);
 }
 
 function count(n: number, one: string, many: string): string {

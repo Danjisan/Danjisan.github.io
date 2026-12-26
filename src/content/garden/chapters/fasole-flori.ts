@@ -100,7 +100,7 @@ export const LESSON_FLORI: GardenMiniLesson = {
       kind: "experiment",
       id: "salveaza-recolta",
       lab: { pots: POTS, day: 42, count_blooms: true },
-      control: { kind: "watering", pot: "A", options: ["low", "normal", "high"] },
+      control: { kind: "watering", pot: "A", options: [60, 160, 300] },
       tools: ["moisture", "microscope"],
       micro_zones: ["flower", "pod"],
       run_to_day: 68,
@@ -109,6 +109,10 @@ export const LESSON_FLORI: GardenMiniLesson = {
         { is: "min_seeds", pot: "A", value: 40 },
       ],
       fail_feedback: [
+        {
+          when: [{ is: "dead", pot: "A" }, { is: "max_moisture", pot: "A", value: 0.25 }],
+          text: "Planta a murit de sete: a primit mai puțină apă decât pierde pământul, așa că s-a uscat tot mai tare.",
+        },
         {
           when: [{ is: "dead", pot: "A" }],
           text: "Planta a murit: pământul a rămas îmbibat, iar rădăcinile nu au mai avut aer.",
@@ -119,15 +123,15 @@ export const LESSON_FLORI: GardenMiniLesson = {
         },
       ],
       explain_fail: "Nu s-au strâns destule boabe. Încearcă altă udare.",
-      solution: { day: 42, option: "normal" },
+      solution: { day: 42, option: 160 },
       scene: {
-        lead: "Planta ta a înflorit, dar îi e sete.",
-        ask: "Alege cât o uzi, ca până în ziua 68 să strângi cel puțin 40 de boabe.",
+        lead: "Planta ta a înflorit, dar îi e sete. Pământul pierde cam 150 ml de apă pe zi.",
+        ask: "Câtă apă îi dai, ca până în ziua 68 să strângi 40 de boabe?",
         won: "Ai salvat recolta!",
         explain: "Florile căzute nu s-au mai întors, dar cele noi au avut destulă apă și au făcut păstăi.",
         hints: [
           "Pornește umidometrul din dreapta și compară cele două ghivece.",
-          "Și prea multă apă strică: rădăcinile au nevoie de aer.",
+          "Dacă îi dai mai puțin decât pierde, pământul se usucă tot mai tare. Dacă îi dai mult mai mult, se umple de apă.",
         ],
       },
     },
@@ -135,7 +139,7 @@ export const LESSON_FLORI: GardenMiniLesson = {
   scene_end: {
     lab: {
       pots: [
-        { id: "A", place: "pervaz", low_from_day: 36, later: [{ day: 42, watering: "normal" }] },
+        { id: "A", place: "pervaz", low_from_day: 36, later: [{ day: 42, watering: 160 }] },
         { id: "B", name: "Udată normal", place: "pervaz" },
       ],
       day: 68,

@@ -7,6 +7,7 @@ import type {
   GardenStep,
   MeasureStep,
 } from "../../../../../../content/garden/chapters/types";
+import { POT_WATER_ML } from "../../engine/step";
 import { microZonesOf, plantShape } from "../../lab/plantShape";
 import { leafLightAt, settingsAt, simulatePot, withChange, type PotTimeline } from "../../lab/potTimeline";
 import { LAB_MAX_DAYS } from "../../lab/useLabClock";
@@ -151,7 +152,7 @@ describe("capitolul fasole — simulare", () => {
     if (step.kind === "experiment" || step.kind === "diagnose") {
       it(`${name}: soluția câștigă, iar „nu fac nimic” pierde`, () => {
         expect(step.lab.pots.map((p) => p.id)).toContain(step.control.pot);
-        expect(step.control.options as string[]).toContain(step.solution.option);
+        expect(step.control.options as unknown[]).toContain(step.solution.option);
         expect(step.solution.day).toBeGreaterThanOrEqual(step.lab.day);
         const second = step.kind === "diagnose" ? step.second_solution : undefined;
         expect(checkConditions(step.win, experimentPlants(step, step.solution, second))).toBe(true);
@@ -247,10 +248,17 @@ describe("Flori și păstăi — setea la înflorire", () => {
     expect(failFeedback(step, plants)).toMatch(/puține boabe/);
   });
 
-  it("cu apă multă moare, iar mesajul spune de ce", () => {
-    const plants = experimentPlants(step, { day: step.lab.day, option: "high" });
+  it.each([[60, /de sete/], [300, /aer/]] as const)("cu %i ml pe zi moare, iar mesajul spune de ce", (option, reason) => {
+    const plants = experimentPlants(step, { day: step.lab.day, option });
     expect(plants.A.status).toBe("dead");
-    expect(failFeedback(step, plants)).toMatch(/aer/);
+    expect(failFeedback(step, plants)).toMatch(reason);
+  });
+
+  it("pământul pierde cam 150 ml pe zi, cum scrie în lecție", () => {
+    const [, healthy] = setupToPots(step.lab);
+    // De după udarea de dimineață până înaintea celei următoare
+    const at = (hour: number) => simulatePot(healthy, step.lab.day * 24 + hour).plant.soilMoisture;
+    expect(((at(0) - at(22)) * POT_WATER_ML * 24) / 22).toBeCloseTo(150, -1);
   });
 
   it("la microscop se văd mai puține tuburi și ovule fecundate la A", () => {
@@ -322,16 +330,37 @@ describe("Detectivul de plante — citiri fără verdict", () => {
   });
 });
 
+describe("Detectivul de plante — pământul prea ud", () => {
+  const step = CHAPTER_FASOLE.lessons
+    .find((l) => l.id === "fasole-detectiv")!
+    .steps.find((s): s is DiagnoseStep => s.id === "cazul-frunzelor-ofilite")!;
+
+  it.each([[0, /de sete/], [150, /prea ud/]] as const)("cu %i ml pe zi nu se vindecă, iar mesajul spune de ce", (option, reason) => {
+    const plants = experimentPlants(step, { day: step.lab.day, option });
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(reason);
+  });
+});
+
 describe("Detectivul de plante — cazul cu două cauze", () => {
   const step = CHAPTER_FASOLE.lessons
     .find((l) => l.id === "fasole-detectiv")!
     .steps.find((s): s is DiagnoseStep => s.kind === "diagnose" && s.causes.length > 1)!;
 
-  it("dacă repari doar apa, trăiește, dar nu crește destul, iar mesajul spune că îi e frig", () => {
+  it("dacă repari doar apa, la rece pământul nu se usucă destul, iar mesajul pomenește frigul", () => {
     const plants = experimentPlants(step, step.solution);
     expect(checkConditions(step.win, plants)).toBe(false);
-    expect(plants.A.status).not.toBe("dead");
-    expect(failFeedback(step, plants)).toMatch(/frig/);
+    expect(failFeedback(step, plants)).toMatch(/La frig/);
+  });
+
+  it.each([[0, /sete/], [150, /putrezit/]] as const)("încălzită, dar cu %i ml pe zi, nu se vindecă", (option, reason) => {
+    const plants = experimentPlants(step, { day: step.lab.day, option }, step.second_solution);
+    expect(checkConditions(step.win, plants)).toBe(false);
+    expect(failFeedback(step, plants)).toMatch(reason);
+  });
+
+  it("fără apă și la rece, mesajul spune că îi e sete", () => {
+    expect(failFeedback(step, experimentPlants(step, { day: step.lab.day, option: 0 }))).toMatch(/sete/);
   });
 
   it("dacă repari doar căldura, putrezește", () => {

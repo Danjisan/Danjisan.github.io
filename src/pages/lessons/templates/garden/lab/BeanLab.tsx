@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState } from "react";
 import { PLACES, SOILS, START_HOUR_OF_DAY, conditionsAt, type PlaceId, type SoilId } from "../engine/environment";
 import { countBlooms } from "../engine/blooms";
 import { shedLeaves } from "../engine/structure";
-import type { Watering } from "../engine/types";
+import type { WateringRegime } from "../engine/types";
 import { randomSeed } from "../engine/variation";
 import { stageLabel } from "../species";
 import {
@@ -75,8 +75,8 @@ function PotCard({ pot, run, hour, steady, onChange, onWater }: {
         </label>
         <label>
           Udare
-          <select value={settings.watering} onChange={(e) => onChange({ watering: e.target.value as Watering })}>
-            {(Object.keys(WATERING_LABEL) as Watering[]).map((id) => (
+          <select value={settings.watering} onChange={(e) => onChange({ watering: e.target.value as WateringRegime })}>
+            {(Object.keys(WATERING_LABEL) as WateringRegime[]).map((id) => (
               <option key={id} value={id}>{WATERING_LABEL[id]}</option>
             ))}
           </select>

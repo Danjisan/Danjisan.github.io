@@ -15,7 +15,7 @@ import { EMERGED_STAGE, initialPlant } from "../engine/step";
 import { initialStructure } from "../engine/structure";
 import type { PlantStructure } from "../engine/structure";
 import { individualCurves } from "../engine/variation";
-import type { Environment, PlantState, Watering } from "../engine/types";
+import type { Environment, PlantState, Watering, WateringRegime } from "../engine/types";
 import type { LeafLight } from "./plantShape";
 
 export interface PotSettings {
@@ -43,12 +43,44 @@ export interface PotTimeline {
   changes: PotChange[];
 }
 
-export const WATERING_LABEL: Record<Watering, string> = {
+export const WATERING_LABEL: Record<WateringRegime, string> = {
   manual: "Manual (doar „Udă”)",
   low: "Puțină",
   normal: "Normală",
   high: "Multă",
 };
+
+const WATERING_HINT: Record<WateringRegime, string> = {
+  manual: "Acum nu o udă nimeni.",
+  low: "În fiecare dimineață, doar puțină apă: pământul rămâne abia umed.",
+  normal: "În fiecare dimineață, cât să fie pământul umed, dar nu plin de apă.",
+  high: "În fiecare dimineață, până se umple pământul de apă.",
+};
+
+/** Un pahar obișnuit, ca elevul să-și închipuie cantitatea. */
+const GLASS_ML = 200;
+const GLASSES: [number, string][] = [
+  [0.25, "un sfert de pahar"],
+  [0.33, "o treime de pahar"],
+  [0.5, "o jumătate de pahar"],
+  [0.75, "trei sferturi de pahar"],
+  [1, "un pahar"],
+  [1.5, "un pahar și jumătate"],
+  [2, "două pahare"],
+];
+
+export function wateringLabel(w: Watering): string {
+  return typeof w === "number" ? `${w} ml` : WATERING_LABEL[w];
+}
+
+/** Ce înseamnă fiecare udare, sub butoanele din lecții: doar ce faci, nu și dacă îi e bine plantei. */
+export function wateringHint(w: Watering): string {
+  if (typeof w !== "number") return WATERING_HINT[w];
+  if (w === 0) return "Nu o mai uzi deloc.";
+  const off = ([glasses]: [number, string]) => Math.abs(glasses - w / GLASS_ML);
+  const [, amount] = GLASSES.reduce((best, g) => (off(g) < off(best) ? g : best));
+  return `În fiecare dimineață, cam ${amount}.`;
+}
 
 export const STATUS_LABEL: Record<PlantState["status"], string> = {
   growing: "Crește",
@@ -70,7 +102,7 @@ function envPatch(change: Partial<PotSettings>, full: PotSettings): Partial<Envi
   const patch: Partial<Environment> = {};
   if (change.place || change.warmth) Object.assign(patch, placeClimate(full));
   if (change.soil) patch.soilPH = SOILS[change.soil].soilPH;
-  if (change.watering) patch.watering = change.watering;
+  if (change.watering !== undefined) patch.watering = change.watering;
   return patch;
 }
 
@@ -113,7 +145,7 @@ export function settingsAt(pot: PotTimeline, hour: number): PotSettings {
     if (c.at > hour) break;
     if (c.place) s.place = c.place;
     if (c.soil) s.soil = c.soil;
-    if (c.watering) s.watering = c.watering;
+    if (c.watering !== undefined) s.watering = c.watering;
     if (c.warmth) s.warmth = c.warmth;
   }
   return s;

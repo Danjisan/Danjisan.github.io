@@ -466,6 +466,27 @@
   background: var(--reply);
 }
 
+/* Butoanele și, la udare, un rând care spune ce înseamnă varianta aleasă */
+.scene-control {
+  border-radius: 25px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-control .scene-choices {
+  margin: 0;
+  box-shadow: none;
+}
+
+.scene-choices-hint {
+  margin: 0;
+  padding: 2px 16px 10px;
+  font-size: 15px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* Patru părți ale plantei pe un rând */
 .scene-lesson .scene-zones button {
   padding: 0 4px;
@@ -940,6 +961,7 @@
 
   .scene-ruler,
   .scene-choices,
+  .scene-control,
   .scene-award,
   .scene-answer {
     order: 1;
@@ -959,8 +981,13 @@
   }
 
   .scene-choices,
+  .scene-control,
   .scene-award {
     margin-inline: auto;
+  }
+
+  .scene-control {
+    max-width: 24rem;
   }
 
   .scene-count {

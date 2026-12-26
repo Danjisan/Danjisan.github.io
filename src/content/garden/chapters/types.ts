@@ -48,6 +48,8 @@ export type GardenCondition =
   /** Cât amidon mai are sămânța, 0..1 */
   | { is: "min_starch"; pot: string; value: number }
   | { is: "max_starch"; pot: string; value: number }
+  /** Umiditatea pământului, 0..1; la o plantă moartă rămâne cea din ziua în care a murit */
+  | { is: "max_moisture"; pot: string; value: number }
   | { is: "min_health"; pot: string; value: number }
   | { is: "max_health"; pot: string; value: number }
   /** Cât de deschise sunt stomatele, 0..1 */
