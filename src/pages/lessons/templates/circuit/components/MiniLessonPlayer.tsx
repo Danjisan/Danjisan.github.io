@@ -20,7 +20,7 @@ import { useCoachMark } from "../hooks/useCoachMark";
 
 type Meta = Pick<CircuitElectricMetadata, "models" | "simulation">;
 
-interface MiniLessonPlayerProps {
+export interface MiniLessonPlayerProps {
   lesson: MiniLesson;
   number: number;
   metadata: Meta;

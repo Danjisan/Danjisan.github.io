@@ -4,7 +4,7 @@ import { useChapterProgress } from "../hooks/useChapterProgress";
 import { lessonStatuses, STATUS_WORD } from "../lessonStatus";
 import { parseCircuitMetadata } from "../parseMetadata";
 import type { TemplateProps } from "../../types";
-import MiniLessonPlayer from "./MiniLessonPlayer";
+import LessonPlayer from "../../circuit3d/LessonPlayer";
 
 interface CircuitChapterProps extends TemplateProps {
   chapter: Chapter;
@@ -90,7 +90,7 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
       )}
 
       {open && openIndex !== null && (
-        <MiniLessonPlayer
+        <LessonPlayer
           key={open.id}
           lesson={open}
           number={openIndex + 1}

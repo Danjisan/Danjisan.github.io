@@ -1,0 +1,278 @@
+/* „Primul circuit” în 3D: lecțiile și probele. Se încarcă odată cu scena, nu cu restul site-ului. */
+.c3d {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #b98a5c;
+  color: #1d1730;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.c3d-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.c3d-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.c3d-status {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 12px 18px;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.c3d-status[data-empty="true"] {
+  visibility: hidden;
+}
+
+.c3d-fps {
+  position: absolute;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: 16px;
+  margin: 0;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(29, 23, 48, 0.75);
+  color: #fff;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.c3d-actions {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.c3d button {
+  border: 0;
+  background: #fff;
+  color: #1d1730;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(29, 23, 48, 0.25);
+  touch-action: manipulation;
+}
+
+.c3d button:focus-visible {
+  outline: 3px solid #1d1730;
+  outline-offset: 2px;
+}
+
+.c3d-actions button {
+  min-height: 50px;
+  padding: 8px 18px;
+  border-radius: 25px;
+  pointer-events: auto;
+}
+
+.c3d .c3d-delete {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  color: #b3141c;
+}
+
+/* ── Proba 2: LED-ul ── */
+.c3d-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  max-width: 480px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  pointer-events: none;
+}
+
+.c3d-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.c3d-panel button {
+  min-height: 46px;
+  padding: 4px 13px;
+  border-radius: 23px;
+  font-size: 0.95rem;
+  pointer-events: auto;
+}
+
+.c3d-chips {
+  display: flex;
+  gap: 5px;
+}
+
+.c3d-chips--wide button {
+  flex: 1 1 0;
+  min-width: 44px;
+  padding: 4px 0;
+  border-radius: 14px;
+}
+
+.c3d-panel button[data-hot="true"] {
+  color: #a8380a;
+}
+
+.c3d-panel button[aria-pressed="true"] {
+  background: #1d1730;
+  color: #fff;
+}
+
+.c3d-panel button[data-hot="true"][aria-pressed="true"] {
+  background: #a8380a;
+}
+
+.c3d .c3d-pick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-radius: 22px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.c3d-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: 14px;
+  background: #fff;
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.c3d-tag--plus {
+  color: #b3141c;
+}
+
+.c3d-tag--text {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.c3d-fps--high {
+  bottom: calc(136px + env(safe-area-inset-bottom));
+}
+
+.c3d-row button {
+  white-space: nowrap;
+}
+
+/* Telefon culcat: numele nu încap unul lângă altul, rămâne litera. */
+@media (max-height: 500px) {
+  .c3d .c3d-pick {
+    min-width: 44px;
+  }
+
+  .c3d-pick span {
+    display: none;
+  }
+}
+
+/* ── Proba 3: lanterna ── */
+.c3d-actions .c3d-main {
+  margin-left: auto;
+  background: #ffcb3d;
+}
+
+/* Punctul de pe piesă e originea; linia și numele pornesc de acolo. */
+.c3d-callout {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.c3d-callout::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 62px;
+  height: 2px;
+  background: #1d1730;
+}
+
+.c3d-callout span {
+  position: absolute;
+  top: -14px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.c3d-callout--left::before {
+  right: 0;
+}
+
+.c3d-callout--left span {
+  right: 62px;
+}
+
+.c3d-callout--right::before {
+  left: 0;
+}
+
+.c3d-callout--right span {
+  left: 62px;
+}
+
+/* Butonul de pe lanternă: ținta e peste cel desenat, cu un inel care îl arată. */
+.c3d .c3d-press {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 2px rgba(29, 23, 48, 0.35);
+}

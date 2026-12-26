@@ -30,6 +30,11 @@ const ProjectsPage = import.meta.env.DEV
   ? lazy(() => import("./pages/ProjectsPage"))
   : null;
 
+// Probele „Primul circuit” în 3D, tot doar la `npm run dev`.
+const ProbaRoutes = import.meta.env.DEV
+  ? lazy(() => import("./pages/lessons/templates/circuit3d/ProbaRoutes"))
+  : null;
+
 export default function App() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -50,6 +55,16 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <ProjectsPage />
+                </Suspense>
+              }
+            />
+          ) : null}
+          {ProbaRoutes ? (
+            <Route
+              path="/proba/*"
+              element={
+                <Suspense fallback={null}>
+                  <ProbaRoutes />
                 </Suspense>
               }
             />
