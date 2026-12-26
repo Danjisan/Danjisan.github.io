@@ -3,6 +3,7 @@ import {
   BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, SRGBColorSpace, Shape, ShapeGeometry, Vector3,
   type MeshStandardMaterial, type PointLight,
 } from "three";
+import Bike3D from "../bike/Bike3D";
 import { useCalm } from "../calm";
 import { LanternBody } from "../lantern/Lantern3D";
 import { HEAD_FRONT } from "../lantern/lanternLayout";
@@ -11,14 +12,14 @@ import { FrameRig, Moon, NIGHT, Pine, Stars, seeded, type Frame } from "./night"
 
 /**
  * Tabăra de la finalul lecțiilor: e noapte, iar ce ai reparat rămâne aprins.
- * Fiecare lecție adaugă lumina ei; a treia lumină, a lui Mihai, încă lipsește.
+ * Fiecare lecție adaugă lumina ei.
  */
 
 const GROUND = "#2c5a4c";
 const LED_RED = "#ff4a30";
 const LAMP = "#ffbe5c";
 
-export type CampLight = "andrei" | "ana";
+export type CampLight = "andrei" | "ana" | "mihai";
 
 const TENT = { half: 1.15, height: 1.6, depth: 2.3 };
 const DOOR = { half: 0.42, height: 1.1 };
@@ -145,7 +146,9 @@ const PINES: { at: [number, number, number]; size: number }[] = (() => {
 export default function Camp({ insets, lit }: { insets: Insets; lit: CampLight[] }) {
   const lantern = useRef<PointLight>(null);
   const lamp = useRef<PointLight>(null);
+  const headlight = useRef<PointLight>(null);
   const ana = lit.includes("ana");
+  const mihai = lit.includes("mihai");
   return (
     <>
       <color attach="background" args={[NIGHT]} />
@@ -163,7 +166,13 @@ export default function Camp({ insets, lit }: { insets: Insets; lit: CampLight[]
 
       <Tent at={[-0.35, 0, 0.2]} turn={0.42} color="#d9822b" light={lit.includes("andrei") ? lantern : undefined} />
       <Tent at={[1.75, 0, -2.4]} turn={-0.35} color="#4f7f9a" glow="#ff8a1c" light={ana ? lamp : undefined} />
-      <Tent at={[-2.3, 0, -2.9]} turn={0.3} color="#6d8f4e" />
+      <Tent at={[-2.3, 0, -2.9]} turn={0.3} color="#6d8f4e" glow={LAMP} light={mihai ? headlight : undefined} />
+      {mihai && (
+        <group position={[-1.72, 0, -0.95]} rotation={[0, 0.75, 0]} scale={0.5}>
+          <Bike3D lit />
+        </group>
+      )}
+      <pointLight ref={headlight} position={[-1.95, 0.5, -1.35]} color={LAMP} intensity={0} distance={6} decay={1.7} />
 
       {/* Lampa Anei, pe o buturugă, la intrarea ei */}
       <group position={[1.32, 0, -0.72]}>

@@ -8,10 +8,12 @@ import Wire3D from "../Wire3D";
 import type { WireEnd, WireShape } from "../wires";
 import { LED_MAX_A, OHMS, type BoardRun } from "./lampCircuit";
 
-/** Piesele comune celor două mese ale lecției 3; `children` = ce stă pe locul întrerupătorului. */
-export default function BoardParts({ run, color, shapes, marked, held, children }: {
+/** Piesele comune meselor din lecțiile 3 și 4; `children` = ce stă pe locul întrerupătorului. */
+export default function BoardParts({ run, color, led, shapes, marked, held, children }: {
   run: BoardRun;
-  color: LedColor;
+  color?: LedColor;
+  /** În locul LED-ului obișnuit: cel care se ia în mână */
+  led?: ReactNode;
   shapes: WireShape[];
   /** Firul scos în evidență */
   marked?: string | null;
@@ -26,7 +28,7 @@ export default function BoardParts({ run, color, shapes, marked, held, children 
       <group position={[RESISTOR_AT.x, TERMINAL_Y, RESISTOR_AT.z]} rotation={[0, -Math.PI / 2, 0]}>
         <Resistor3D variant="A" ohms={OHMS} current={wire("w3")} danger={false} reach={SIDE_REACH} />
       </group>
-      <group position={[LED_AT.x, 0, LED_AT.z]}><Led3D variant="B" color={color} currentA={run.ledCurrent} maxA={LED_MAX_A} reach={LED_REACH} /></group>
+      {led ?? <group position={[LED_AT.x, 0, LED_AT.z]}><Led3D variant="B" color={color} currentA={run.ledCurrent} maxA={LED_MAX_A} reach={LED_REACH} /></group>}
       <group position={[SWITCH_AT.x, 0, SWITCH_AT.z]}>{children}</group>
       {TERMINALS.map((t) => (
         <mesh key={terminalKey(t)} position={t.position} castShadow>

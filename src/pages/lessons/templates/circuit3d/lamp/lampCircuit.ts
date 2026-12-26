@@ -1,7 +1,7 @@
 import { electricalForNode } from "../../circuit/logic/parts";
 import { simulateCircuit } from "../../circuit/logic/simulateCircuit";
 import { parseCircuitMetadata } from "../../circuit/parseMetadata";
-import type { CircuitEdge, CircuitNode } from "../../circuit/types";
+import type { CircuitEdge, CircuitNode, CircuitTerminalRef } from "../../circuit/types";
 import { initialNodes } from "../layout";
 
 /** Circuitele lecției 3, calculate de simulator: întrerupătorul făcut de tine și lampa Anei. */
@@ -40,6 +40,12 @@ export function runLamp(on: boolean, bypassed: boolean): BoardRun {
   // Firele adevărate sunt la fel, deci și-l împart pe jumătate.
   const half = result.ledCurrent / 2;
   return { ...result, wires: new Map([...result.wires, ["w1", half], ["w2", half], [BYPASS.id, half]]) };
+}
+
+/** Farul bicicletei: același circuit, cu întrerupătorul închis sau deschis și LED-ul pus bine ori invers */
+export function runHeadlight(on: boolean, reversed: boolean): BoardRun {
+  const swap = (t: CircuitTerminalRef): CircuitTerminalRef => (t.nodeId === "led" ? { ...t, terminal: t.terminal === "+" ? "-" : "+" } : t);
+  return run(LAMP_NODES, on, reversed ? LOOP_WIRES.map((w) => ({ ...w, from: swap(w.from), to: swap(w.to) })) : LOOP_WIRES);
 }
 
 /* ── Întrerupătorul făcut de tine: două pioneze și ce pui între ele ── */

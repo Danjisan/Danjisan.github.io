@@ -8,6 +8,7 @@ import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { terminalAt } from "../layout";
+import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
 import { START_VIEW } from "../view";
 import LampStage, { type LampPlace, type PulledWire } from "./LampStage";
@@ -29,7 +30,7 @@ const AT: Record<Phase, { step: number; place: LampPlace }> = {
   knob: { step: 2, place: "tent" },
   camp: { step: 3, place: "camp" },
 };
-const STEPS = 3;
+const STEPS = STEPS_3D["c1-intrerupator"];
 const FIRST: Phase[] = ["gap", "night", "stars", "camp"];
 /** Cât ține trecerea prin întuneric dintr-un loc în altul */
 const CURTAIN_MS = 500;

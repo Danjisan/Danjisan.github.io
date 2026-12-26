@@ -365,3 +365,19 @@
     height: 44px;
   }
 }
+
+/* LED-ul din mână se întoarce trăgând oriunde pe ecran. */
+.c3d-turn {
+  cursor: grab;
+}
+
+.c3d-tag-word {
+  white-space: pre;
+}
+
+/* Pe telefonul culcat LED-ul din mână e mic: rămân doar + și −. */
+@media (max-height: 500px) {
+  .c3d-tag-word {
+    display: none;
+  }
+}

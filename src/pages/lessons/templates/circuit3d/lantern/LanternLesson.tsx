@@ -11,6 +11,7 @@ import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { terminalKey } from "../layout";
+import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
 import { START_VIEW, type View } from "../view";
 import { clipsOn } from "../wires";
@@ -39,7 +40,7 @@ const AT: Record<Phase, { step: number; place: LanternStep }> = {
   lit: { step: 2, place: 0 },
   camp: { step: 3, place: 0 },
 };
-const STEPS = 3;
+const STEPS = STEPS_3D["c1-inchis-deschis"];
 const FIRST: Phase[] = ["closed", "ask", "back", "camp"];
 const EVENING_VIEW: View = { azimuth: MathUtils.degToRad(13), elevation: MathUtils.degToRad(28), zoom: 1.16, x: 0.1, z: -1.7 };
 /** Cât ține trecerea prin întuneric spre tabără */

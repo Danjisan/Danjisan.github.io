@@ -5,6 +5,7 @@ import { lessonStatuses, STATUS_WORD } from "../lessonStatus";
 import { parseCircuitMetadata } from "../parseMetadata";
 import type { TemplateProps } from "../../types";
 import LessonPlayer from "../../circuit3d/LessonPlayer";
+import { stepCount } from "../../circuit3d/lessonSteps";
 
 interface CircuitChapterProps extends TemplateProps {
   chapter: Chapter;
@@ -65,7 +66,7 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
                   <span className="circuit-chapter-item-title">{l.title}</span>
                   <span className="circuit-chapter-item-meta">
                     {"●".repeat(l.difficulty)}
-                    {"○".repeat(3 - l.difficulty)} · {l.steps.length} pași
+                    {"○".repeat(3 - l.difficulty)} · {stepCount(l)} pași
                   </span>
                 </span>
                 <span className="circuit-chapter-item-xp">{XP_BY_DIFFICULTY[l.difficulty]} XP</span>

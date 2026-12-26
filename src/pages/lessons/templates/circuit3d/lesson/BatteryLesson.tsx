@@ -9,6 +9,7 @@ import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
+import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
 import { START_VIEW } from "../view";
 import LessonStage from "./LessonStage";
@@ -18,7 +19,7 @@ import { BATTERY_VIEW, FIXED_WIRES, LAST_WIRE, runLesson } from "./lessonBoard";
  * Lecția „Ce face bateria” în 3D, în cadrul lecțiilor de la fasole. O deschide LessonPlayer, în locul celei 2D.
  */
 
-const STEPS = 3;
+const STEPS = STEPS_3D["c1-bateria"];
 const FULL = [...FIXED_WIRES, LAST_WIRE];
 const FREE_ENDS = [LAST_WIRE.from, LAST_WIRE.to];
 const NO_ENDS: CircuitTerminalRef[] = [];

@@ -9,6 +9,7 @@ const LESSONS_3D: Record<string, LazyExoticComponent<ComponentType<MiniLessonPla
   "c1-bateria": lazy(() => import("./lesson/BatteryLesson")),
   "c1-inchis-deschis": lazy(() => import("./lantern/LanternLesson")),
   "c1-intrerupator": lazy(() => import("./lamp/LampLesson")),
+  "c1-led-sens": lazy(() => import("./bike/BikeLesson")),
 };
 
 let webgl: boolean | undefined;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHAPTER_01 } from "../../../../../content/circuits/chapters/01-primul-circuit";
-import { BYPASS, GAP_IDS, LED_MAX_A, LOOP_WIRES, conducts, runGap, runLamp } from "../lamp/lampCircuit";
+import { BYPASS, GAP_IDS, LED_MAX_A, LOOP_WIRES, conducts, runGap, runHeadlight, runLamp } from "../lamp/lampCircuit";
+import { stepCount } from "../lessonSteps";
 import { canConnect } from "../wires";
 
 describe("întrerupătorul făcut de tine", () => {
@@ -51,5 +52,28 @@ describe("lampa Anei", () => {
   it("firul vinovat e unul care chiar se poate pune, iar lecția e cea din capitol", () => {
     expect(canConnect(LOOP_WIRES, BYPASS.from, BYPASS.to)).toBe(true);
     expect(CHAPTER_01.lessons.some((l) => l.id === "c1-intrerupator")).toBe(true);
+  });
+});
+
+describe("farul bicicletei", () => {
+  it("luminează doar cu LED-ul pus bine și butonul apăsat", () => {
+    expect(runHeadlight(true, false).ledCurrent).toBeGreaterThan(0);
+    expect(runHeadlight(true, false).ledCurrent).toBeLessThanOrEqual(LED_MAX_A);
+    expect(runHeadlight(false, false).ledCurrent).toBe(0);
+  });
+
+  it("cu LED-ul invers nu curge nimic, prin niciun fir", () => {
+    const { wires, ledCurrent } = runHeadlight(true, true);
+    expect(ledCurrent).toBe(0);
+    expect([...wires.values()].every((a) => Math.abs(a) < 1e-6)).toBe(true);
+  });
+});
+
+describe("numărul de pași din lista capitolului", () => {
+  it("e cel al lecției 3D, iar la lecțiile încă în 2D, cel din date", () => {
+    const steps = Object.fromEntries(CHAPTER_01.lessons.map((l) => [l.id, stepCount(l)]));
+    expect(steps).toMatchObject({ "c1-bateria": 3, "c1-inchis-deschis": 3, "c1-intrerupator": 3, "c1-led-sens": 3 });
+    const old = CHAPTER_01.lessons.find((l) => l.id === "c1-rezistor")!;
+    expect(steps["c1-rezistor"]).toBe(old.steps.length);
   });
 });
