@@ -3,7 +3,7 @@ import type { CircuitEdge, CircuitNode, CircuitTerminalRef, TerminalId } from ".
 import { LED_AT, LED_REACH, RESISTOR_AT, SIDE_REACH, SWITCH_AT, TERMINAL_Y, initialNodes, terminalKey, type PartId, type Terminal } from "../layout";
 
 /**
- * Lanterna din proba 3: unde stă fiecare piesă în lanternă și unde ajunge pe masă.
+ * Lanterna lui Andrei: unde stă fiecare piesă în lanternă și unde ajunge pe masă.
  * În lanternă, axa e pe z: capul spre fundul mesei (z negativ), butonul spre elev. Pe masă, locurile sunt cele din proba 1.
  */
 
@@ -214,18 +214,23 @@ export function lanternNodes(on: boolean): CircuitNode[] {
 }
 
 const at = (nodeId: PartId, id: TerminalId): CircuitTerminalRef => ({ nodeId, terminal: id });
-/** Firele care țin loc de arc, bandă și piciorul LED-ului; cel roșu, de la +, e desprins. */
-export const GOOD_WIRES: CircuitEdge[] = [
-  { id: "w1", from: at("res", "a"), to: at("led", "+") },
-  { id: "w2", from: at("led", "-"), to: at("sw", "b") },
-  { id: "w3", from: at("sw", "a"), to: at("bat", "-") },
-];
 export const RED_WIRE_ID = "red";
 export const RED_FROM = at("bat", "+");
 export const GAP_AT = at("res", "b");
-export const redWire = (to: CircuitTerminalRef): CircuitEdge => ({ id: RED_WIRE_ID, from: RED_FROM, to });
+/** Firele care țin loc de arc, bandă, lamelă și piciorul LED-ului. La început, cel roșu e desprins de la `GAP_AT`. */
+export const LANTERN_WIRES: CircuitEdge[] = [
+  { id: "w1", from: at("res", "a"), to: at("led", "+") },
+  { id: "w2", from: at("led", "-"), to: at("sw", "b") },
+  { id: "w3", from: at("sw", "a"), to: at("bat", "-") },
+  { id: RED_WIRE_ID, from: RED_FROM, to: GAP_AT },
+];
 /** Unde stă la început cleștele desprins */
 export const LOOSE_AT = v(-0.55, 0.1, 0.55);
+
+/** Cleștele nu cade sub masă și nu se pierde: rămâne unde l-ai lăsat, în limitele mesei. */
+export const restingAt = (free: Vector3) => free.clone().setY(LOOSE_AT.y).clamp(v(-1.6, 0, -2), v(1.6, 1, 1.9));
+/** Unde ajunge un clește scos cu o atingere: puțin spre mijlocul gol al mesei. */
+export const besideHome = (home: CircuitTerminalRef) => lanternTerminalAt(home).position.clone().lerp(v(0, 0, -0.4), 0.45).setY(LOOSE_AT.y);
 
 /* ── Etichetele ────────────────────────────────────────────────────── */
 

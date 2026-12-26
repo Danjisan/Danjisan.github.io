@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { Canvas, invalidate, useFrame, useThree } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Canvas, invalidate } from "@react-three/fiber";
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3, type Group } from "three";
 import type { CircuitEdge, CircuitTerminalRef } from "../../circuit/types";
 import { Ring } from "../TableScene";
@@ -11,8 +11,9 @@ import Led3D from "../pieces/Led3D";
 import Resistor3D from "../pieces/Resistor3D";
 import { carriedPoint, useTableGestures, type WireDrag } from "../useTableGestures";
 import type { useTableView } from "../useTableView";
-import { applyView, toScreen, type Insets, type View } from "../view";
+import { toScreen, type Insets } from "../view";
 import { canConnect, specOf, wireShapes, type WireSpec } from "../wires";
+import LessonRig from "./LessonRig";
 import HeldBattery, { handStart, type TagId } from "./HeldBattery";
 import { LED_MAX_A, LESSON_BODIES, LESSON_RESISTOR_AT, LESSON_TERMINALS, LOCKED, POLES, RESISTOR_OHMS, lessonTerminalAt, type LessonRun } from "./lessonBoard";
 import "../circuit3d.css";
@@ -22,27 +23,6 @@ import "../circuit3d.css";
 const DRAG_ID = "drag";
 const nothing = () => {};
 const same = (a: CircuitTerminalRef, b: CircuitTerminalRef) => terminalKey(a) === terminalKey(b);
-
-/** Camera, cu locul lăsat de interfață: când textul crește, scena se mută lin, nu sare. */
-function Rig({ view, target, insets, onFrame }: { view: RefObject<View>; target: Insets; insets: RefObject<Insets>; onFrame: () => void }) {
-  const camera = useThree((s) => s.camera) as PerspectiveCamera;
-  const ready = useRef(false);
-  useEffect(() => invalidate(), [target]);
-  useFrame(({ size }, dt) => {
-    const now = insets.current;
-    const k = ready.current ? 1 - Math.exp(-9 * Math.min(dt, 0.05)) : 1;
-    // Prima măsurătoare se aplică direct
-    if (target.top > 0) ready.current = true;
-    const next = { top: MathUtils.lerp(now.top, target.top, k), bottom: MathUtils.lerp(now.bottom, target.bottom, k) };
-    const near = Math.abs(next.top - target.top) + Math.abs(next.bottom - target.bottom) < 0.5;
-    insets.current = near ? target : next;
-    applyView(camera, view.current, { ...size, insets: insets.current });
-    if (!near) invalidate();
-  }, -2);
-  // La urmă, după ce s-au mișcat toate: etichetele HTML urmează scena.
-  useFrame(onFrame, -0.5);
-  return null;
-}
 
 /** Restul circuitului intră pe masă dinspre spate. */
 function Arriving({ here, onArrived, children }: { here: boolean; onArrived: (arrived: boolean) => void; children: React.ReactNode }) {
@@ -181,7 +161,7 @@ export default function LessonStage({ camera: table, insets: target, alone, held
       <div ref={surface} className="c3d-surface">
         <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           <color attach="background" args={[WOOD]} />
-          <Rig view={view} target={target} insets={insets} onFrame={placeTags} />
+          <LessonRig view={view} target={target} insets={insets} onFrame={placeTags} />
           {showFps && <FpsMeter output={fps} />}
           <StageLights evening={evening} />
           <Table />

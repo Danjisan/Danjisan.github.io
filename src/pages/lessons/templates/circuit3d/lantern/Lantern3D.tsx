@@ -98,6 +98,16 @@ function Half({ half }: { half: keyof typeof HALF_START }) {
   );
 }
 
+/** Lanterna închisă, văzută de departe; axa e pe z, cu capul spre z negativ. */
+export function LanternBody() {
+  return (
+    <>
+      <Half half="low" />
+      <Half half="up" />
+    </>
+  );
+}
+
 /* ── Piesele care nu erau pe masa din proba 2 ──────────────────────── */
 
 /** Învelișul unei celule, desfășurat: pe lat e înconjurul ei, sus e capătul +. */

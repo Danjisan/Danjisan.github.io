@@ -5,7 +5,6 @@ import { Route, Routes } from "react-router-dom";
 
 const Wires = lazy(() => import("./Circuit3DProbaPage"));
 const Pieces = lazy(() => import("./pieces/PiecesProbaPage"));
-const Lantern = lazy(() => import("./lantern/LanternProbaPage"));
 const Lesson = lazy(() => import("./lesson/BatteryLessonPage"));
 const Chapter = lazy(() => import("./ChapterProbaPage"));
 
@@ -15,7 +14,6 @@ export default function ProbaRoutes() {
       <Routes>
         <Route path="circuit-3d" element={<Wires />} />
         <Route path="piese-3d" element={<Pieces />} />
-        <Route path="lanterna-3d" element={<Lantern />} />
         <Route path="lectie-3d" element={<Lesson />} />
         <Route path="capitol" element={<Chapter />} />
       </Routes>

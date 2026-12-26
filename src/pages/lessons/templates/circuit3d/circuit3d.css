@@ -212,7 +212,7 @@
   }
 }
 
-/* ── Proba 3: lanterna ── */
+/* ── Lanterna ── */
 .c3d-actions .c3d-main {
   margin-left: auto;
   background: #ffcb3d;
@@ -264,7 +264,7 @@
 }
 
 /* Butonul de pe lanternă: ținta e peste cel desenat, cu un inel care îl arată. */
-.c3d .c3d-press {
+.c3d-press.c3d-press {
   position: absolute;
   top: 0;
   left: 0;
@@ -275,4 +275,25 @@
   border-radius: 50%;
   background: transparent;
   box-shadow: 0 0 0 2px rgba(29, 23, 48, 0.35);
+}
+
+/* Trecerea de la masă la tabără: se întunecă, apoi se vede noaptea. */
+.c3d-curtain {
+  position: absolute;
+  inset: 0;
+  background: #101c38;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+
+.c3d-curtain[data-down="true"] {
+  opacity: 1;
+}
+
+.c3d-notice {
+  max-width: 340px;
+  padding: 24px;
+  text-align: center;
+  line-height: 1.5;
 }

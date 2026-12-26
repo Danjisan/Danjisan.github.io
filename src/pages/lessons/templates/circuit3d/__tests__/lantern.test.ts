@@ -3,12 +3,12 @@ import { PerspectiveCamera } from "three";
 import type { CircuitTerminalRef } from "../../circuit/types";
 import { LED_AT, terminalKey } from "../layout";
 import {
-  BUTTON_A, BUTTON_B, CELL, CELLS_MINUS, CELLS_PLUS, GAP_AT, HEAD_FRONT, LANTERN_TERMINALS, LED_MINUS, LED_PLUS, LINKS, LOOSE_AT, POSES, RED_FROM,
+  BUTTON_A, BUTTON_B, CELL, CELLS_MINUS, CELLS_PLUS, HEAD_FRONT, LANTERN_TERMINALS, LED_MINUS, LED_PLUS, LINKS, LOOSE_AT, POSES, RED_FROM, LANTERN_WIRES, besideHome,
   RES_A, RES_B, SHELL, WALL, lanternTerminalAt, linkCurve, place, poseAt, type LinkId,
 } from "../lantern/lanternLayout";
-import { LED_MAX_A, runLantern, tryClip } from "../lantern/repair";
+import { BROKEN, LED_MAX_A, pullOff, runLantern, tryClip, wiresWithout } from "../lantern/repair";
 import { START_VIEW, applyView, toScreen } from "../view";
-import { wireShapes } from "../wires";
+import { specOf, wireShapes, type WireSpec } from "../wires";
 
 describe("lanterna", () => {
   it("piesele pornesc din lanternă și ajung exact la locul lor de pe masă", () => {
@@ -54,19 +54,54 @@ describe("lanterna", () => {
   });
 
   it("la 4,5 V și 100 Ω, LED-ul luminează fără să se ardă, iar cu cleștele desprins nu", () => {
-    const { ledCurrent } = runLantern(true, GAP_AT);
+    const { ledCurrent } = runLantern(true, LANTERN_WIRES);
     expect(ledCurrent).toBeGreaterThan(0.015);
     expect(ledCurrent).toBeLessThan(LED_MAX_A);
-    expect(runLantern(true, null).ledCurrent).toBe(0);
-    expect(runLantern(false, GAP_AT).ledCurrent).toBe(0);
+    expect(runLantern(true, wiresWithout(BROKEN.id)).ledCurrent).toBe(0);
+    expect(runLantern(false, LANTERN_WIRES).ledCurrent).toBe(0);
   });
 
   it("cleștele roșu ține doar la rezistor; în rest spunem ce s-ar întâmpla", () => {
-    const at = (nodeId: string, terminal: string) => tryClip({ nodeId, terminal } as CircuitTerminalRef);
+    const at = (nodeId: string, terminal: string) => tryClip(BROKEN, { nodeId, terminal } as CircuitTerminalRef);
     expect(at("res", "b")).toBe("works");
     expect(at("res", "a")).toBe("burns");
     expect(at("led", "+")).toBe("burns");
     for (const [n, t] of [["led", "-"], ["sw", "a"], ["sw", "b"]]) expect(at(n, t)).toBe("short");
+  });
+
+  it("oricare fir ai scoate, LED-ul se stinge și nu mai curge nimic nicăieri", () => {
+    for (const { id } of LANTERN_WIRES) {
+      const { ledCurrent, currents } = runLantern(true, wiresWithout(id));
+      expect(ledCurrent, id).toBe(0);
+      for (const current of currents.values()) expect(Math.abs(current), id).toBeLessThan(1e-6);
+    }
+  });
+
+  it("orice clește scos merge pus la loc, iar în alt loc nu trece drept reparat", () => {
+    for (const { id } of LANTERN_WIRES) for (const end of ["from", "to"] as const) {
+      const wire = pullOff(id, end);
+      for (const { nodeId, terminal } of LANTERN_TERMINALS) {
+        const key = terminalKey({ nodeId, terminal });
+        if (key === terminalKey(wire.fixed)) continue;
+        expect(tryClip(wire, { nodeId, terminal }) === "works", `${id} ${end} ${key}`).toBe(key === terminalKey(wire.home));
+      }
+    }
+  });
+
+  it("un clește scos cu o atingere stă la loc de deget față de capete", () => {
+    const phone = { width: 375, height: 812 };
+    const camera = new PerspectiveCamera();
+    applyView(camera, START_VIEW, phone);
+    for (const { id } of LANTERN_WIRES) for (const end of ["from", "to"] as const) {
+      const wire = pullOff(id, end);
+      const spec: WireSpec = { id, from: { terminal: wire.fixed }, to: { free: besideHome(wire.home) } };
+      const shape = wireShapes([...wiresWithout(id).map(specOf), spec], lanternTerminalAt).find((s) => s.id === id)!;
+      const grip = toScreen(shape.to.grip, camera, phone);
+      for (const t of LANTERN_TERMINALS) {
+        const p = toScreen(t.position, camera, phone);
+        expect(Math.hypot(p.x - grip.x, p.y - grip.y), `${id} ${end} ${terminalKey(t)}`).toBeGreaterThan(40);
+      }
+    }
   });
 
   it("cleștele desprins se apucă de mijloc, nu doar de coadă", () => {
