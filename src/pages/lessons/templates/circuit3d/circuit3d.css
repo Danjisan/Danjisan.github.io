@@ -353,11 +353,21 @@
   filter: drop-shadow(0 0 2px rgba(29, 23, 48, 0.8));
 }
 
+.c3d-knob--wide {
+  width: 176px;
+  height: 176px;
+}
+
 /* Telefon culcat: lampa e mai mică, deci și țintele, ca să nu se acopere una pe alta. */
 @media (max-height: 500px) {
   .c3d-knob {
     width: 54px;
     height: 54px;
+  }
+
+  .c3d-knob--wide {
+    width: 84px;
+    height: 84px;
   }
 
   .c3d-press.c3d-press {

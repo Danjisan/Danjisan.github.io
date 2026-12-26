@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { MathUtils } from "three";
 import { TAP_SLOP } from "../picking";
 
-/** Ținta degetului pentru butonul rotativ de pe lampă: îl învârți în cerc sau îl tragi în lateral. */
+/** Ținta degetului pentru un buton rotativ: îl învârți în cerc sau îl tragi în lateral. */
 
 /** De la un capăt la altul */
 const FULL_TURN = MathUtils.degToRad(270);
@@ -19,7 +19,7 @@ interface Drag {
   amount: number;
 }
 
-export default function KnobTouch({ ref, amount, onChange }: { ref: Ref<HTMLDivElement>; amount: number; onChange: (amount: number) => void }) {
+export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wide = false, amount, onChange }: { ref: Ref<HTMLDivElement>; label?: string; /** Inelul cuprinde o piesă mai mare decât butonul */ wide?: boolean; amount: number; onChange: (amount: number) => void }) {
   const drag = useRef<Drag | null>(null);
   const set = (next: number) => onChange(MathUtils.clamp(next, 0, 1));
 
@@ -60,10 +60,10 @@ export default function KnobTouch({ ref, amount, onChange }: { ref: Ref<HTMLDivE
   return (
     <div
       ref={ref}
-      className="c3d-knob"
+      className={`c3d-knob${wide ? " c3d-knob--wide" : ""}`}
       role="slider"
       tabIndex={0}
-      aria-label="Butonul rotund al lămpii"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(amount * 100)}

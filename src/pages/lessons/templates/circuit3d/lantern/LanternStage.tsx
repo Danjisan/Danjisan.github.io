@@ -168,7 +168,7 @@ export default function LanternStage({
                 repaired={repaired}
                 onSettled={onSettled}
               />
-              <Evening dark={evening} on={evening && run.ledCurrent > 0} />
+              <Evening dark={evening} level={evening && run.ledCurrent > 0 ? 1 : 0} />
               {shapes.map((shape) => (
                 <Wire3D
                   key={shape.id}

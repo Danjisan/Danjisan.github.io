@@ -87,13 +87,15 @@ function gableGeometry(door: boolean): ShapeGeometry {
   return geometry;
 }
 
-function Tent({ at, turn, color, glow: glowColor = LED_RED, light }: {
+function Tent({ at, turn, color, glow: glowColor = LED_RED, light, level: bright = 1 }: {
   at: [number, number, number];
   turn: number;
   color: string;
   glow?: string;
   /** Lumina de la intrare; lipsește = cortul e în întuneric */
   light?: RefObject<PointLight | null>;
+  /** Cât de tare luminează, 0…1 */
+  level?: number;
 }) {
   const parts = useMemo(() => [slopeGeometry(1), slopeGeometry(-1), gableGeometry(true), gableGeometry(false)], []);
   const glow = useMemo(glowTexture, []);
@@ -103,7 +105,7 @@ function Tent({ at, turn, color, glow: glowColor = LED_RED, light }: {
   }, [parts, glow]);
   const cloth = useRef<(MeshStandardMaterial | null)[]>([]);
   const lit = Boolean(light);
-  useCalm(lit ? 1 : 0, (level) => {
+  useCalm(lit ? bright : 0, (level) => {
     for (const material of cloth.current) if (material) material.emissiveIntensity = 1.15 * level;
     if (light?.current) light.current.intensity = 9 * level;
   }, 0);
@@ -143,7 +145,12 @@ const PINES: { at: [number, number, number]; size: number }[] = (() => {
   });
 })();
 
-export default function Camp({ insets, lit }: { insets: Insets; lit: CampLight[] }) {
+export default function Camp({ insets, lit, andrei = 1 }: {
+  insets: Insets;
+  lit: CampLight[];
+  /** Cât luminează lanterna lui Andrei, 0…1 */
+  andrei?: number;
+}) {
   const lantern = useRef<PointLight>(null);
   const lamp = useRef<PointLight>(null);
   const headlight = useRef<PointLight>(null);
@@ -164,7 +171,7 @@ export default function Camp({ insets, lit }: { insets: Insets; lit: CampLight[]
       </mesh>
       {PINES.map((p) => <Pine key={p.at[0]} {...p} />)}
 
-      <Tent at={[-0.35, 0, 0.2]} turn={0.42} color="#d9822b" light={lit.includes("andrei") ? lantern : undefined} />
+      <Tent at={[-0.35, 0, 0.2]} turn={0.42} color="#d9822b" light={lit.includes("andrei") ? lantern : undefined} level={andrei} />
       <Tent at={[1.75, 0, -2.4]} turn={-0.35} color="#4f7f9a" glow="#ff8a1c" light={ana ? lamp : undefined} />
       <Tent at={[-2.3, 0, -2.9]} turn={0.3} color="#6d8f4e" glow={LAMP} light={mihai ? headlight : undefined} />
       {mihai && (

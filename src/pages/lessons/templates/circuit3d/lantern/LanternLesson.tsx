@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { MathUtils, type Vector3 } from "three";
+import type { Vector3 } from "three";
 import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import type { MiniLessonPlayerProps } from "../../circuit/components/MiniLessonPlayer";
@@ -13,11 +13,11 @@ import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { terminalKey } from "../layout";
 import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
-import { START_VIEW, type View } from "../view";
+import { START_VIEW } from "../view";
 import { clipsOn } from "../wires";
 import type { LanternStep } from "./Lantern3D";
 import LanternStage from "./LanternStage";
-import { CUT_CALLOUTS, GAP_AT, LANTERN_WIRES, LOOSE_AT, RED_FROM, TABLE_CALLOUTS, besideHome, restingAt, type Callout } from "./lanternLayout";
+import { CUT_CALLOUTS, EVENING_VIEW, GAP_AT, LANTERN_WIRES, LOOSE_AT, RED_FROM, TABLE_CALLOUTS, besideHome, restingAt, type Callout } from "./lanternLayout";
 import { BROKEN, pullOff, tryClip, type Attempt, type LooseWire } from "./repair";
 
 /**
@@ -42,7 +42,6 @@ const AT: Record<Phase, { step: number; place: LanternStep }> = {
 };
 const STEPS = STEPS_3D["c1-inchis-deschis"];
 const FIRST: Phase[] = ["closed", "ask", "back", "camp"];
-const EVENING_VIEW: View = { azimuth: MathUtils.degToRad(13), elevation: MathUtils.degToRad(28), zoom: 1.16, x: 0.1, z: -1.7 };
 /** Cât ține trecerea prin întuneric spre tabără */
 const CURTAIN_MS = 500;
 const NO_CALLOUTS: Callout[] = [];

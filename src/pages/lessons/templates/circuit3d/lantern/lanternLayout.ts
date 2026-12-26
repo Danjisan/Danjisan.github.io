@@ -1,4 +1,5 @@
 import { CubicBezierCurve3, Euler, MathUtils, Quaternion, Vector3 } from "three";
+import type { View } from "../view";
 import type { CircuitEdge, CircuitNode, CircuitTerminalRef, TerminalId } from "../../circuit/types";
 import { LED_AT, LED_REACH, RESISTOR_AT, SIDE_REACH, SWITCH_AT, TERMINAL_Y, initialNodes, terminalKey, type PartId, type Terminal } from "../layout";
 
@@ -20,6 +21,8 @@ export const SHELL: [number, number][] = [
   [-1.38, 0.34], [-1.8, 0.64], [-2.1, 0.68], [-2.62, 0.68], [-2.7, 0.65],
 ];
 export const HEAD_FRONT = -2.66;
+/** Seara, din spatele lanternei: se vede și peretele pe care îl luminează */
+export const EVENING_VIEW: View = { azimuth: MathUtils.degToRad(13), elevation: MathUtils.degToRad(28), zoom: 1.16, x: 0.1, z: -1.7 };
 
 /** Capul e mai gros decât coada, deci lanterna stă puțin înclinată, sprijinită pe amândouă. */
 const TILT = new Quaternion().setFromEuler(new Euler(0.0667, 0, 0));

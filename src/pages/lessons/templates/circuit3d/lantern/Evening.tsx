@@ -8,7 +8,7 @@ import { HEAD_FRONT, LANTERN_FRAME } from "./lanternLayout";
 
 const WALL_Z = -5.6;
 
-export default function Evening({ dark, on }: { dark: boolean; on: boolean }) {
+export default function Evening({ dark, level: light }: { dark: boolean; /** Cât luminează lanterna, 0…1 */ level: number }) {
   const wall = useRef<Mesh>(null);
   const spot = useRef<SpotLight>(null);
   const glow = useRef<Mesh>(null);
@@ -20,7 +20,7 @@ export default function Evening({ dark, on }: { dark: boolean; on: boolean }) {
     wall.current.visible = level > 0;
     (wall.current.material as MeshStandardMaterial).opacity = level;
   });
-  useCalm(on ? 1 : 0, (level) => {
+  useCalm(light, (level) => {
     if (spot.current) spot.current.intensity = 17 * level * level;
     if (glow.current) {
       glow.current.visible = level > 0;

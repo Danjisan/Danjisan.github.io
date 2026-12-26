@@ -72,8 +72,8 @@ describe("farul bicicletei", () => {
 describe("numărul de pași din lista capitolului", () => {
   it("e cel al lecției 3D, iar la lecțiile încă în 2D, cel din date", () => {
     const steps = Object.fromEntries(CHAPTER_01.lessons.map((l) => [l.id, stepCount(l)]));
-    expect(steps).toMatchObject({ "c1-bateria": 3, "c1-inchis-deschis": 3, "c1-intrerupator": 3, "c1-led-sens": 3 });
-    const old = CHAPTER_01.lessons.find((l) => l.id === "c1-rezistor")!;
-    expect(steps["c1-rezistor"]).toBe(old.steps.length);
+    expect(steps).toMatchObject({ "c1-bateria": 3, "c1-inchis-deschis": 3, "c1-intrerupator": 3, "c1-led-sens": 3, "c1-rezistor": 3 });
+    const old = CHAPTER_01.lessons.find((l) => l.id === "c1-singur")!;
+    expect(steps["c1-singur"]).toBe(old.steps.length);
   });
 });
