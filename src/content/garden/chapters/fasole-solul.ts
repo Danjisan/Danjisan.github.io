@@ -12,29 +12,61 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       title: "Ajutoarele din rădăcini",
       text:
         "Ca să facă frunze verzi, planta are nevoie și de azot. Fasolea îl primește de la niște bacterii care " +
-        "locuiesc în rădăcinile ei, în bobițe numite nodozități.",
+        "locuiesc în rădăcinile ei, în umflături mici numite nodozități.",
       aside:
         "Aerul e plin de azot, dar plantele nu îl pot folosi direct. Bacteriile din nodozități (Rhizobium) pot: îl " +
         "iau din aer și îl dau plantei, iar planta le dă zahăr. Amândouă câștigă.",
       lab: { pots: [{ id: "B", place: "pervaz" }], day: 30 },
+      scene: {
+        lead: "Ca să fie verde, planta are nevoie de azot. Îl primește prin nodozități, umflăturile mici de pe rădăcină.",
+        ask: "Atinge una, ca să vezi ce e în ea.",
+        spot: {
+          zone: "nodule",
+          lens: true,
+          label: "Vezi nodozitatea la microscop",
+          text: "Bastonașele din celulele roz sunt bacterii bune.",
+          strong: "Ele iau azotul din aer și îl dau plantei, iar planta le dă zahăr.",
+        },
+      },
+    },
+    {
+      kind: "measure",
+      id: "ph-metrul",
+      tool: "ph",
+      goal: "Două ghivece cu pământ diferit. Ai primit un pH-metru: îți arată cât de acid e pământul. Măsoară-le pe amândouă.",
+      lab: {
+        pots: [
+          { id: "A", name: "Solul 1", place: "pervaz", soil: "acid" },
+          { id: "B", name: "Solul 2", place: "pervaz", soil: "neutru" },
+        ],
+        day: 0,
+        hide_soil: true,
+      },
+      explain_after:
+        "În ghiveciul A pământul e acid. pH-ul mic înseamnă acid, ca zeama de lămâie; 7 e neutru, ca apa curată; peste 7 e bazic, ca apa cu săpun. " +
+        "Bacteriile din nodozități trăiesc greu în pământ acid.",
+      scene: {
+        lead: "Ai primit un pH-metru: arată cât de acid e solul, adică pământul.",
+        ask: "Atinge fiecare ghiveci ca să măsori.",
+        explain: "Solul acid e acru, ca zeama de lămâie. Bacteriile bune trăiesc greu în el; le place cel neutru.",
+      },
     },
     {
       kind: "predict",
       id: "acid-sau-neutru",
       question:
-        "Două semințe la fel, pe pervaz, udate la fel. Doar pământul din ghivece e diferit. Cum vor fi plantele după o lună?",
+        "Două semințe la fel, pe pervaz, udate la fel. Doar că A stă în pământ acid, iar B în pământ neutru. Cum va fi planta A după o lună?",
       lab: {
         pots: [
-          { id: "A", place: "pervaz", soil: "acid" },
-          { id: "B", place: "pervaz", soil: "neutru" },
+          { id: "A", name: "Sol acid", place: "pervaz", soil: "acid" },
+          { id: "B", name: "Sol neutru", place: "pervaz", soil: "neutru" },
         ],
         day: 0,
-        hide_soil: true,
       },
       options: [
-        { text: "La fel: au aceeași lumină și apă" },
-        { text: "Una va rămâne mai mică și mai galbenă", correct: true },
-        { text: "Una va muri" },
+        { text: "La fel ca B: au aceeași lumină și apă", short: "La fel ca cealaltă" },
+        { text: "Mai mică și mai galbenă", correct: true },
+        { text: "Va muri" },
       ],
       run_to_day: 30,
       truth: [
@@ -46,24 +78,12 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       ],
       explain_after:
         "La început au crescut la fel, din rezerva seminței. Apoi planta A a rămas în urmă, iar frunzele ei de jos " +
-        "s-au îngălbenit, deși are lumină și apă. Hai să aflăm ce are pământul ei.",
-    },
-    {
-      kind: "measure",
-      id: "ph-metrul",
-      tool: "ph",
-      goal: "Ce are pământul plantei A? Ai primit un pH-metru: îți arată cât de acid e pământul. Măsoară ambele ghivece.",
-      lab: {
-        pots: [
-          { id: "A", place: "pervaz", soil: "acid" },
-          { id: "B", place: "pervaz", soil: "neutru" },
-        ],
-        day: 30,
-        hide_soil: true,
+        "s-au îngălbenit, deși are lumină și apă. Hai să vedem ce s-a întâmplat în rădăcinile ei.",
+      scene: {
+        lead: "Două semințe la fel, cu aceeași lumină și apă, dar în soluri diferite.",
+        ask: "Cum va fi planta din solul acid?",
+        explain: "A crescut mai puțin și e gălbuie, deși are lumină și apă. Hai să vedem ce s-a întâmplat la rădăcină.",
       },
-      explain_after:
-        "Planta A stă în pământ acid. pH-ul mic înseamnă acid, ca zeama de lămâie; 7 e neutru, ca apa curată; peste 7 e bazic, ca apa cu săpun. " +
-        "Fasolea crește cel mai bine cam între 6 și 7.",
     },
     {
       kind: "microscope",
@@ -71,8 +91,8 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       goal: "Ce s-a întâmplat în rădăcini? Uită-te la nodozitățile celor două plante. Bacteriile bune dau celulelor culoarea roz.",
       lab: {
         pots: [
-          { id: "A", place: "pervaz", soil: "acid" },
-          { id: "B", place: "pervaz", soil: "neutru" },
+          { id: "A", name: "Sol acid", place: "pervaz", soil: "acid" },
+          { id: "B", name: "Sol neutru", place: "pervaz", soil: "neutru" },
         ],
         day: 30,
       },
@@ -81,9 +101,9 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       look_for: "Câte celule roz, pline de bacterii, vezi aici? Uită-te și la cealaltă plantă.",
       question: "De ce s-a îngălbenit planta A?",
       options: [
-        { text: "Are prea multe bacterii, care îi iau hrana" },
-        { text: "Pământul acid i-a ars frunzele" },
-        { text: "Are puține bacterii, deci primește puțin azot", correct: true },
+        { text: "Are prea multe bacterii, care îi iau hrana", short: "Prea multe bacterii îi iau hrana" },
+        { text: "Pământul acid i-a ars frunzele", short: "Solul acid i-a ars frunzele" },
+        { text: "Are puține bacterii, deci primește puțin azot", short: "Puține bacterii, deci puțin azot", correct: true },
       ],
       truth: [
         { is: "max_nodulation", pot: "A", value: 0.35 },
@@ -92,6 +112,12 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       explain_after:
         "În pământ acid, bacteriile Rhizobium trăiesc greu, așa că nodozitățile plantei A sunt aproape goale. Așa " +
         "primește puțin azot, iar puținul pe care îl are îl mută din frunzele vechi în cele noi.",
+      scene: {
+        look: "Planta din solul acid e mică și gălbuie. Atinge o nodozitate, ca să vezi bacteriile din ea.",
+        lead: "Celulele roz sunt pline cu bacterii bune.",
+        ask: "De ce s-a îngălbenit planta din solul acid?",
+        explain: "În solul acid bacteriile trăiesc greu, deci planta primește puțin azot. Fără azot, frunzele nu rămân verzi.",
+      },
     },
     {
       kind: "experiment",
@@ -100,7 +126,7 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       lab: {
         pots: [
           { id: "A", place: "pervaz", soil: "acid" },
-          { id: "B", place: "pervaz", soil: "neutru" },
+          { id: "B", name: "Sol neutru", place: "pervaz", soil: "neutru" },
         ],
         day: 30,
       },
@@ -124,10 +150,29 @@ export const LESSON_SOLUL: GardenMiniLesson = {
       ],
       explain_fail: "Planta nu și-a revenit. Încearcă alt pământ.",
       solution: { day: 30, option: "neutru" },
+      scene: {
+        lead: "Solul poate fi acid, neutru sau bazic. Bazic e opusul lui acid.",
+        ask: "Alege unul mai bun pentru planta ta, apoi pornește timpul.",
+        explain: "În solul neutru bacteriile s-au înmulțit și i-au dat azot. Grădinarii presară var peste solul prea acid.",
+        hints: [
+          "Pornește pH-metrul din dreapta și încearcă fiecare sol. Apa cu săpun, de exemplu, e bazică.",
+          "Bacteriilor le place solul nici prea acid, nici prea bazic. Cealaltă plantă stă în sol neutru.",
+        ],
+      },
     },
   ],
   summary:
     "Bacteriile din nodozități îi dau fasolei azot, iar fasolea le dă zahăr. În pământ prea acid sau prea bazic " +
     "bacteriile trăiesc greu, iar planta rămâne mică și galbenă.",
   unlocksTools: ["ph"],
+  scene_end: {
+    lab: {
+      pots: [
+        { id: "A", place: "pervaz", soil: "acid", later: [{ day: 30, soil: "neutru" }] },
+        { id: "B", name: "Sol neutru", place: "pervaz", soil: "neutru" },
+      ],
+      day: 50,
+    },
+    text: "Bacteriile din rădăcini îi dau fasolei azot, ca să fie verde. În solul prea acid sau prea bazic ele trăiesc greu.",
+  },
 };

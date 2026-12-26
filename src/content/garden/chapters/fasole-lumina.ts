@@ -17,6 +17,17 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         "Substanța verde din frunze se numește clorofilă: ea prinde lumina. " +
         "Felul în care planta își face hrana cu ajutorul luminii se numește fotosinteză.",
       lab: { pots: [{ id: "B", place: "pervaz" }], day: 20 },
+      scene: {
+        lead: "O plantă nu mănâncă: își face singură hrana, din lumină, apă și aer.",
+        ask: "Atinge punctul de pe frunză, ca să vezi unde.",
+        spot: {
+          zone: "leaf",
+          lens: true,
+          label: "Vezi frunza la microscop",
+          text: "Ovalele verzi din celule se numesc cloroplaste.",
+          strong: "Ele prind lumina și fac hrana plantei: asta e fotosinteza.",
+        },
+      },
     },
     {
       kind: "predict",
@@ -30,8 +41,8 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         day: 0,
       },
       options: [
-        { text: "Cea de pe pervaz" },
-        { text: "Cea din dulap", correct: true },
+        { text: "Cea de pe pervaz", pot: "B" },
+        { text: "Cea din dulap", correct: true, pot: "A" },
         { text: "Sunt la fel" },
       ],
       run_to_day: 14,
@@ -43,6 +54,11 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       explain_after:
         "Cea din dulap e mai înaltă, dar palidă și subțire. În întuneric, răsadul își folosește rezerva " +
         "ca să se lungească repede, căutând lumina. Pe pervaz crește mai încet, dar e verde și puternic.",
+      scene: {
+        lead: "Două semințe la fel. După două săptămâni,",
+        ask: "care plantă e mai înaltă?",
+        explain: "La întuneric, răsadul se lungește repede ca să caute lumina. De aceea cel din dulap e mai înalt, dar palid.",
+      },
     },
     {
       kind: "measure",
@@ -59,6 +75,11 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       explain_after:
         "În dulap e întuneric: planta nu își poate face hrana și trăiește doar din rezervă. " +
         "Pe pervaz primește 12 ore de lumină pe zi.",
+      scene: {
+        lead: "Ai primit un luxmetru: arată câtă lumină primește un loc.",
+        ask: "Atinge fiecare ghiveci ca să măsori.",
+        explain: "Fără lumină, planta din dulap nu își poate face hrana. Trăiește doar din rezerva din sămânță.",
+      },
     },
     {
       kind: "microscope",
@@ -75,17 +96,23 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       look_at: ["A", "B"],
       question: "De ce e palidă planta din dulap?",
       options: [
-        { text: "Celulele ei au foarte puține cloroplaste verzi", correct: true },
-        { text: "Frunza ei are mai puține celule" },
-        { text: "Celulele ei sunt mai mici" },
+        { text: "Celulele ei au foarte puține cloroplaste verzi", short: "Are puține cloroplaste verzi", correct: true },
+        { text: "Frunza ei are mai puține celule", short: "Are mai puține celule" },
+        { text: "Celulele ei sunt mai mici", short: "Are celule mai mici" },
       ],
       truth: [
         { is: "max_chlorophyll", pot: "A", value: 0.2 },
         { is: "min_chlorophyll", pot: "B", value: 0.75 },
       ],
       explain_after:
-        "Cloroplastele sunt boabele verzi din celule: în ele se face fotosinteza. La întuneric planta nu le " +
+        "Cloroplastele sunt ovalele verzi din celule: în ele se face fotosinteza. La întuneric planta nu le " +
         "înverzește, așa că frunza rămâne gălbuie și nu își poate face hrana.",
+      scene: {
+        look: "Una e palidă, alta e verde. Atinge punctul de pe o frunză, ca să vezi celulele la microscop.",
+        lead: "Caută cloroplastele, ovalele verzi din celule.",
+        ask: "De ce e palidă planta din dulap?",
+        explain: "La întuneric, cloroplastele nu se înverzesc. Frunza rămâne palidă și planta nu-și poate face hrana.",
+      },
     },
     {
       kind: "experiment",
@@ -125,10 +152,29 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       ],
       explain_fail: "Planta nu și-a revenit. Încearcă alt loc sau mut-o mai devreme.",
       solution: { day: 14, option: "pervaz" },
+      scene: {
+        lead: "Planta din dulap e slăbită.",
+        ask: "Mut-o unde crezi că îi e mai bine, apoi pornește timpul.",
+        explain: "La lumină, frunzele s-au înverzit și planta crește din nou. Acum își face singură hrana.",
+        hints: [
+          "Pornește luxmetrul din dreapta, mută planta și vezi câtă lumină primește în fiecare loc.",
+          "Cealaltă plantă stă pe pervaz și e verde. Acolo primește 12 ore de lumină pe zi.",
+        ],
+      },
     },
   ],
   summary:
     "Plantele au nevoie de lumină ca să își facă hrana (fotosinteză), în cloroplastele din frunze. " +
     "Fără lumină, răsadul se lungește, rămâne palid și moare când i se termină rezerva din sămânță.",
   unlocksTools: ["luxmeter"],
+  scene_end: {
+    lab: {
+      pots: [
+        { id: "A", place: "dulap", later: [{ day: 14, place: "pervaz" }] },
+        { id: "B", place: "pervaz" },
+      ],
+      day: 28,
+    },
+    text: "Frunzele verzi fac hrana plantei din lumină. Fără lumină, planta se lungește, pălește și, până la urmă, moare.",
+  },
 };

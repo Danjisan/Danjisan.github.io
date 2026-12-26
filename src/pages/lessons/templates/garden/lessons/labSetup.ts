@@ -5,6 +5,8 @@ import type {
   ExperimentStep,
   GardenCondition,
   LabSetup,
+  MeterId,
+  ToolId,
 } from "../../../../../content/garden/chapters/types";
 import { countBlooms } from "../engine/blooms";
 import { PLACES, SOILS, WARMTH, type PlaceId, type SoilId, type WarmthId } from "../engine/environment";
@@ -183,7 +185,7 @@ export function moistureReading(soilMoisture: number): MeterReading {
   if (soilMoisture < m.min) return { level: "bad", icon: "💧", text: `${value} · uscat` };
   if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: `${value} · puțin umed` };
   if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: `${value} · umed, potrivit` };
-  return { level: "bad", icon: "💧", text: `${value} · îmbibat cu apă` };
+  return { level: "bad", icon: "💧", text: `${value} · prea ud` };
 }
 
 /** pH-metrul: cât de acid e solul, pe pragurile fasolei. */
@@ -218,4 +220,42 @@ export const CAUSES: Record<CauseId, { label: string; check: string }> = {
 /** O citire fără verdict, doar cifra: în „Detectivul de plante” elevul o judecă singur, cu carnetul. */
 export function rawReading(reading: MeterReading): string {
   return `${reading.icon} ${reading.text.split(" · ")[0]}`;
+}
+
+export const TOOL_LABEL: Record<ToolId, string> = {
+  luxmeter: "luxmetrul",
+  moisture: "umidometrul",
+  ph: "pH-metrul",
+  thermometer: "termometrul",
+  microscope: "microscopul",
+};
+
+export const METERS: Record<
+  MeterId,
+  {
+    action: string;
+    /** O citire rămâne valabilă cât timp cheia nu se schimbă (ex. ghiveciul n-a fost mutat) */
+    key: (s: PotSettings) => string;
+    read: (s: PotSettings, plant: PlantState) => MeterReading;
+  }
+> = {
+  luxmeter: { action: "Măsoară lumina", key: (s) => s.place, read: (s) => luxmeterReading(s.place) },
+  // Umiditatea se schimbă în timp, așa că citirea arată mereu valoarea de acum.
+  moisture: {
+    action: "Măsoară umiditatea",
+    key: (s) => `${s.place}|${s.watering}`,
+    read: (_, plant) => moistureReading(plant.soilMoisture),
+  },
+  ph: { action: "Măsoară pH-ul", key: (s) => s.soil, read: (s) => phReading(s.soil) },
+  thermometer: {
+    action: "Măsoară temperatura",
+    key: (s) => `${s.place}|${s.warmth ?? "normal"}`,
+    read: (s) => thermometerReading(s),
+  },
+};
+
+export const isMeter = (t: ToolId): t is MeterId => t in METERS;
+
+export function readMeter(tool: MeterId, settings: PotSettings, plant: PlantState): MeterReading {
+  return METERS[tool].read(settings, plant);
 }

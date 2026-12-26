@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { useBackToClose } from "../../../../../../hooks/useBackToClose";
+import { LensGlass, type LensView } from "../../microscope/MicroscopeLens";
+import { MAGNIFICATIONS, ZONE_LABEL, type Magnification, type MicroZone } from "../../microscope/slides";
+import SceneIcon from "./SceneIcon";
+
+/** Lentila în locul scenei: aceeași parte din două plante, jumătate-jumătate. */
+export default function SceneLens({ zone, views, onClose }: {
+  zone: MicroZone;
+  views: LensView[];
+  /** Dacă lentila se poate închide: săgeata de lângă cerc */
+  onClose?: () => void;
+}) {
+  // La ×400 se vede ce e în celule; stomatele și nodozitățile a două plante se compară la ×100, unde încap mai multe celule.
+  const [mag, setMag] = useState<Magnification>(zone === "stomata" || zone === "root" || (zone === "nodule" && views.length > 1) ? 100 : 400);
+  // Rădăcina la ×400 arată doar cum se împart celulele, nu pământul din jur, despre care e vorba.
+  const canZoom = zone !== "root";
+  return (
+    <>
+      <div className="scene-lens">
+        <LensGlass
+          key={`${zone}:${mag}`}
+          zone={zone}
+          mag={mag}
+          views={views}
+          title={`${ZONE_LABEL[zone]}: ${views.map((v) => v.label).join(" și ")}`}
+          showIds={false}
+        />
+        {onClose && (
+          <button type="button" className="scene-lens-back" aria-label="Înapoi la plante" autoFocus onClick={onClose}>
+            <SceneIcon name="back" />
+          </button>
+        )}
+      </div>
+      <div className="scene-lens-row">
+        {views[1] && <strong className="scene-lens-name">{views[0].label}</strong>}
+        {canZoom && (
+          <div className="scene-mag" role="group" aria-label="Mărire">
+            {MAGNIFICATIONS.map((m) => (
+              <button key={m} type="button" aria-pressed={mag === m} onClick={() => setMag(m)}>
+                ×{m}
+              </button>
+            ))}
+          </div>
+        )}
+        {views[1] && <strong className="scene-lens-name is-right">{views[1].label}</strong>}
+      </div>
+    </>
+  );
+}
+
+/** Cu lentila deschisă, Escape și Back o închid pe ea, nu lecția. */
+export function LensCloser({ onClose }: { onClose: () => void }) {
+  useBackToClose(true, onClose);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  return null;
+}

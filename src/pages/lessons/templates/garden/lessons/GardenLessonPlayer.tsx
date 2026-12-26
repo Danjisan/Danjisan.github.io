@@ -7,32 +7,27 @@ import type {
   ExperimentStep,
   GardenMiniLesson,
   GardenStep,
-  LabSetup,
   MeasureStep,
   MeterId,
   MicroscopeStep,
   PredictStep,
-  ToolId,
 } from "../../../../../content/garden/chapters/types";
 import type { LabMicroscope, TagLine } from "../lab/LabScene";
 import { ZONE_LABEL, type MicroZone } from "../microscope/slides";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import RichText, { RichInline } from "../../circuit/components/RichText";
 import { PLACES, SOILS, WARMTH } from "../engine/environment";
-import type { PlantState } from "../engine/types";
 import {
-  growthAt,
   leafTone,
   settingsAt,
-  simulatePot,
-  withChange,
   WATERING_LABEL,
-  type PlantRun,
-  type PotSettings,
   type PotTimeline,
 } from "../lab/potTimeline";
-import { potLight, sceneDaylight } from "../lab/calmLight";
-import { useLabClock } from "../lab/useLabClock";
+import { sceneDaylight } from "../lab/calmLight";
+import SceneEnd from "./scene/SceneEnd";
+import SceneStep from "./scene/SceneStep";
+import { isSceneStep } from "./scene/sceneSteps";
+import { useScenePots, useStepLab, type StepLab } from "./useStepLab";
 import {
   bloomText,
   checkConditions,
@@ -40,27 +35,17 @@ import {
   CAUSES,
   controlLabel,
   rawReading,
+  isMeter,
+  METERS,
+  TOOL_LABEL,
   dayToHour,
   failFeedback,
-  luxmeterReading,
-  thermometerReading,
-  phReading,
-  moistureReading,
-  plantFacts,
-  setupToPots,
-  type MeterReading,
-  type PlantFacts,
 } from "./labSetup";
 
 const LabScene = lazy(() => import("../lab/LabScene"));
 
-/** În lecții, două săptămâni trec în ~6 secunde. */
-const LESSON_SPEED = 48;
-
 /** În experiment microscopul e la îndemână, dar pornește închis. */
 const EXPERIMENT_ZONES: MicroZone[] = ["seed", "leaf"];
-
-const TOOL_LABEL: Record<ToolId, string> = { luxmeter: "luxmetrul", moisture: "umidometrul", ph: "pH-metrul", thermometer: "termometrul", microscope: "microscopul" };
 
 function listRo(items: string[]): string {
   return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} și ${items[items.length - 1]}`;
@@ -102,6 +87,33 @@ export default function GardenLessonPlayer({ lesson, number, alreadyDone, onFini
     setIndex(index + 1);
   };
 
+  const openStep = (i: number) => {
+    setFinished(false);
+    setIndex(i);
+  };
+  const nav = {
+    stepIndex: finished ? lesson.steps.length : index,
+    stepCount: lesson.steps.length,
+    canOpen: (i: number) => finished || canOpen(i),
+    onOpenStep: openStep,
+    onExit,
+  };
+
+  if (finished && lesson.scene_end) {
+    return (
+      <CircuitEditorFrame fullscreen onExitFullscreen={onExit}>
+        <SceneEnd lesson={lesson} end={lesson.scene_end} nav={nav} alreadyDone={doneBefore} onNext={onNext} />
+      </CircuitEditorFrame>
+    );
+  }
+  if (!finished && isSceneStep(step)) {
+    return (
+      <CircuitEditorFrame fullscreen onExitFullscreen={onExit}>
+        <SceneStep key={step.id} step={step} nav={nav} onCompleted={markCompleted} onNext={next} />
+      </CircuitEditorFrame>
+    );
+  }
+
   return (
     <CircuitEditorFrame fullscreen onExitFullscreen={onExit}>
       <div className="circuit-lesson garden-lesson">
@@ -120,10 +132,7 @@ export default function GardenLessonPlayer({ lesson, number, alreadyDone, onFini
                   disabled={!canOpen(i) || (i === index && !finished)}
                   aria-label={`Pasul ${i + 1}`}
                   aria-current={i === index && !finished ? "step" : undefined}
-                  onClick={() => {
-                    setFinished(false);
-                    setIndex(i);
-                  }}
+                  onClick={() => openStep(i)}
                 />
               </li>
             ))}
@@ -181,43 +190,6 @@ function LessonEnd({ lesson, alreadyDone, onExit, onNext }: {
     </div>
   );
 }
-
-/** Ghivecele unui pas, pe ceasul lui. Fiecare pas pornește de la zero (componenta are `key`). */
-function useStepLab(setup: LabSetup | undefined) {
-  const startHour = setup ? dayToHour(setup.day) : 0;
-  const clock = useLabClock(LESSON_SPEED, startHour);
-  const [pots, setPots] = useState<PotTimeline[]>(() => (setup ? setupToPots(setup) : []));
-  const runs = useMemo(
-    () => Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, clock.hour)])) as Record<string, PlantRun>,
-    [pots, clock.hour],
-  );
-  const plants = useMemo(
-    () => Object.fromEntries(Object.entries(runs).map(([id, run]) => [id, plantFacts(run)])) as Record<string, PlantFacts>,
-    [runs],
-  );
-
-  /** Rulează de la ora de start (sau de unde a rămas) până la ziua dată. */
-  const runTo = useCallback(
-    (day: number) => {
-      clock.setStopAt(dayToHour(day));
-      clock.setPlaying(true);
-    },
-    [clock],
-  );
-
-  const restart = useCallback(() => {
-    clock.setPlaying(false);
-    clock.seek(startHour);
-    if (setup) setPots(setupToPots(setup));
-  }, [clock, setup, startHour]);
-
-  const change = (potId: string, settings: Partial<PotSettings>) =>
-    setPots((prev) => prev.map((p) => (p.id === potId ? withChange(p, settings, clock.hour) : p)));
-
-  return { clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true, countBlooms: setup?.count_blooms === true, hideNames: setup?.hide_names === true };
-}
-
-type StepLab = ReturnType<typeof useStepLab>;
 
 /** Numele ghiveciului arată ce îl deosebește (sau l-a deosebit la start) de celelalte: locul, solul, udarea. */
 function potName(lab: StepLab, pot: PotTimeline): string {
@@ -281,33 +253,20 @@ function LabStage({ lab, microscope, readings }: {
   /** Citirile aparatelor, sub eticheta ghiveciului */
   readings?: (pot: PotTimeline) => TagLine[];
 }) {
-  const { clock, pots, runs } = lab;
+  const { clock, pots } = lab;
   const [focus, setFocus] = useState("all");
   // Când timpul curge repede, ziua și noaptea ar clipi: ținem scena luminată.
   const daylight = sceneDaylight(clock.hour, clock.playing);
-  const growths = useMemo(
-    () => Object.fromEntries(pots.map((pot) => [pot.id, growthAt(runs[pot.id], clock.hour, clock.playing ? 0 : 1)])),
-    [pots, runs, clock.hour, clock.playing],
-  );
+  const scenePots = useScenePots(lab);
   return (
     <div className="garden-lesson-stage">
       <Suspense fallback={<p className="garden-muted bean-lab-loading">Se încarcă scena…</p>}>
         <LabScene
-          pots={pots.map((pot) => {
-            const { place, warmth } = settingsAt(pot, clock.hour);
-            // Cât timp rulează repede, arătăm lumina de zi a locului, ca să nu clipească.
-            const light = potLight(pot, clock.hour, clock.playing);
-            return {
-              id: pot.id,
-              label: potName(lab, pot),
-              warmth,
-              plant: runs[pot.id].plant,
-              growth: { ...growths[pot.id], brightness: light },
-              place,
-              light,
-              status: [...potStatus(lab, pot), ...(readings?.(pot) ?? [])],
-            };
-          })}
+          pots={pots.map((pot, i) => ({
+            ...scenePots[i],
+            label: potName(lab, pot),
+            status: [...potStatus(lab, pot), ...(readings?.(pot) ?? [])],
+          }))}
           focus={focus}
           onFocus={setFocus}
           daylight={daylight}
@@ -435,32 +394,6 @@ function PredictView({ step, onCompleted, next }: StepProps<PredictStep>) {
     </>
   );
 }
-
-const METERS: Record<
-  MeterId,
-  {
-    action: string;
-    /** O citire rămâne valabilă cât timp cheia nu se schimbă (ex. ghiveciul n-a fost mutat) */
-    key: (s: PotSettings) => string;
-    read: (s: PotSettings, plant: PlantState) => MeterReading;
-  }
-> = {
-  luxmeter: { action: "Măsoară lumina", key: (s) => s.place, read: (s) => luxmeterReading(s.place) },
-  // Umiditatea se schimbă în timp, așa că citirea arată mereu valoarea de acum.
-  moisture: {
-    action: "Măsoară umiditatea",
-    key: (s) => `${s.place}|${s.watering}`,
-    read: (_, plant) => moistureReading(plant.soilMoisture),
-  },
-  ph: { action: "Măsoară pH-ul", key: (s) => s.soil, read: (s) => phReading(s.soil) },
-  thermometer: {
-    action: "Măsoară temperatura",
-    key: (s) => `${s.place}|${s.warmth ?? "normal"}`,
-    read: (s) => thermometerReading(s),
-  },
-};
-
-const isMeter = (t: ToolId): t is MeterId => t in METERS;
 
 /** Butoanele „Măsoară” lângă fiecare ghiveci și, după măsurare, citirile. */
 /**

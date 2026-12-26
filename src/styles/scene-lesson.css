@@ -1,0 +1,840 @@
+/* Lecțiile cu scena 3D pe tot ecranul: bulă sus, butoane jos. Folosit de SceneShell. */
+
+.circuit-editor-frame.fullscreen:has(> .scene-lesson) {
+  padding: 0;
+}
+
+/* Butonul de ieșire e în scenă, lângă progres */
+.circuit-editor-frame.fullscreen:has(> .scene-lesson) > .circuit-editor-close {
+  display: none;
+}
+
+.scene-lesson {
+  --ink: #1d1730;
+  --reply: #ffcb3d;
+  --lift: 0 6px 18px rgba(29, 23, 48, 0.22);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #d9e3ec;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+/* Site-ul colorează paragrafele în auriu (`.page p`), ilizibil pe alb */
+.circuit-editor-frame > .scene-lesson p {
+  color: inherit;
+}
+
+.scene-lesson-stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+
+.scene-lesson-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+}
+
+/* Straturile de peste scenă lasă atingerile să treacă la plante; doar butoanele le opresc. */
+.scene-lesson-top,
+.scene-lesson-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.scene-lesson-top {
+  top: 0;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 0;
+}
+
+.scene-lesson-bottom {
+  bottom: 0;
+  padding: 0 12px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.scene-lesson button {
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.scene-lesson button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.scene-lesson-head {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.scene-round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* Se vede mic, dar se apasă ușor */
+.scene-round::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.scene-progress {
+  display: flex;
+  margin: 0;
+  padding: 0 9px;
+  position: relative;
+  isolation: isolate;
+  list-style: none;
+}
+
+/* Fundal subțire: butoanele rămân mai înalte decât se vede */
+.scene-progress::before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.scene-progress button {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 32px;
+  padding: 0;
+  background: none;
+}
+
+.scene-progress button:disabled {
+  cursor: default;
+}
+
+.scene-progress button::before {
+  content: "";
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: #c6c2cf;
+}
+
+.scene-progress button.is-reached::before {
+  background: var(--ink);
+}
+
+.scene-day {
+  white-space: nowrap;
+  justify-self: end;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-bubble {
+  position: relative;
+  max-width: 26rem;
+  margin-left: 6px;
+  align-self: flex-start;
+  padding: 8px 6px 9px 14px;
+  border-radius: 18px;
+  background: #fff;
+  line-height: 1.3;
+  filter: drop-shadow(0 5px 9px rgba(29, 23, 48, 0.22));
+}
+
+.scene-bubble p {
+  max-height: 28dvh;
+  margin: 0;
+  padding-right: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  /* O umbră sus sau jos arată că textul continuă; la capăt o acoperă albul care se mișcă odată cu el */
+  background:
+    linear-gradient(#fff 50%, transparent) top / 100% 28px local,
+    linear-gradient(transparent, #fff 50%) bottom / 100% 28px local,
+    linear-gradient(rgba(29, 23, 48, 0.2), transparent) top / 100% 8px scroll,
+    linear-gradient(transparent, rgba(29, 23, 48, 0.2)) bottom / 100% 8px scroll;
+  background-repeat: no-repeat;
+  scrollbar-width: thin;
+}
+
+/* Coada, în colțul din stânga jos, ca la un mesaj primit */
+.scene-bubble::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  bottom: -2px;
+  width: 34px;
+  height: 28px;
+  background: #fff;
+  z-index: -1;
+  clip-path: path("M12 0C12 11 8 19 0 24.5C10 28 22 27 34 26L30 4Z");
+}
+
+.scene-day-big {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.scene-day-big strong {
+  font-size: 92px;
+  font-weight: 800;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scene-lesson .scene-reply {
+  min-height: 46px;
+  padding: 6px 18px;
+  border-radius: 23px;
+  background: var(--reply);
+  box-shadow: var(--lift);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+}
+
+/* Elevul a atins ghiveciul: poate voia să răspundă, așa că butonul lui iese în evidență */
+.scene-lesson .scene-reply.is-hinted {
+  box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink);
+  animation: scene-nudge 0.7s ease-in-out;
+}
+
+@keyframes scene-nudge {
+  25%,
+  75% {
+    transform: scale(1.04);
+  }
+
+  50% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-lesson .scene-reply.is-hinted {
+    animation: none;
+  }
+}
+
+.scene-lesson .scene-reply:active,
+.scene-lesson .scene-next:active,
+.scene-lesson .scene-quiet:active {
+  transform: scale(0.98);
+}
+
+.scene-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.scene-lesson .scene-quiet {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--lift);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scene-lesson .scene-next {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0 20px;
+  border-radius: 24px;
+  background: var(--reply);
+  box-shadow: var(--lift);
+  font-weight: 800;
+}
+
+/* Răspunsul ales rămâne la vedere cât citești explicația */
+.scene-answer {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 10px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 21px;
+  background: var(--reply);
+  box-shadow: var(--lift);
+  font-weight: 600;
+}
+
+.scene-answer svg {
+  color: #2c6e2f;
+}
+
+.scene-answer.is-wrong {
+  background: #e4e1ea;
+}
+
+.scene-answer.is-wrong svg {
+  color: #a3301f;
+}
+
+.scene-ruler {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 20px;
+  padding: 0 8px;
+}
+
+.scene-ruler span {
+  width: 3px;
+  height: 10px;
+  border-radius: 2px;
+  background: #fff;
+  opacity: 0.4;
+}
+
+.scene-ruler span:nth-child(7n + 1) {
+  height: 18px;
+}
+
+.scene-ruler .is-past {
+  opacity: 1;
+}
+
+/* Eticheta de grădină, cu vârful spre ghiveci */
+.scene-stake {
+  display: flex;
+  flex-direction: column;
+  min-width: 96px;
+  padding: 15px 10px 6px;
+  background: #fff;
+  clip-path: polygon(50% 0, 100% 13px, 100% 100%, 0 100%, 0 13px);
+  color: #1d1730;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateY(50%);
+}
+
+.scene-stake strong {
+  font-size: 16px;
+}
+
+.scene-stake .is-bad {
+  color: #a3301f;
+  font-weight: 600;
+}
+
+.scene-stake .is-low {
+  color: #7a5200;
+  font-weight: 600;
+}
+
+.scene-stake .is-ok {
+  color: #2c6e2f;
+  font-weight: 600;
+}
+
+/* Punctul de pe plantă: galben, ca tot ce se apasă */
+.scene-lesson .micro-hotspot {
+  background: none;
+}
+
+.scene-lesson .micro-hotspot span {
+  border-color: var(--ink);
+  background: var(--reply);
+  box-shadow: 0 0 0 3px #fff;
+}
+
+/* Unde pui instrumentul */
+.scene-lesson .scene-target {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 3px dashed var(--ink);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.scene-count {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 10px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 20px 0 14px;
+  border-radius: 21px;
+  background: #fff;
+  box-shadow: var(--lift);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Instrumentele, în dreapta plantei */
+.scene-tools {
+  position: absolute;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scene-lesson .scene-tool {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-lesson .scene-tool[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.scene-tool[aria-pressed="true"] [fill="#fff"] {
+  fill: var(--ink);
+}
+
+.scene-choices {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 25px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-lesson .scene-choices button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  background: none;
+  font-weight: 600;
+}
+
+.scene-lesson .scene-choices button[aria-pressed="true"] {
+  background: var(--reply);
+}
+
+.scene-lesson .scene-play {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border-radius: 24px;
+  background: var(--ink);
+  box-shadow: var(--lift);
+  color: #fff;
+  font-weight: 800;
+}
+
+/* Lentila microscopului, în locul scenei */
+.scene-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink);
+  animation: scene-fade 0.3s ease-out;
+}
+
+@keyframes scene-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.scene-lens {
+  --lens-under: 110px;
+  /* Cercul (97% din desen) atinge marginile ecranului; bula și butoanele pot acoperi puțin din marginile de sus și de jos */
+  --lens: min(102.5cqw, 100cqh + var(--lens-under));
+
+  position: relative;
+  flex: 1;
+  display: grid;
+  /* Celula nu crește odată cu lentila, așa că ea rămâne centrată și când iese din spațiul liber */
+  grid-template: 100% / 100%;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+.scene-lens .micro-lens-glass {
+  width: var(--lens);
+  height: var(--lens);
+  max-width: none;
+  margin: 0;
+}
+
+/* În colțul liber din dreapta sus al cercului, fără să-l atingă */
+.scene-lesson .scene-lens-back {
+  position: absolute;
+  top: calc(50% - 0.2 * var(--lens) - 94px);
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+
+/* Peste marginea de jos a lentilei */
+.scene-lens-row {
+  position: relative;
+  margin-top: -50px;
+  padding: 0 12px 6px;
+  display: grid;
+  grid-auto-flow: dense;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.scene-lens-name {
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #fff;
+  font-size: 16px;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+/* Rămâne în dreapta și când lipsește mărirea dintre nume */
+.scene-lens-name.is-right {
+  grid-column: 3;
+}
+
+.scene-mag {
+  grid-column: 2;
+  display: flex;
+  border-radius: 22px;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.scene-lesson .scene-mag button {
+  min-width: 58px;
+  min-height: 44px;
+  border-radius: 22px;
+  background: none;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scene-lesson .scene-mag button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+}
+
+.scene-award {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  padding: 10px 22px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-award strong {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.scene-award span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.scene-lesson .scene-reframe {
+  position: absolute;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Telefoane foarte mici: aceleași piese, mai strânse */
+@media (max-width: 359px), (max-width: 599px) and (max-height: 600px) {
+  .scene-lesson {
+    font-size: 16px;
+  }
+
+  .scene-lesson-top,
+  .scene-lesson-bottom {
+    gap: 6px;
+  }
+
+  .scene-lesson-bottom {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .scene-progress button {
+    width: 20px;
+  }
+
+  .scene-progress button::before {
+    width: 16px;
+  }
+
+  .scene-day,
+  .scene-lesson .scene-quiet {
+    font-size: 15px;
+  }
+
+  .scene-bubble {
+    padding: 6px 4px 7px 12px;
+  }
+
+  .scene-day-big strong {
+    font-size: 64px;
+  }
+
+  .scene-replies,
+  .scene-row {
+    gap: 6px;
+  }
+
+  .scene-lesson .scene-reply,
+  .scene-lesson .scene-next,
+  .scene-lesson .scene-play {
+    min-height: 44px;
+  }
+
+  .scene-lesson .scene-next,
+  .scene-lesson .scene-play {
+    padding: 0 16px;
+  }
+
+  .scene-lesson .scene-quiet {
+    padding: 0 14px;
+  }
+
+  .scene-tools {
+    gap: 6px;
+  }
+
+  .scene-lesson .scene-tool,
+  .scene-lesson .scene-reframe {
+    width: 44px;
+    height: 44px;
+  }
+
+  .scene-award {
+    flex-wrap: nowrap;
+    padding: 4px 16px;
+  }
+
+  .scene-award strong {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .scene-award span {
+    font-size: 15px;
+  }
+}
+
+/* Lat (tabletă, calculator, telefon culcat): bula în stânga plantelor, iar jos totul pe un rând */
+@media (min-width: 600px) {
+  .scene-bubble {
+    max-width: 17rem;
+  }
+
+  .scene-bubble p {
+    max-height: 50dvh;
+  }
+
+  /* Aici numărul ajunge peste dulapul închis la culoare */
+  .scene-lesson .scene-day-big {
+    align-self: flex-start;
+    width: fit-content;
+    padding: 0.6rem 1rem;
+    border-radius: 1.25rem;
+    background: #fff;
+  }
+
+  .scene-lesson-bottom {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .scene-row {
+    display: contents;
+  }
+
+  .scene-ruler,
+  .scene-choices,
+  .scene-award,
+  .scene-answer {
+    order: 1;
+  }
+
+  .scene-row > :last-child {
+    order: 2;
+  }
+
+  .scene-ruler {
+    flex: 1;
+  }
+
+  .scene-answer {
+    align-self: center;
+    margin-left: auto;
+  }
+
+  .scene-choices,
+  .scene-award {
+    margin-inline: auto;
+  }
+
+  .scene-count {
+    margin-inline: auto;
+  }
+
+  .scene-answer + .scene-row .scene-next {
+    margin-left: 0;
+  }
+
+  /* Bula stă în stânga lentilei */
+  .scene-cover {
+    padding-inline: 19rem 12px;
+  }
+
+  .scene-lens {
+    --lens-under: 24px;
+  }
+
+  /* Aici e loc lângă cerc: rămâne unde era butonul microscopului */
+  .scene-lesson .scene-lens-back {
+    top: 107px;
+    right: 0;
+  }
+
+  .scene-replies {
+    flex: 1;
+    flex-direction: row;
+  }
+
+  .scene-lesson .scene-reply {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+/* Pe calculator, în lățimea site-ului, nu pe tot ecranul */
+@media (min-width: 1000px) and (min-height: 600px) {
+  .circuit-editor-frame.fullscreen:has(> .scene-lesson) {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scene-lesson {
+    width: 960px;
+    height: min(640px, 100dvh - 48px);
+    border-radius: var(--radius);
+  }
+
+  .scene-lesson-top,
+  .scene-lesson-bottom {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .scene-tools,
+  .scene-lesson .scene-reframe {
+    right: 24px;
+  }
+}
+
+/* Pe cele mai înguste telefoane, două nume și mărirea abia încap pe un rând */
+@media (max-width: 359px) {
+  .scene-lens-row {
+    padding-inline: 6px;
+  }
+
+  .scene-lens-name {
+    padding: 0 8px;
+    font-size: 15px;
+  }
+
+  .scene-lesson .scene-mag button {
+    min-width: 48px;
+    font-size: 15px;
+  }
+}

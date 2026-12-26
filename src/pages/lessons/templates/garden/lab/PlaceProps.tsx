@@ -147,6 +147,13 @@ function GrowLamp({ plantTopM, on }: { plantTopM: number; on: boolean }) {
 }
 
 const BAR = 0.016;
+type Direction = [number, number, number];
+/**
+ * Soarele la amiază, prin geam. Un ghiveci mutat pe pervaz cât timpul stă pe loc are încă lumina locului vechi
+ * (din dulap: drept de sus), care nu trece prin geam.
+ */
+const NOON_THROUGH_WINDOW: Direction = [0, 0.45, -0.89];
+const throughWindow = (dir: Direction): Direction => (dir[2] < -0.05 ? dir : NOON_THROUGH_WINDOW);
 /** Masa se termină aici spre privitor; pata de lumină nu trece de ea. */
 const TABLE_FRONT = 0.27;
 const POT_SHADOW_HALF = 0.072;
@@ -377,8 +384,8 @@ export default function PlaceProps({ place, light: lightNow, daylight, plantTopM
       {place === "pervaz" && lightDir ? (
         light > 0.02 && (
           <>
-            <SunPatch strength={light} lightDir={lightDir} />
-            <WindowRays strength={light} lightDir={lightDir} />
+            <SunPatch strength={light} lightDir={throughWindow(lightDir)} />
+            <WindowRays strength={light} lightDir={throughWindow(lightDir)} />
           </>
         )
       ) : (

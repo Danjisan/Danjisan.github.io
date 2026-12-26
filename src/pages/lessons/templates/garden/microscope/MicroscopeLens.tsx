@@ -65,31 +65,21 @@ function ShapeEl({ s }: { s: Shape }) {
 
 const ARROWS: Record<string, Point> = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] };
 
-/** Lentila microscopului: unul sau două ghivece (jumătate-jumătate), la ×100 sau ×400. */
-export default function MicroscopeLens({ zone, views, canCompare, comparing, lookFor, onToggleCompare, onClose }: {
+/** Imaginea rotundă din microscop: un ghiveci sau două, jumătate-jumătate; se mișcă trăgând sau cu săgețile. */
+export function LensGlass({ zone, mag, views, title, showIds = true }: {
   zone: MicroZone;
+  mag: Magnification;
   views: LensView[];
-  canCompare: boolean;
-  comparing: boolean;
-  /** Dacă există, apare în locul explicației */
-  lookFor?: string;
-  onToggleCompare: () => void;
-  onClose: () => void;
+  title: string;
+  /** Literele ghivecelor, în lentilă, la comparație */
+  showIds?: boolean;
 }) {
-  const [mag, setMag] = useState<Magnification>(100);
   /** Punctul din desen aflat în mijlocul lentilei; la comparație, același pentru amândouă */
   const [wanted, setWanted] = useState<Point>([0, 0]);
   const centre = clampCentre(zone, mag, wanted);
   const grab = useRef<{ from: Point; centre: Point; scale: number } | null>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useBackToClose(true, onClose);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const split = views.length > 1;
-  const more = split ? whoHasMore(zone, views[0].input, views[1].input) : null;
-  const alike = split && looksAlike(zone, views[0].input, views[1].input);
-  const title = split
-    ? `${ZONE_LABEL[zone]} · ghivecele ${views.map((v) => v.potId).join(" și ")}`
-    : `${ZONE_LABEL[zone]} · ghiveciul ${views[0]?.potId ?? ""}`;
 
   const onGrab = (e: ReactPointerEvent<SVGSVGElement>) => {
     if (e.button !== 0) return;
@@ -115,6 +105,82 @@ export default function MicroscopeLens({ zone, views, canCompare, comparing, loo
       <Shapes zone={zone} mag={mag} input={input} />
     </g>
   );
+
+  return (
+    <svg
+      className="micro-lens-glass"
+      viewBox="-100 -100 200 200"
+      role="img"
+      aria-label={`${title}, mărit de ${mag} de ori. Se mișcă trăgând sau cu săgețile.`}
+      tabIndex={0}
+      onPointerDown={onGrab}
+      onPointerMove={onDrag}
+      onPointerUp={onRelease}
+      onPointerCancel={onRelease}
+      onKeyDown={onArrow}
+    >
+      <defs>
+        <clipPath id={`${uid}-lens`}>
+          <circle r="97" />
+        </clipPath>
+        <clipPath id={`${uid}-left`}>
+          <rect x="-100" y="-100" width="100" height="200" />
+        </clipPath>
+        <clipPath id={`${uid}-right`}>
+          <rect x="0" y="-100" width="100" height="200" />
+        </clipPath>
+        <radialGradient id={`${uid}-vignette`}>
+          <stop offset="0.72" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
+        </radialGradient>
+      </defs>
+      <g clipPath={`url(#${uid}-lens)`}>
+        <rect x="-100" y="-100" width="200" height="200" fill={FIELD_COLOR} />
+        {split ? (
+          <>
+            <g clipPath={`url(#${uid}-left)`}>
+              {slide(views[0].input)}
+            </g>
+            <g clipPath={`url(#${uid}-right)`}>
+              {slide(views[1].input)}
+            </g>
+            <line x1="0" y1="-100" x2="0" y2="100" stroke="#1b1726" strokeWidth="1.6" />
+            {showIds && views.map((v, i) => (
+              <text key={v.potId} x={i === 0 ? -50 : 50} y="-74" className="micro-lens-side">
+                {v.potId}
+              </text>
+            ))}
+          </>
+        ) : (
+          views[0] && slide(views[0].input)
+        )}
+        <circle r="97" fill={`url(#${uid}-vignette)`} />
+      </g>
+      <circle r="97" fill="none" stroke="#1b1726" strokeWidth="3" />
+    </svg>
+  );
+}
+
+/** Lentila microscopului: unul sau două ghivece (jumătate-jumătate), la ×100 sau ×400. */
+export default function MicroscopeLens({ zone, views, canCompare, comparing, lookFor, onToggleCompare, onClose }: {
+  zone: MicroZone;
+  views: LensView[];
+  canCompare: boolean;
+  comparing: boolean;
+  /** Dacă există, apare în locul explicației */
+  lookFor?: string;
+  onToggleCompare: () => void;
+  onClose: () => void;
+}) {
+  const [mag, setMag] = useState<Magnification>(100);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useBackToClose(true, onClose);
+  const split = views.length > 1;
+  const more = split ? whoHasMore(zone, views[0].input, views[1].input) : null;
+  const alike = split && looksAlike(zone, views[0].input, views[1].input);
+  const title = split
+    ? `${ZONE_LABEL[zone]} · ghivecele ${views.map((v) => v.potId).join(" și ")}`
+    : `${ZONE_LABEL[zone]} · ghiveciul ${views[0]?.potId ?? ""}`;
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -143,61 +209,11 @@ export default function MicroscopeLens({ zone, views, canCompare, comparing, loo
           </button>
         </div>
 
-        <svg
-          className="micro-lens-glass"
-          viewBox="-100 -100 200 200"
-          role="img"
-          aria-label={`${title}, mărit de ${mag} de ori. Se mișcă trăgând sau cu săgețile.`}
-          tabIndex={0}
-          onPointerDown={onGrab}
-          onPointerMove={onDrag}
-          onPointerUp={onRelease}
-          onPointerCancel={onRelease}
-          onKeyDown={onArrow}
-        >
-          <defs>
-            <clipPath id={`${uid}-lens`}>
-              <circle r="97" />
-            </clipPath>
-            <clipPath id={`${uid}-left`}>
-              <rect x="-100" y="-100" width="100" height="200" />
-            </clipPath>
-            <clipPath id={`${uid}-right`}>
-              <rect x="0" y="-100" width="100" height="200" />
-            </clipPath>
-            <radialGradient id={`${uid}-vignette`}>
-              <stop offset="0.72" stopColor="#000" stopOpacity="0" />
-              <stop offset="1" stopColor="#000" stopOpacity="0.45" />
-            </radialGradient>
-          </defs>
-          <g clipPath={`url(#${uid}-lens)`}>
-            <rect x="-100" y="-100" width="200" height="200" fill={FIELD_COLOR} />
-            {split ? (
-              <>
-                <g clipPath={`url(#${uid}-left)`}>
-                  {slide(views[0].input)}
-                </g>
-                <g clipPath={`url(#${uid}-right)`}>
-                  {slide(views[1].input)}
-                </g>
-                <line x1="0" y1="-100" x2="0" y2="100" stroke="#1b1726" strokeWidth="1.6" />
-                {views.map((v, i) => (
-                  <text key={v.potId} x={i === 0 ? -50 : 50} y="-74" className="micro-lens-side">
-                    {v.potId}
-                  </text>
-                ))}
-              </>
-            ) : (
-              views[0] && slide(views[0].input)
-            )}
-            <circle r="97" fill={`url(#${uid}-vignette)`} />
-          </g>
-          <circle r="97" fill="none" stroke="#1b1726" strokeWidth="3" />
-        </svg>
+        <LensGlass key={mag} zone={zone} mag={mag} views={views} title={title} />
 
         <div className="micro-lens-tools" role="group" aria-label="Mărire">
           {MAGNIFICATIONS.map((m) => (
-            <button key={m} type="button" className="bean-lab-chip" aria-pressed={mag === m} onClick={() => { setMag(m); setWanted([0, 0]); }}>
+            <button key={m} type="button" className="bean-lab-chip" aria-pressed={mag === m} onClick={() => setMag(m)}>
               ×{m}
             </button>
           ))}

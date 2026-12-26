@@ -21,6 +21,26 @@ export interface CameraFrame {
   keepAngle?: boolean;
 }
 
+/** Cât din imagine e acoperit de interfață, sus și jos (px). */
+export interface ScreenInsets {
+  top: number;
+  bottom: number;
+}
+
+/** Cel mai puțin loc pe care îl lăsăm ghivecelor, oricât ar acoperi interfața (parte din înălțime). */
+const MIN_FREE = 0.25;
+
+/**
+ * Cadrul încape în partea rămasă liberă: `free` = ce parte din înălțime e liberă,
+ * `shift` = cu câți pixeli urcă centrul imaginii ca să ajungă la mijlocul ei.
+ */
+export function freeArea(height: number, { top, bottom }: ScreenInsets): { free: number; shift: number } {
+  return {
+    free: Math.min(1, Math.max(MIN_FREE, (height - top - bottom) / Math.max(1, height))),
+    shift: (bottom - top) / 2,
+  };
+}
+
 /** Poziție pe ecran, în coordonate normalizate (-1..1, y în sus). */
 export interface ScreenPoint {
   x: number;

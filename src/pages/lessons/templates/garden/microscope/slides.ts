@@ -241,7 +241,7 @@ const NOTES: Record<MicroZone, string | Record<Magnification, string>> = {
     400: "Celulele mici de deasupra căpăcelului, mărite. Cele cu bastonașe mov (cromozomi) tocmai se împart în două.",
   },
   nodule: "Secțiune prin nodozitate. Bastonașele sunt bacterii Rhizobium.",
-  leaf: "Secțiune prin frunză. Boabele verzi din celule sunt cloroplastele.",
+  leaf: "Secțiune prin frunză. Ovalele verzi din celule sunt cloroplastele.",
   stomata: "Fața de dedesubt a frunzei. Fiecare stomată are două celule de pază, cu o deschidere între ele.",
   flower: {
     100: "Ovarul florii, viitoarea păstaie: ovulele vor deveni boabe. Cu galben, tuburile de polen.",

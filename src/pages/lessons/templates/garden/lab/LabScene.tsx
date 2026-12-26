@@ -1,7 +1,8 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { Box3, Color, Plane, Vector3, type DirectionalLight, type HemisphereLight } from "three";
+import SceneIcon from "../lessons/scene/SceneIcon";
 import { useGlide } from "./calmLight";
 import { EMERGED_STAGE } from "../engine/step";
 import type { PlantState } from "../engine/types";
@@ -17,6 +18,7 @@ import {
   type CameraFrame,
   type PlantRegion,
   type RegionFrame,
+  type ScreenInsets,
 } from "./labCamera";
 import LabCameraRig from "./LabCameraRig";
 import { POT_BOTTOM } from "./labModels";
@@ -216,7 +218,37 @@ const DOUBLE_TAP_PX = 24;
 /** Ce se privește de aproape: o parte a plantei sau punctul ales cu dublu click. */
 type CloseUp = { region: PlantRegion } | { spot: Vector3 };
 
-export default function LabScene({ pots, focus: requested, onFocus, daylight, microscope }: {
+/** Scena pe tot ecranul: textul și butoanele stau peste ea, iar ghivecele încap în spațiul rămas liber. */
+export interface ImmersiveScene {
+  /** Cât acoperă interfața sus și jos (px) */
+  insets: ScreenInsets;
+  /** Pe ecrane late bula stă în stânga: ghivecele se mută puțin spre dreapta */
+  bubbleAside?: boolean;
+  /** Când se schimbă, camera revine la cadrul cerut, oriunde ar fi lăsat-o elevul */
+  viewKey?: string;
+  /** Câte rânduri au etichetele, ca să nu se miște camera când apare unul nou */
+  stakeLines?: number;
+  /** Elevul a atins un ghiveci; camera se duce oricum la el, dacă nu e `holdCamera` */
+  onTapPot?: (id: string) => void;
+  holdCamera?: boolean;
+  /** Un punct pe fiecare plantă care are zona asta */
+  spot?: { zone: MicroZone; label: string; onPick: () => void };
+  /** Un cerc de atins peste ghivecele date (ex. unde pui instrumentul) */
+  target?: { potIds: string[]; label: string; icon: ReactNode; onPick: (id: string) => void };
+}
+
+/** Marginile ghivecelor când scena e pe tot ecranul: ușa dulapului și geamul pot ieși din cadru. */
+const IMMERSIVE_POT_SIDE = 0.12;
+const IMMERSIVE_MARGIN = 0.05;
+/** Cât se mută cadrul spre stânga ca să facă loc bulei (m). */
+const BUBBLE_ASIDE = 0.2 * POT_SPACING;
+/** Loc sub ghiveci pentru etichetă (px), fără rânduri și pentru fiecare rând; se adaugă la ce acoperă interfața jos. */
+const STAKE_PX = 50;
+const STAKE_LINE_PX = 18;
+/** Pe ecrane late ghivecele sunt mai mari, iar perspectiva coboară eticheta celui din dreapta. */
+const STAKE_WIDE_PX = 20;
+
+export default function LabScene({ pots, focus: requested, onFocus, daylight, microscope, immersive }: {
   pots: LabPot[];
   /** Id-ul ghiveciului încadrat sau "all" pentru comparație */
   focus: string;
@@ -224,6 +256,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
   daylight: number;
   /** Lipsește când elevul nu are încă microscopul */
   microscope?: LabMicroscope;
+  immersive?: ImmersiveScene;
 }) {
   const focus = pots.some((p) => p.id === requested) ? requested : "all";
   const [manual, setManual] = useState(false);
@@ -243,6 +276,13 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
       // fără localStorage indiciul reapare data viitoare, nu e grav
     }
   }, []);
+  const [seenView, setSeenView] = useState(immersive?.viewKey);
+  if (seenView !== immersive?.viewKey) {
+    setSeenView(immersive?.viewKey);
+    setCloseUp(null);
+    setManual(false);
+    setReframes((n) => n + 1);
+  }
   const takeOver = useCallback(() => {
     setManual(true);
     dismissHint();
@@ -269,6 +309,8 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
   };
   const tapPot = (id: string, e: ThreeEvent<MouseEvent>) => {
     const { nativeEvent } = e;
+    immersive?.onTapPot?.(id);
+    if (immersive?.holdCamera) return;
     if (secondTap(nativeEvent)) return;
     lastTap.current = {
       time: nativeEvent.timeStamp,
@@ -324,21 +366,26 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
     setMicroOn(!microOn);
   };
 
+  const stakeLines = Math.max(1, immersive?.stakeLines ?? 0, ...pots.map((p) => p.status?.length ?? 0));
   const focused = laidOut.filter((p) => focus === "all" || p.id === focus);
   const top = Math.max(...focused.map((p) => p.top));
-  const minX = Math.min(...focused.map((p) => p.x - p.side));
-  const maxX = Math.max(...focused.map((p) => p.x + p.side));
+  const sideOf = (side: number) => (immersive ? IMMERSIVE_POT_SIDE : side);
+  const bottom = immersive ? POT_BOTTOM - 0.02 : FRAME_BOTTOM;
+  const minX = Math.min(...focused.map((p) => p.x - sideOf(p.side)));
+  const maxX = Math.max(...focused.map((p) => p.x + sideOf(p.side)));
   const regions = focused.length === 1 ? regionFrames(focused[0].plant) : [];
   const region = closeUp && "region" in closeUp ? closeUp.region : null;
   // Partea aleasă poate dispărea dacă timpul e dat înapoi: atunci rămâne cadrul întregului ghiveci.
   const regionView = regions.find((r) => r.region === region)?.view;
   const spot = look?.point ?? (closeUp && "spot" in closeUp ? closeUp.spot : null);
-  let cx = (minX + maxX) / 2;
-  let cy = (top + FRAME_BOTTOM) / 2;
+  const aside = immersive?.bubbleAside && focused.length > 1 ? BUBBLE_ASIDE : 0;
+  let cx = (minX + maxX) / 2 - aside;
+  let cy = (top + bottom) / 2;
   let cz = 0;
-  let halfWidth = (maxX - minX) / 2 + Math.max(0.1, top * 0.32);
-  let halfHeight = ((top - FRAME_BOTTOM) / 2) * 1.12;
-  let margin = POT_MARGIN;
+  // Cadrul mutat spre stânga se și lărgește, altfel ghiveciul din dreapta iese din el.
+  let halfWidth = (maxX - minX) / 2 + (immersive ? 1.5 * aside : Math.max(0.1, top * 0.32));
+  let halfHeight = ((top - bottom) / 2) * (immersive ? 1 : 1.12);
+  let margin = immersive ? IMMERSIVE_MARGIN : POT_MARGIN;
   if (spot) {
     [cx, cy, cz] = spot.toArray();
     halfWidth = halfHeight = look ? LOOK_HALF : SPOT_HALF;
@@ -392,8 +439,9 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
         }}
       >
         <Daylight daylight={daylight} />
-        <mesh position={[0, POT_BOTTOM - 0.01, -0.015]}>
-          <boxGeometry args={[1.4, 0.02, 0.57]} />
+        {/* Pe tot ecranul masa vine până sub privitor, altfel pare că plutește */}
+        <mesh position={[0, POT_BOTTOM - 0.01, immersive ? 0.85 : -0.015]}>
+          <boxGeometry args={immersive ? [2.6, 0.02, 2.3] : [1.4, 0.02, 0.57]} />
           <meshStandardMaterial color="#8b6b4a" roughness={0.9} />
         </mesh>
         {laidOut.map((p, i) => (
@@ -422,22 +470,46 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
                   plant={p.plant}
                   growth={p.growth}
                   shade={p.place === "dulap" ? CABINET_SHADE : 1}
-                  microZone={microZone}
-                  onMicroPick={microOn && !look ? (zone, point) => openLook(p.id, zone, point) : undefined}
+                  microZone={immersive?.spot?.zone ?? microZone}
+                  microLabel={immersive?.spot && `${immersive.spot.label} (${p.label})`}
+                  onMicroPick={
+                    immersive ? immersive.spot?.onPick : microOn && !look ? (zone, point) => openLook(p.id, zone, point) : undefined
+                  }
                 />
               </group>
             </Suspense>
-            <Html position={[0, POT_BOTTOM - 0.035, 0.08]} center className="bean-lab-tag-anchor">
-              {/* Pe telefon, etichetele de la margini se trag spre exterior ca să nu se calce */}
-              <div className={`bean-lab-tag${pots.length > 1 && i === 0 ? " is-first" : ""}${pots.length > 1 && i === pots.length - 1 ? " is-last" : ""}`}>
-                <span className="bean-lab-tag-name">{p.label}</span>
-                {p.status?.map((line) => (
-                  <span key={line.text} className={`bean-lab-tag-line${line.tone ? ` is-${line.tone}` : ""}`}>
-                    {line.text}
-                  </span>
-                ))}
-              </div>
-            </Html>
+            {immersive?.target?.potIds.includes(p.id) && (
+              <Html position={[0, POT_BOTTOM / 2, 0.08]} center zIndexRange={[20, 10]}>
+                <button
+                  type="button"
+                  className="scene-target"
+                  aria-label={`${immersive.target.label}: ${p.label}`}
+                  onClick={() => immersive.target?.onPick(p.id)}
+                >
+                  {immersive.target.icon}
+                </button>
+              </Html>
+            )}
+            {immersive ? (
+              <Html position={[0, POT_BOTTOM, 0.13]} center className="bean-lab-tag-anchor">
+                <div className="scene-stake">
+                  <strong>{p.label}</strong>
+                  {p.status?.map((line) => <span key={line.text} className={line.tone && `is-${line.tone}`}>{line.text}</span>)}
+                </div>
+              </Html>
+            ) : (
+              <Html position={[0, POT_BOTTOM - 0.035, 0.08]} center className="bean-lab-tag-anchor">
+                {/* Pe telefon, etichetele de la margini se trag spre exterior ca să nu se calce */}
+                <div className={`bean-lab-tag${pots.length > 1 && i === 0 ? " is-first" : ""}${pots.length > 1 && i === pots.length - 1 ? " is-last" : ""}`}>
+                  <span className="bean-lab-tag-name">{p.label}</span>
+                  {p.status?.map((line) => (
+                    <span key={line.text} className={`bean-lab-tag-line${line.tone ? ` is-${line.tone}` : ""}`}>
+                      {line.text}
+                    </span>
+                  ))}
+                </div>
+              </Html>
+            )}
           </group>
         ))}
         <LabCameraRig
@@ -445,44 +517,54 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           frameKey={frameKey}
           bounds={bounds}
           floorY={POT_BOTTOM + 0.01}
+          insetTop={immersive?.insets.top}
+          insetBottom={immersive && immersive.insets.bottom + STAKE_PX + (immersive.bubbleAside ? STAKE_WIDE_PX : 0) + STAKE_LINE_PX * stakeLines}
           onTakeOver={takeOver}
         />
       </Canvas>
-      <div className="lab-scene-controls">
-        <ViewControls
-          ids={pots.map((p) => p.id)}
-          focus={focus}
-          manual={manual || closeUp !== null}
-          onFocus={pick}
-          onReframe={() => pick(focus)}
-          microOn={microOn}
-          onToggleMicro={microscope ? toggleMicro : undefined}
-        />
-        {!microOn && regions.length > 0 && (
-          <RegionControls
-            regions={regions}
-            active={!manual && regionView ? region : null}
-            onPick={(next) => reframe({ region: next })}
+      {immersive ? (
+        (manual || closeUp !== null || focus !== "all") && (
+          <button type="button" className="scene-reframe" aria-label="Vezi toate plantele" style={{ top: immersive.insets.top }} onClick={() => pick("all")}>
+            <SceneIcon name="all" />
+          </button>
+        )
+      ) : (
+        <div className="lab-scene-controls">
+          <ViewControls
+            ids={pots.map((p) => p.id)}
+            focus={focus}
+            manual={manual || closeUp !== null}
+            onFocus={pick}
+            onReframe={() => pick(focus)}
+            microOn={microOn}
+            onToggleMicro={microscope ? toggleMicro : undefined}
           />
-        )}
-        {microOn && !look && !microscope?.zone && (
-          <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
-            {offeredZones.map((zone) => (
-              <button
-                key={zone}
-                type="button"
-                className="lab-scene-view"
-                aria-pressed={microZone === zone}
-                disabled={!zoneAvailable(zone)}
-                onClick={() => setChosenZone(zone)}
-              >
-                {ZONE_LABEL[zone]}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {microOn && !look ? (
+          {!microOn && regions.length > 0 && (
+            <RegionControls
+              regions={regions}
+              active={!manual && regionView ? region : null}
+              onPick={(next) => reframe({ region: next })}
+            />
+          )}
+          {microOn && !look && !microscope?.zone && (
+            <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
+              {offeredZones.map((zone) => (
+                <button
+                  key={zone}
+                  type="button"
+                  className="lab-scene-view"
+                  aria-pressed={microZone === zone}
+                  disabled={!zoneAvailable(zone)}
+                  onClick={() => setChosenZone(zone)}
+                >
+                  {ZONE_LABEL[zone]}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {immersive ? null : microOn && !look ? (
         <p className="lab-scene-hint" aria-live="polite">
           {microZone === chosenZone || microscope?.zone
             ? "🔬 Atinge cercul de pe plantă ca să vezi celulele"

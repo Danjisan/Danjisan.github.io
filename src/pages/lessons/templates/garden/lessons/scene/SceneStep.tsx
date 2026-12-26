@@ -1,0 +1,22 @@
+import SceneConcept from "./SceneConcept";
+import SceneExperiment from "./SceneExperiment";
+import SceneMeasure from "./SceneMeasure";
+import SceneMicroscope from "./SceneMicroscope";
+import ScenePredict from "./ScenePredict";
+import type { SceneStepData, SceneStepProps } from "./sceneSteps";
+
+/** Un pas de lecție cu scena pe tot ecranul. */
+export default function SceneStep({ step, ...rest }: SceneStepProps<SceneStepData>) {
+  switch (step.kind) {
+    case "concept":
+      return <SceneConcept step={step} {...rest} />;
+    case "predict":
+      return <ScenePredict step={step} {...rest} />;
+    case "measure":
+      return <SceneMeasure step={step} {...rest} />;
+    case "microscope":
+      return <SceneMicroscope step={step} {...rest} />;
+    case "experiment":
+      return <SceneExperiment step={step} {...rest} />;
+  }
+}

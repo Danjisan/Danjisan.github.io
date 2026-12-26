@@ -17,6 +17,7 @@ import {
   MIN_DISTANCE,
   TAP_SLOP_PX,
   firstOpaque,
+  freeArea,
   isSpecimen,
   keepTargetInside,
   zoomPan,
@@ -48,13 +49,16 @@ interface Goal {
  * OrbitControls face rotirea și deplasarea cu mouse-ul; rotița și gestul cu două degete sunt aici,
  * ca apropierea să meargă spre cursor / locul ciupit și să se oprească în fața obiectului de acolo.
  */
-export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOver }: {
+export default function LabCameraRig({ frame, frameKey, bounds, floorY, insetTop = 0, insetBottom = 0, onTakeOver }: {
   frame: CameraFrame;
   frameKey: string;
   /** Unde poate ajunge ținta (centrul imaginii) */
   bounds: Box3;
   /** Camera nu coboară sub masă */
   floorY: number;
+  /** Cât acoperă interfața sus și jos (px); cadrul încape între ele */
+  insetTop?: number;
+  insetBottom?: number;
   onTakeOver: () => void;
 }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -69,6 +73,9 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
   /** Apropierea cerută de rotiță și neaplicată încă (logaritm), cu locul cursorului */
   const wheel = useRef({ pending: 0, at: { x: 0, y: 0 } as ScreenPoint });
   const boundsRef = useRef(bounds);
+  const { free, shift } = freeArea(size.height, { top: insetTop, bottom: insetBottom });
+  /** Cu cât e mutat centrul imaginii, în coordonate normalizate */
+  const centerY = useRef(0);
 
   useEffect(() => {
     boundsRef.current = bounds;
@@ -82,7 +89,13 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
 
   useEffect(() => {
     if (!userTookOver.current) animating.current = true;
-  }, [frameKey, frame]);
+  }, [frameKey, frame, free]);
+
+  useEffect(() => {
+    centerY.current = (2 * shift) / Math.max(1, size.height);
+    if (shift === 0) camera.clearViewOffset();
+    else camera.setViewOffset(size.width, size.height, 0, shift, size.width, size.height);
+  }, [camera, shift, size]);
 
   useEffect(() => {
     if (!controls) return;
@@ -116,6 +129,8 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
       const next = camera.position.clone().addScaledVector(forward, Math.max(MIN_DISTANCE, depth));
       if (boundsRef.current.containsPoint(next)) controls.target.copy(next);
     };
+    /** `zoomPan` socotește de la centrul imaginii, care poate fi mutat în sus */
+    const centered = (p: ScreenPoint): ScreenPoint => ({ x: p.x, y: p.y - centerY.current });
     const pinch = () => {
       const [a, b] = [...touches.values()];
       return { mid: toScreen((a.x + b.x) / 2, (a.y + b.y) / 2), spread: Math.max(1, a.distanceTo(b)) };
@@ -137,7 +152,7 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
         const before = pinch();
         touch.set(e.clientX, e.clientY);
         const after = pinch();
-        zoomPan(camera, controls.target, before.mid, after.mid, before.spread / after.spread);
+        zoomPan(camera, controls.target, centered(before.mid), centered(after.mid), before.spread / after.spread);
         return;
       }
       touch?.set(e.clientX, e.clientY);
@@ -191,7 +206,7 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
       const { theta, phi, maxDistance } = goal.current;
       const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
       const aspect = size.width / Math.max(1, size.height);
-      const fit = Math.max(frame.halfHeight / tan, frame.halfWidth / (tan * aspect)) + frame.margin;
+      const fit = Math.max(frame.halfHeight / (tan * free), frame.halfWidth / (tan * aspect)) + frame.margin;
       const distance = MathUtils.clamp(fit, MIN_DISTANCE, maxDistance);
       const k = 1 - Math.exp(-dt * 5);
       // Pe arc în jurul țintei, nu în linie dreaptă, ca să nu treacă prin plantă când vine din spate.
@@ -214,7 +229,8 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, onTakeOv
       if (pending !== 0) {
         const step = Math.abs(pending) < 0.002 ? pending : pending * (1 - Math.exp(-dt * 18));
         wheel.current.pending -= step;
-        zoomPan(camera, target, at, at, Math.exp(step));
+        const from = { x: at.x, y: at.y - centerY.current };
+        zoomPan(camera, target, from, from, Math.exp(step));
       }
       keepTargetInside(camera, target, bounds);
     }

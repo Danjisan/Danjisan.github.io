@@ -113,13 +113,13 @@ function Soil({ moisture, shade }: { moisture: number; shade: number }) {
   );
 }
 
-function Hotspot({ zone, position, onPick }: { zone: MicroZone; position: Point; onPick: MicroPick }) {
+function Hotspot({ zone, position, label, onPick }: { zone: MicroZone; position: Point; label?: string; onPick: MicroPick }) {
   return (
     <Html position={position} center zIndexRange={[20, 10]}>
       <button
         type="button"
         className="micro-hotspot"
-        aria-label={`${ZONE_LABEL[zone]} la microscop`}
+        aria-label={label ?? `${ZONE_LABEL[zone]} la microscop`}
         onClick={() => onPick(zone, new Vector3(...position))}
       >
         <span aria-hidden />
@@ -131,13 +131,15 @@ function Hotspot({ zone, position, onPick }: { zone: MicroZone; position: Point;
 /** Planta se umbrește mai puțin decât ghiveciul: în dulap trebuie să se vadă că e palidă, nu maronie. */
 const PLANT_SHADING = 0.4;
 
-export default function PotPlant({ plant, growth, shade = 1, microZone, onMicroPick }: {
+export default function PotPlant({ plant, growth, shade = 1, microZone, microLabel, onMicroPick }: {
   plant: PlantState;
   growth: PotGrowth;
   /** 1 = lumina scenei; mai puțin = ghiveci la întuneric (ex. în dulap) */
   shade?: number;
   /** Zona al cărei punct de microscop apare pe plantă (câte una, ca punctele să nu se suprapună) */
   microZone?: MicroZone;
+  /** Ce spune punctul cititoarelor de ecran; implicit „… la microscop” */
+  microLabel?: string;
   onMicroPick?: MicroPick;
 }) {
   return (
@@ -146,7 +148,7 @@ export default function PotPlant({ plant, growth, shade = 1, microZone, onMicroP
       <ProceduralPlant plant={plant} growth={growth} shade={1 - (1 - shade) * PLANT_SHADING}>
         {(micro) => {
           const point = microZone && micro[microZone];
-          return point && onMicroPick ? <Hotspot zone={microZone} position={point.toArray()} onPick={onMicroPick} /> : null;
+          return point && onMicroPick ? <Hotspot zone={microZone} label={microLabel} position={point.toArray()} onPick={onMicroPick} /> : null;
         }}
       </ProceduralPlant>
     </group>
