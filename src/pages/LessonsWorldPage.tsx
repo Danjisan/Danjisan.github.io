@@ -4,16 +4,19 @@ import { LESSONS_IN_ORDER } from "./lessons/templates/circuit/lessonStatus";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import {
+  EXPERIENCES,
   SUBJECTS,
   chapterUrl,
   collectSlugs,
   findSubject,
   resolveChapterPath,
   subjectUrl,
+  withTreeTexts,
   type ChapterNode,
   type Subject,
   type TreeNode,
 } from "../content/lessonTree";
+import ExperienceLinks from "./lessons/world/ExperienceLinks";
 import TileGrid, { type Tile, type TileStatus } from "./lessons/world/TileGrid";
 import WorldIcon, { iconForTemplate } from "./lessons/world/WorldIcon";
 
@@ -84,7 +87,7 @@ export default function LessonsWorldPage() {
       .select("id, slug, title, description, category, difficulty, template_type, min_xp_required, prerequisite_lesson_id, order_index")
       .eq("is_published", true)
       .order("order_index");
-    setLessons(data ?? []);
+    setLessons((data ?? []).map(withTreeTexts));
     setLoading(false);
   }
 
@@ -256,6 +259,14 @@ export default function LessonsWorldPage() {
     tiles = levelTiles(subject!, subject!.children, []);
   }
 
+  // Butoanele directe apar imediat; după încărcare rămân doar lecțiile publicate și deblocate
+  const experiences = EXPERIENCES.flatMap((e) => {
+    if (loading) return [{ ...e, completed: false }];
+    const lesson = bySlug.get(e.slug);
+    const state = lesson && getLessonState(lesson);
+    return !state || state === "locked" ? [] : [{ ...e, completed: state === "completed" }];
+  });
+
   const levelKey = isHome ? "home" : [subject!.id, ...(chapterPath ?? []).map((c) => c.id)].join("/");
 
   function backUrl(): string {
@@ -282,6 +293,13 @@ export default function LessonsWorldPage() {
         </div>
         <p className="lessons-subtitle">Experiențe interactive, simulări și laboratoare virtuale.</p>
       </div>
+
+      {!currentChapter && experiences.length > 0 && (
+        <>
+          <ExperienceLinks experiences={experiences} backTo={location.pathname + location.search} />
+          <h2 className="world-section-title">Pe materii</h2>
+        </>
+      )}
 
       {currentChapter ? (
         <nav className="world-crumbs" aria-label="Unde ești">

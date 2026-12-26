@@ -11,6 +11,9 @@ export interface LessonLeaf {
   slug: string;
   /** Iconița pătratului; lipsă → glifa template-ului */
   icon?: WorldIconId;
+  /** Înlocuiesc titlul și descrierea din Supabase */
+  title?: string;
+  description?: string;
 }
 
 export interface ChapterNode {
@@ -53,7 +56,16 @@ export const SUBJECTS: Subject[] = [
         title: "Plante",
         description: "Cum crește o plantă și de ce are nevoie: lumină, apă, sol și răbdare.",
         icon: "plant",
-        children: [{ kind: "lesson", slug: "planta-tamagotchi", icon: "sprout" }],
+        children: [
+          {
+            kind: "lesson",
+            slug: "planta-tamagotchi",
+            icon: "sprout",
+            title: "Fasolea",
+            description:
+              "Crești o plantă de fasole de la sămânță la păstăi: mini-lecții despre lumină, apă și sol, un laborator cu timp accelerat și microscop.",
+          },
+        ],
       },
     ],
   },
@@ -90,6 +102,59 @@ export const SUBJECTS: Subject[] = [
     ],
   },
 ];
+
+export interface Experience {
+  slug: string;
+  title: string;
+  /** Un rând scurt, sub titlu */
+  tagline: string;
+  /** Imaginea de pe buton (2:1), din public/experiences */
+  preview: string;
+  stage: "available" | "testing";
+}
+
+/**
+ * Butoanele directe de sus, din Lumea Lecțiilor: doar experiențele care chiar se pot încerca,
+ * nu și lecțiile care au deocamdată un ecran „în pregătire”.
+ */
+export const EXPERIENCES: Experience[] = [
+  {
+    slug: "planta-tamagotchi",
+    title: "Fasolea",
+    tagline: "Crește o plantă, de la sămânță la păstăi",
+    preview: "/experiences/fasolea.webp",
+    stage: "testing",
+  },
+  {
+    slug: "primul-circuit",
+    title: "Primul circuit",
+    tagline: "Aprinde un LED fără să-l arzi",
+    preview: "/experiences/primul-circuit.svg",
+    stage: "available",
+  },
+];
+
+/** Lecția din Supabase, cu titlul și descrierea din arbore acolo unde există. */
+export function withTreeTexts<T extends { slug: string; title: string; description: string | null }>(lesson: T): T {
+  const leaf = findLeaf(SUBJECTS.flatMap((s) => s.children), lesson.slug);
+  return {
+    ...lesson,
+    title: leaf?.title ?? lesson.title,
+    description: leaf?.description ?? lesson.description,
+  };
+}
+
+function findLeaf(nodes: TreeNode[], slug: string): LessonLeaf | undefined {
+  for (const n of nodes) {
+    if (n.kind === "lesson") {
+      if (n.slug === slug) return n;
+    } else {
+      const inner = findLeaf(n.children, slug);
+      if (inner) return inner;
+    }
+  }
+  return undefined;
+}
 
 export function findSubject(id: string | null | undefined): Subject | undefined {
   return SUBJECTS.find((s) => s.id === id);

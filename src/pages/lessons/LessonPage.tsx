@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
-import { lessonBackUrl } from "../../content/lessonTree";
+import { lessonBackUrl, withTreeTexts } from "../../content/lessonTree";
 import BacteriaViewerTemplate from "./templates/BacteriaViewerTemplate";
 import CircuitElectricTemplate from "./templates/CircuitElectricTemplate";
 import PlantTamagotchiTemplate from "./templates/PlantTamagotchiTemplate";
 import ChemistrySimTemplate from "./templates/ChemistrySimTemplate";
+
+/** Ținut în history state: pagina de unde ai intrat direct în lecție, ca „←” să te ducă înapoi acolo. */
+export interface LessonNavState {
+  backTo?: string;
+}
 
 interface Lesson {
   id: string;
@@ -24,6 +29,8 @@ export default function LessonPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user, refreshProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const backTo = (location.state as LessonNavState | null)?.backTo;
 
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -45,7 +52,8 @@ export default function LessonPage() {
       .eq("slug", s)
       .eq("is_published", true)
       .single();
-    setLesson(data ?? null);
+    // Doar titlul: descrierea din Supabase apare în „Grădina mea”, care are și alte plante
+    setLesson(data ? { ...data, title: withTreeTexts(data).title } : null);
     setLoading(false);
   }
 
@@ -104,7 +112,7 @@ export default function LessonPage() {
   return (
     <section className="page lesson-page">
       <div className="lesson-page-nav">
-        <button className="btn-back" onClick={() => navigate(lessonBackUrl(lesson.slug, lesson.category))}>
+        <button className="btn-back" onClick={() => navigate(backTo ?? lessonBackUrl(lesson.slug, lesson.category))}>
           ← Lumea Lectiilor
         </button>
         <div className="lesson-page-completion">

@@ -3067,6 +3067,96 @@ button.roadmap-mark:focus-visible {
   color: var(--accent);
 }
 
+/* Butoanele directe spre experiențe, deasupra materiilor */
+.world-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.experience-links {
+  display: grid;
+  gap: var(--world-gap);
+  max-width: 720px;
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.experience-link {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--bg-soft));
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.experience-link:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-strong) 28%, var(--bg-soft));
+}
+
+.experience-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.experience-link-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+.experience-link-text {
+  padding: 0.75rem 1rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.experience-link-title {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.experience-link-tagline {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: var(--text-dim);
+}
+
+.experience-link-stage {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #4cff8a;
+}
+
+.experience-link-stage.testing {
+  color: var(--gold);
+}
+
+.experience-link-arrow {
+  color: var(--accent);
+  font-size: 1.25rem;
+}
+
+@media (min-width: 600px) {
+  .experience-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Capsulele materiilor: aceeași grilă de 3 coloane ca pătratele */
 .world-tabs {
   display: grid;
