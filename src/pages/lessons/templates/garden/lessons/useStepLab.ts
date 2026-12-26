@@ -12,10 +12,10 @@ import { dayToHour, plantFacts, setupToPots, type PlantFacts } from "./labSetup"
 const LESSON_SPEED = 48;
 
 /** Ghivecele unui pas, pe ceasul lui. Fiecare pas pornește de la zero (componenta are `key`). */
-export function useStepLab(setup: LabSetup | undefined) {
-  const startHour = setup ? dayToHour(setup.day) : 0;
+export function useStepLab(setup: LabSetup) {
+  const startHour = dayToHour(setup.day);
   const clock = useLabClock(LESSON_SPEED, startHour);
-  const [pots, setPots] = useState<PotTimeline[]>(() => (setup ? setupToPots(setup) : []));
+  const [pots, setPots] = useState<PotTimeline[]>(() => setupToPots(setup));
   const runs = useMemo(
     () => Object.fromEntries(pots.map((pot) => [pot.id, simulatePot(pot, clock.hour)])) as Record<string, PlantRun>,
     [pots, clock.hour],
@@ -37,7 +37,7 @@ export function useStepLab(setup: LabSetup | undefined) {
   const restart = useCallback(() => {
     clock.setPlaying(false);
     clock.seek(startHour);
-    if (setup) setPots(setupToPots(setup));
+    setPots(setupToPots(setup));
   }, [clock, setup, startHour]);
 
   const change = (potId: string, settings: Partial<PotSettings>) =>
@@ -45,13 +45,13 @@ export function useStepLab(setup: LabSetup | undefined) {
 
   /** Numele ghiveciului pe etichetă: cel din lecție sau locul unde stă acum. */
   const potLabel = (id: string) =>
-    setup?.hide_names ? `Planta ${id}` : setup?.pots.find((p) => p.id === id)?.name ?? PLACES[settingsAt(pots.find((p) => p.id === id)!, clock.hour).place].short;
+    setup.hide_names ? `Planta ${id}` : setup.pots.find((p) => p.id === id)?.name ?? PLACES[settingsAt(pots.find((p) => p.id === id)!, clock.hour).place].short;
 
   /** Ce arată microscopul la ghivecele date. */
   const lensViews = (ids: string[] = pots.map((p) => p.id)): LensView[] =>
     ids.map((id) => ({ potId: id, label: potLabel(id), input: slideInputOf(runs[id].plant, runs[id].structure) }));
 
-  return { potLabel, lensViews, clock, pots, runs, plants, runTo, restart, change, startHour, hideSoil: setup?.hide_soil === true, countBlooms: setup?.count_blooms === true, hideNames: setup?.hide_names === true };
+  return { potLabel, lensViews, clock, pots, runs, plants, runTo, restart, change, countBlooms: setup.count_blooms === true };
 }
 
 export type StepLab = ReturnType<typeof useStepLab>;

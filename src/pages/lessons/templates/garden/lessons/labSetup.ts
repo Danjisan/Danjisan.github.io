@@ -138,10 +138,9 @@ function count(n: number, one: string, many: string): string {
 }
 
 /** „4 flori · 3 păstăi · 12 boabe”; gol cât timp planta nu a înflorit. */
-export function bloomText({ flowers, pods, seeds, dropped }: PlantFacts["blooms"]): string {
+export function bloomText({ flowers, pods, seeds }: Pick<PlantFacts["blooms"], "flowers" | "pods" | "seeds">): string {
   return [
     flowers > 0 && count(flowers, "floare", "flori"),
-    dropped > 0 && (dropped === 1 ? "1 căzută" : `${dropped} căzute`),
     pods > 0 && count(pods, "păstaie", "păstăi"),
     seeds > 0 && count(seeds, "bob", "boabe"),
   ]
@@ -152,7 +151,6 @@ export function bloomText({ flowers, pods, seeds, dropped }: PlantFacts["blooms"
 export interface MeterReading {
   /** Culoarea cipului: `bad` = problemă, `low` = la limită, `ok` = bine */
   level: "bad" | "low" | "ok";
-  icon: string;
   text: string;
 }
 
@@ -172,20 +170,20 @@ function luxText(place: PlaceId): string {
 export function luxmeterReading(place: PlaceId): MeterReading {
   const { light, photoperiodH } = PLACES[place];
   const value = luxText(place);
-  if (light <= 0 || photoperiodH <= 0) return { level: "bad", icon: "💡", text: `${value} · întuneric` };
-  if (light < 0.4) return { level: "low", icon: "💡", text: `${value} · puțină` };
-  if (light < 0.9) return { level: "ok", icon: "💡", text: `${value} · potrivită` };
-  return { level: "ok", icon: "💡", text: `${value} · multă` };
+  if (light <= 0 || photoperiodH <= 0) return { level: "bad", text: `${value} · întuneric` };
+  if (light < 0.4) return { level: "low", text: `${value} · puțină` };
+  if (light < 0.9) return { level: "ok", text: `${value} · potrivită` };
+  return { level: "ok", text: `${value} · multă` };
 }
 
 /** Umidometrul la Nivelul 1: umiditatea solului acum, pe pragurile fasolei. */
 export function moistureReading(soilMoisture: number): MeterReading {
   const m = FASOLE_CURVES.moisture;
   const value = `${Math.round(soilMoisture * 100)}%`;
-  if (soilMoisture < m.min) return { level: "bad", icon: "💧", text: `${value} · uscat` };
-  if (soilMoisture < m.optLow) return { level: "low", icon: "💧", text: `${value} · puțin umed` };
-  if (soilMoisture <= m.optHigh) return { level: "ok", icon: "💧", text: `${value} · umed, potrivit` };
-  return { level: "bad", icon: "💧", text: `${value} · prea ud` };
+  if (soilMoisture < m.min) return { level: "bad", text: `${value} · uscat` };
+  if (soilMoisture < m.optLow) return { level: "low", text: `${value} · puțin umed` };
+  if (soilMoisture <= m.optHigh) return { level: "ok", text: `${value} · umed, potrivit` };
+  return { level: "bad", text: `${value} · prea ud` };
 }
 
 /** pH-metrul: cât de acid e solul, pe pragurile fasolei. */
@@ -194,7 +192,7 @@ export function phReading(soil: SoilId): MeterReading {
   const { optLow, optHigh } = FASOLE_CURVES.soilPH;
   const good = soilPH >= optLow && soilPH <= optHigh;
   const value = `pH ${String(soilPH).replace(".", ",")} · ${label.toLowerCase()}`;
-  return { level: good ? "ok" : "bad", icon: "🧪", text: good ? `${value}, potrivit` : value };
+  return { level: good ? "ok" : "bad", text: good ? `${value}, potrivit` : value };
 }
 
 /** Termometrul înfipt în pământ: temperatura medie a solului, pe pragurile de încolțire ale fasolei. */
@@ -202,10 +200,10 @@ export function thermometerReading(settings: PotSettings): MeterReading {
   const t = Math.round(placeClimate(settings).soilTempC);
   const g = FASOLE_CURVES.germinationSoilTemp;
   const value = `${t} °C`;
-  if (t < g.min) return { level: "bad", icon: "🌡️", text: `${value} · prea rece` };
-  if (t < g.optLow - 4) return { level: "low", icon: "🌡️", text: `${value} · răcoros` };
-  if (t <= g.optHigh) return { level: "ok", icon: "🌡️", text: `${value} · potrivit` };
-  return { level: "bad", icon: "🌡️", text: `${value} · prea cald` };
+  if (t < g.min) return { level: "bad", text: `${value} · prea rece` };
+  if (t < g.optLow - 4) return { level: "low", text: `${value} · răcoros` };
+  if (t <= g.optHigh) return { level: "ok", text: `${value} · potrivit` };
+  return { level: "bad", text: `${value} · prea cald` };
 }
 
 /** Cauzele din „Detectivul de plante”, cu instrumentul care le confirmă sau le exclude. */
@@ -217,11 +215,6 @@ export const CAUSES: Record<CauseId, { label: string; check: string }> = {
   cold: { label: "E prea frig", check: "Compară temperatura cu carnetul: dacă e între 18 și 28 °C, nu frigul e de vină." },
 };
 
-/** O citire fără verdict, doar cifra: în „Detectivul de plante” elevul o judecă singur, cu carnetul. */
-export function rawReading(reading: MeterReading): string {
-  return `${reading.icon} ${reading.text.split(" · ")[0]}`;
-}
-
 export const TOOL_LABEL: Record<ToolId, string> = {
   luxmeter: "luxmetrul",
   moisture: "umidometrul",
@@ -230,32 +223,16 @@ export const TOOL_LABEL: Record<ToolId, string> = {
   microscope: "microscopul",
 };
 
-export const METERS: Record<
-  MeterId,
-  {
-    action: string;
-    /** O citire rămâne valabilă cât timp cheia nu se schimbă (ex. ghiveciul n-a fost mutat) */
-    key: (s: PotSettings) => string;
-    read: (s: PotSettings, plant: PlantState) => MeterReading;
-  }
-> = {
-  luxmeter: { action: "Măsoară lumina", key: (s) => s.place, read: (s) => luxmeterReading(s.place) },
+const METERS: Record<MeterId, (settings: PotSettings, plant: PlantState) => MeterReading> = {
+  luxmeter: (s) => luxmeterReading(s.place),
   // Umiditatea se schimbă în timp, așa că citirea arată mereu valoarea de acum.
-  moisture: {
-    action: "Măsoară umiditatea",
-    key: (s) => `${s.place}|${s.watering}`,
-    read: (_, plant) => moistureReading(plant.soilMoisture),
-  },
-  ph: { action: "Măsoară pH-ul", key: (s) => s.soil, read: (s) => phReading(s.soil) },
-  thermometer: {
-    action: "Măsoară temperatura",
-    key: (s) => `${s.place}|${s.warmth ?? "normal"}`,
-    read: (s) => thermometerReading(s),
-  },
+  moisture: (_, plant) => moistureReading(plant.soilMoisture),
+  ph: (s) => phReading(s.soil),
+  thermometer: thermometerReading,
 };
 
 export const isMeter = (t: ToolId): t is MeterId => t in METERS;
 
 export function readMeter(tool: MeterId, settings: PotSettings, plant: PlantState): MeterReading {
-  return METERS[tool].read(settings, plant);
+  return METERS[tool](settings, plant);
 }

@@ -10,10 +10,10 @@ import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
 import SceneTime from "./SceneTime";
-import { growthLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { growthLines, type SceneStepProps } from "./sceneSteps";
 
 /** Elevul alege ce crede că se întâmplă, apoi timpul trece și vede. */
-export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<PredictStep>>) {
+export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneStepProps<PredictStep>) {
   const { scene } = step;
   const lab = useStepLab(step.lab);
   const { clock } = lab;
@@ -105,7 +105,7 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
                     run();
                   }}
                 >
-                  {o.short ?? o.text}
+                  {o.text}
                 </button>
               ))}
             </div>
@@ -114,7 +114,7 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
           {whyOpen && <SceneNext onClick={onNext} />}
           {done && !whyOpen && option && (
             <>
-              <SceneAnswer text={option.short ?? option.text} correct={option.correct === true} />
+              <SceneAnswer text={option.text} correct={option.correct === true} />
               <div className="scene-row">
                 <button type="button" className="scene-quiet" onClick={replay}>
                   Vezi din nou

@@ -20,10 +20,10 @@ import {
   moistureReading,
   phReading,
   plantsAt,
-  rawReading,
   setupToPots,
   thermometerReading,
 } from "../labSetup";
+import { readingLines } from "../scene/sceneSteps";
 import { fertilisedOvules, sproutedPollen } from "../../microscope/flowerSlides";
 
 /**
@@ -75,7 +75,6 @@ describe("capitolul fasole — structură", () => {
   });
 
   it.each(steps)("%s: ghivecele și condițiile se potrivesc", (_, step) => {
-    if (!step.lab) return;
     const ids = step.lab.pots.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     const conditions: GardenCondition[] =
@@ -262,9 +261,9 @@ describe("Flori și păstăi — setea la înflorire", () => {
   });
 
   it("numărătoarea e scrisă corect în română", () => {
-    expect(bloomText({ flowers: 1, dropped: 1, pods: 1, seeds: 1 })).toBe("1 floare · 1 căzută · 1 păstaie · 1 bob");
-    expect(bloomText({ flowers: 0, dropped: 16, pods: 12, seeds: 58 })).toBe("16 căzute · 12 păstăi · 58 de boabe");
-    expect(bloomText({ flowers: 0, dropped: 0, pods: 0, seeds: 0 })).toBe("");
+    expect(bloomText({ flowers: 1, pods: 1, seeds: 1 })).toBe("1 floare · 1 păstaie · 1 bob");
+    expect(bloomText({ flowers: 0, pods: 12, seeds: 58 })).toBe("12 păstăi · 58 de boabe");
+    expect(bloomText({ flowers: 0, pods: 0, seeds: 0 })).toBe("");
   });
 });
 
@@ -310,11 +309,12 @@ describe("Germinarea — căldura o trezește", () => {
 
 describe("Detectivul de plante — citiri fără verdict", () => {
   it("aparatele arată doar cifra, iar carnetul are aceleași praguri ca simularea", () => {
-    expect(rawReading(luxmeterReading("camera"))).toBe("💡 800 lux, 12 ore/zi");
-    expect(rawReading(luxmeterReading("pervaz"))).toBe("💡 12\u00a0000 lux, 12 ore/zi");
-    expect(rawReading(moistureReading(0.88))).toBe("💧 88%");
-    expect(rawReading(phReading("acid"))).toBe("🧪 pH 5");
-    expect(rawReading(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal", warmth: "rece" }))).toBe("🌡️ 9 °C");
+    const figure = (reading: ReturnType<typeof phReading>) => readingLines(reading)[0].text;
+    expect(figure(luxmeterReading("camera"))).toBe("800 lux");
+    expect(figure(luxmeterReading("pervaz"))).toBe("12\u00a0000 lux");
+    expect(figure(moistureReading(0.88))).toBe("88%");
+    expect(figure(phReading("acid"))).toBe("pH 5");
+    expect(figure(thermometerReading({ place: "pervaz", soil: "neutru", watering: "normal", warmth: "rece" }))).toBe("9 °C");
     const notebook = lessonStep("fasole-detectiv", "diagnose").notebook.map((n) => n.text).join(" ");
     expect(notebook).toContain("40–75%");
     expect(notebook).toContain("între 6 și 7,2");

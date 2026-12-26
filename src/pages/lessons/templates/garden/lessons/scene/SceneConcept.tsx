@@ -6,10 +6,10 @@ import SceneLens, { LensCloser } from "./SceneLens";
 import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
-import { growthLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { growthLines, type SceneStepProps } from "./sceneSteps";
 
 /** Citești o idee și te uiți la plantă; punctul de pe ea spune ceva în plus. */
-export default function SceneConcept({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<ConceptStep>>) {
+export default function SceneConcept({ step, nav, onCompleted, onNext }: SceneStepProps<ConceptStep>) {
   const { lead, ask, spot } = step.scene;
   const lab = useStepLab(step.lab);
   const [more, setMore] = useState(false);

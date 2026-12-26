@@ -9,13 +9,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "concept",
       id: "hrana-din-lumina",
-      title: "Planta își face singură hrana",
-      text:
-        "O plantă nu mănâncă: își face singură hrana din lumină, apă și aer. Frunzele verzi sunt „bucătăria” ei.\n\n" +
-        "Până îi cresc frunzele, răsadul trăiește din rezerva din sămânță.",
-      aside:
-        "Substanța verde din frunze se numește clorofilă: ea prinde lumina. " +
-        "Felul în care planta își face hrana cu ajutorul luminii se numește fotosinteză.",
       lab: { pots: [{ id: "B", place: "pervaz" }], day: 20 },
       scene: {
         lead: "O plantă nu mănâncă: își face singură hrana, din lumină, apă și aer.",
@@ -32,7 +25,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "predict",
       id: "dulap-sau-pervaz",
-      question: "Două semințe de fasole la fel: una în dulap, una pe pervaz. După două săptămâni, care plantă e mai înaltă?",
       lab: {
         pots: [
           { id: "A", place: "dulap" },
@@ -51,9 +43,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         { is: "max_chlorophyll", pot: "A", value: 0.2 },
         { is: "min_chlorophyll", pot: "B", value: 0.75 },
       ],
-      explain_after:
-        "Cea din dulap e mai înaltă, dar palidă și subțire. În întuneric, răsadul își folosește rezerva " +
-        "ca să se lungească repede, căutând lumina. Pe pervaz crește mai încet, dar e verde și puternic.",
       scene: {
         lead: "Două semințe la fel. După două săptămâni,",
         ask: "care plantă e mai înaltă?",
@@ -64,7 +53,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       kind: "measure",
       id: "luxmetrul",
       tool: "luxmeter",
-      goal: "Ai primit un luxmetru: el arată câtă lumină primește un loc. Măsoară lumina la ambele ghivece.",
       lab: {
         pots: [
           { id: "A", place: "dulap" },
@@ -72,9 +60,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         ],
         day: 14,
       },
-      explain_after:
-        "În dulap e întuneric: planta nu își poate face hrana și trăiește doar din rezervă. " +
-        "Pe pervaz primește 12 ore de lumină pe zi.",
       scene: {
         lead: "Ai primit un luxmetru: arată câtă lumină primește un loc.",
         ask: "Atinge fiecare ghiveci ca să măsori.",
@@ -84,7 +69,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "microscope",
       id: "cloroplaste",
-      goal: "Atinge frunza fiecărei plante și uită-te la celulele ei la microscop.",
       lab: {
         pots: [
           { id: "A", place: "dulap" },
@@ -94,19 +78,15 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       },
       zone: "leaf",
       look_at: ["A", "B"],
-      question: "De ce e palidă planta din dulap?",
       options: [
-        { text: "Celulele ei au foarte puține cloroplaste verzi", short: "Are puține cloroplaste verzi", correct: true },
-        { text: "Frunza ei are mai puține celule", short: "Are mai puține celule" },
-        { text: "Celulele ei sunt mai mici", short: "Are celule mai mici" },
+        { text: "Are puține cloroplaste verzi", correct: true },
+        { text: "Are mai puține celule" },
+        { text: "Are celule mai mici" },
       ],
       truth: [
         { is: "max_chlorophyll", pot: "A", value: 0.2 },
         { is: "min_chlorophyll", pot: "B", value: 0.75 },
       ],
-      explain_after:
-        "Cloroplastele sunt ovalele verzi din celule: în ele se face fotosinteza. La întuneric planta nu le " +
-        "înverzește, așa că frunza rămâne gălbuie și nu își poate face hrana.",
       scene: {
         look: "Una e palidă, alta e verde. Atinge punctul de pe o frunză, ca să vezi celulele la microscop.",
         lead: "Caută cloroplastele, ovalele verzi din celule.",
@@ -117,7 +97,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
     {
       kind: "experiment",
       id: "salveaza-planta",
-      goal: "Planta din dulap e palidă și slăbită. Salveaz-o: mut-o unde crezi că e mai bine și pornește timpul până în ziua 28.",
       lab: {
         pots: [
           { id: "A", place: "dulap" },
@@ -132,13 +111,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
         { is: "alive", pot: "A" },
         { is: "min_chlorophyll", pot: "A", value: 0.75 },
       ],
-      hints: [
-        "Mută ghiveciul A și măsoară lumina în fiecare loc înainte să pornești timpul.",
-        "Pe pervaz, planta B a primit lumină potrivită 12 ore pe zi.",
-      ],
-      explain_after:
-        "Ai salvat-o! La lumină, frunzele s-au înverzit în câteva zile și planta a pornit din nou să crească. " +
-        "Tulpina lungă rămâne, dar acum își face singură hrana.",
       fail_feedback: [
         {
           when: [{ is: "dead", pot: "A" }],
@@ -163,9 +135,6 @@ export const LESSON_LUMINA: GardenMiniLesson = {
       },
     },
   ],
-  summary:
-    "Plantele au nevoie de lumină ca să își facă hrana (fotosinteză), în cloroplastele din frunze. " +
-    "Fără lumină, răsadul se lungește, rămâne palid și moare când i se termină rezerva din sămânță.",
   unlocksTools: ["luxmeter"],
   scene_end: {
     lab: {

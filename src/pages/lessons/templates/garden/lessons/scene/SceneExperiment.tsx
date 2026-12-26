@@ -15,10 +15,10 @@ import SceneStage from "./SceneStage";
 import SceneTime from "./SceneTime";
 import ToolIcon from "./ToolIcon";
 import { isWideScreen } from "./useInsets";
-import { growthLines, lensText, readingLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { growthLines, lensText, readingLines, type SceneStepProps } from "./sceneSteps";
 
 /** Schimbi un singur lucru la planta ta, pornești timpul și vezi dacă ai avut dreptate. */
-export default function SceneExperiment({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<ExperimentStep>>) {
+export default function SceneExperiment({ step, nav, onCompleted, onNext }: SceneStepProps<ExperimentStep>) {
   const { scene, control } = step;
   const lab = useStepLab(step.lab);
   const { clock } = lab;

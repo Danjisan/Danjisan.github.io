@@ -9,7 +9,7 @@ import type { MicroZone } from "../../../pages/lessons/templates/garden/microsco
 
 export interface PotSetup {
   id: string;
-  /** Pe eticheta din interfața pe tot ecranul; fără el apare locul */
+  /** Pe eticheta ghiveciului; fără el apare locul */
   name?: string;
   place: PlaceId;
   soil?: SoilId;
@@ -30,11 +30,9 @@ export interface PotSetup {
 export interface LabSetup {
   pots: PotSetup[];
   day: number;
-  /** Numele ghivecelor nu spun ce sol au; într-un pas de măsurare apare după ce elevul le măsoară pe toate */
-  hide_soil?: boolean;
   /** Eticheta arată doar litera ghiveciului, nu locul sau udarea: în „Detectivul” ar da răspunsul */
   hide_names?: boolean;
-  /** Lângă fiecare ghiveci se numără florile, păstăile și boabele */
+  /** Eticheta arată ce a rodit planta (flori, păstăi, boabe), nu înălțimea */
   count_blooms?: boolean;
 }
 
@@ -76,36 +74,27 @@ export type MeterId = Extract<ToolId, "luxmeter" | "moisture" | "ph" | "thermome
 export interface ConceptStep {
   kind: "concept";
   id: string;
-  title?: string;
-  /** Scurt: 1–2 fraze. Restul merge în `aside`. */
-  text: string;
-  aside?: string;
   /** Ghivece „vii” de privit (timpul stă pe loc) */
-  lab?: LabSetup;
+  lab: LabSetup;
   /**
    * `spot`: punctul de pe plantă care, atins, schimbă textul din bulă („Știai că?”).
    * Cu `lens` deschide microscopul, iar elevul merge mai departe abia după ce s-a uitat.
    */
-  scene?: Omit<SceneCopy, "explain"> & { spot?: SceneSpot & { lens?: boolean } };
+  scene: Omit<SceneCopy, "explain"> & { spot?: SceneSpot & { lens?: boolean } };
 }
 
 export interface PredictStep {
   kind: "predict";
   id: string;
-  question: string;
   lab: LabSetup;
-  /**
-   * `pot`: când elevul atinge ghiveciul în scenă, butonul acestui răspuns iese în evidență
-   * `short`: varianta pentru interfața pe tot ecranul
-   */
-  options: { text: string; short?: string; correct?: boolean; pot?: string }[];
+  /** `pot`: când elevul atinge ghiveciul în scenă, butonul acestui răspuns iese în evidență */
+  options: { text: string; correct?: boolean; pot?: string }[];
   /** După alegere, timpul rulează până în ziua asta */
   run_to_day: number;
   /** Ce trebuie să fie adevărat la final, ca varianta corectă chiar să se vadă (verificat în teste) */
   truth: GardenCondition[];
-  explain_after: string;
   /** `why`: după răspuns, punctul de pe plante care arată la microscop de ce s-a întâmplat așa; `invite` îl anunță */
-  scene?: SceneCopy & { why?: SceneSpot & { invite: string } };
+  scene: SceneCopy & { why?: SceneSpot & { invite: string } };
 }
 
 /** Un punct galben pe plantă și ce spune bula după ce e atins. */
@@ -118,10 +107,7 @@ export interface SceneSpot {
   strong?: string;
 }
 
-/**
- * Textele scurte din bula interfeței pe tot ecranul (3–4 rânduri pe telefon).
- * Un pas care are `scene` folosește interfața asta; ceilalți rămân pe cea cu panou.
- */
+/** Textele scurte din bula de deasupra scenei (3–4 rânduri pe telefon). */
 export interface SceneCopy {
   lead: string;
   /** Întrebarea sau ce are de făcut, îngroșat */
@@ -135,31 +121,23 @@ export interface MeasureStep {
   id: string;
   /** Instrumentul primit acum; pasul e gata după ce măsori fiecare ghiveci */
   tool: MeterId;
-  goal: string;
   lab: LabSetup;
-  explain_after: string;
-  scene?: SceneCopy;
+  scene: SceneCopy;
 }
 
 /** Elevul se uită la microscop la aceeași zonă din mai multe ghivece, apoi răspunde la o întrebare. */
 export interface MicroscopeStep {
   kind: "microscope";
   id: string;
-  goal: string;
   lab: LabSetup;
   zone: MicroZone;
   /** Ghivecele la care trebuie să se uite înainte să poată răspunde */
   look_at: string[];
-  /** Ce să urmărească la microscop; până răspunde, ține locul explicației, ca elevul să deducă singur */
-  look_for?: string;
-  question: string;
-  /** `short`: varianta pentru interfața pe tot ecranul */
-  options: { text: string; short?: string; correct?: boolean }[];
+  options: { text: string; correct?: boolean }[];
   /** Ce trebuie să fie adevărat în ziua pasului, ca imaginea să arate răspunsul corect (verificat în teste) */
   truth: GardenCondition[];
-  explain_after: string;
   /** `look`: înainte să deschidă lentila; `lead` și `ask`: cu lentila deschisă */
-  scene?: SceneCopy & { look: string };
+  scene: SceneCopy & { look: string };
 }
 
 /** Ce poate schimba elevul la un ghiveci, cât timp ceasul e oprit: locul, udarea, pământul sau căldura. */
@@ -174,7 +152,6 @@ export type ControlOption = ExperimentControl["options"][number];
 export interface ExperimentStep {
   kind: "experiment";
   id: string;
-  goal: string;
   lab: LabSetup;
   control: ExperimentControl;
   /** Instrumente pe care elevul le poate folosi la fiecare ghiveci înainte să pornească timpul */
@@ -183,16 +160,13 @@ export interface ExperimentStep {
   micro_zones?: MicroZone[];
   run_to_day: number;
   win: GardenCondition[];
-  /** Dezvăluite pe rând, la cerere */
-  hints: string[];
-  explain_after: string;
   /** Când ajungi la final și nu ai reușit: primul mesaj al cărui `when` e adevărat, altfel `explain_fail` */
   fail_feedback?: { when: GardenCondition[]; text: string }[];
   explain_fail: string;
   /** O soluție: în ce zi și ce variantă din `control.options` alegi (doar pentru teste) */
   solution: { day: number; option: ControlOption };
-  /** `hints`: indiciile fără literele ghivecelor, care nu apar în interfața pe tot ecranul */
-  scene?: SceneCopy & {
+  scene: SceneCopy & {
+    /** Dezvăluite pe rând, la cerere */
     hints: string[];
     /** Primele cuvinte când reușește; implicit „Ai salvat-o!” */
     won?: string;
@@ -206,8 +180,14 @@ export type CauseId = "light" | "dry" | "wet" | "acid" | "cold";
  * O plantă suferă: elevul o cercetează cu instrumentele, alege cauza, apoi o tratează ca într-un experiment.
  * Variantele de cauză sunt mereu toate cele din `CauseId`, ca elevul să nu ghicească din listă.
  */
-export interface DiagnoseStep extends Omit<ExperimentStep, "kind"> {
+export interface DiagnoseStep extends Omit<ExperimentStep, "kind" | "scene"> {
   kind: "diagnose";
+  /** Ce se vede la plantă, când începe cazul */
+  goal: string;
+  /** Dezvăluite pe rând, la cerere */
+  hints: string[];
+  /** După ce planta și-a revenit */
+  explain_after: string;
   /** Ghiveciul bolnav */
   pot: string;
   /** Câte măsurători are elevul până găsește cauza (un aparat la un ghiveci = una); microscopul e liber */
@@ -235,12 +215,10 @@ export interface GardenMiniLesson {
   /** XP: 1 → 10, 2 → 20, 3 → 30 */
   difficulty: 1 | 2 | 3;
   steps: GardenStep[];
-  /** Ce ai învățat — o frază, la final */
-  summary: string;
   /** Instrumentele care rămân la tine după ce termini */
   unlocksTools?: ToolId[];
-  /** Ecranul de final pe tot ecranul: plantele la sfârșit și ce ai învățat, pe scurt */
-  scene_end?: { lab: LabSetup; text: string };
+  /** Ecranul de final: plantele la sfârșit și ce ai învățat, pe scurt */
+  scene_end: { lab: LabSetup; text: string };
 }
 
 export interface GardenChapter {

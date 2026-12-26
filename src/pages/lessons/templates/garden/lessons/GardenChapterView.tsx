@@ -82,7 +82,6 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
         <GardenLessonPlayer
           key={open.id}
           lesson={open}
-          number={openIndex + 1}
           alreadyDone={done.has(open.id)}
           onFinish={() => void markDone(open.id)}
           onExit={() => setOpenIndex(null)}

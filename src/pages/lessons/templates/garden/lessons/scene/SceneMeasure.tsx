@@ -8,10 +8,10 @@ import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
 import ToolIcon from "./ToolIcon";
-import { readingLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { readingLines, type SceneStepProps } from "./sceneSteps";
 
 /** Ai instrumentul în mână: atingi un ghiveci și citirea rămâne pe eticheta lui. */
-export default function SceneMeasure({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<MeasureStep>>) {
+export default function SceneMeasure({ step, nav, onCompleted, onNext }: SceneStepProps<MeasureStep>) {
   const { scene, tool } = step;
   const lab = useStepLab(step.lab);
   const { hour } = lab.clock;

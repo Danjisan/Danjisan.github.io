@@ -24,13 +24,6 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
     {
       kind: "concept",
       id: "cum-lucreaza-un-detectiv",
-      title: "Cum lucrează un detectiv",
-      text:
-        "Planta nu-ți poate spune ce o doare. Te uiți la ea și te gândești ce ar putea fi, apoi verifici cu aparatele. " +
-        "Ai doar câteva măsurători pe caz, așa că alege-le cu grijă. Aparatele arată doar cifre: în carnet scrie ce e bine.",
-      aside:
-        "Același semn poate avea cauze diferite. Frunzele care atârnă pot fi de sete, dar și de prea multă apă. " +
-        "De aceea un detectiv nu ghicește: verifică.",
       lab: {
         pots: [
           { id: "A", place: "pervaz", later: [{ day: 12, watering: "high" }] },
@@ -230,9 +223,6 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
       second_solution: { day: 20, option: "normal" },
     },
   ],
-  summary:
-    "Un detectiv nu ghicește: se gândește ce ar putea fi, măsoară și compară cu ce știe. Același semn poate avea " +
-    "cauze diferite, unele probleme nu se văd pe frunze, iar uneori sunt două deodată.",
   scene_end: {
     lab: {
       pots: [

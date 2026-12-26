@@ -1,29 +1,14 @@
-import type { ConceptStep, DiagnoseStep, ExperimentStep, GardenStep, MeasureStep, MeterId, MicroscopeStep, PredictStep } from "../../../../../../content/garden/chapters/types";
+import type { MeterId } from "../../../../../../content/garden/chapters/types";
 import { bloomText, type MeterReading, type PlantFacts } from "../labSetup";
 import type { TagLine } from "../../lab/LabScene";
 import { slideLevel, whoHasMore, type MicroZone, type SlideInput } from "../../microscope/slides";
 import type { SceneNav } from "./SceneShell";
-
-type AnySceneStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep;
-/** Un pas care are textele scurte pentru interfața pe tot ecranul. */
-export type SceneStepOf<S extends AnySceneStep> = S & { scene: NonNullable<S["scene"]> };
-export type SceneStepData =
-  | SceneStepOf<ConceptStep>
-  | SceneStepOf<PredictStep>
-  | SceneStepOf<MeasureStep>
-  | SceneStepOf<MicroscopeStep>
-  | SceneStepOf<ExperimentStep>
-  | DiagnoseStep;
 
 export interface SceneStepProps<S> {
   step: S;
   nav: SceneNav;
   onCompleted: () => void;
   onNext: () => void;
-}
-
-export function isSceneStep(step: GardenStep): step is SceneStepData {
-  return step.kind === "diagnose" || step.scene !== undefined;
 }
 
 /** Ce măsoară fiecare instrument, pe scurt */
@@ -35,7 +20,7 @@ const heightText = (cm: number) => `${cm.toFixed(1).replace(".", ",")} cm`;
 export function growthLines(plant: PlantFacts, countBlooms: boolean): TagLine[] {
   if (plant.germination < 1) return [{ text: "sămânță" }];
   if (plant.heightCm < 0.05) return [{ text: "a încolțit" }];
-  const blooms = countBlooms ? bloomText({ ...plant.blooms, dropped: 0 }) : "";
+  const blooms = countBlooms ? bloomText(plant.blooms) : "";
   if (blooms) return blooms.split(" · ").slice(-2).map((text) => ({ text }));
   return [{ text: heightText(plant.heightCm) }];
 }

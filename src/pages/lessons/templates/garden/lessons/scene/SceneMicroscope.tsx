@@ -7,10 +7,10 @@ import SceneLens from "./SceneLens";
 import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
-import type { SceneStepOf, SceneStepProps } from "./sceneSteps";
+import type { SceneStepProps } from "./sceneSteps";
 
 /** Atingi o frunză și vezi celulele ambelor plante, una lângă alta; apoi răspunzi. */
-export default function SceneMicroscope({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<MicroscopeStep>>) {
+export default function SceneMicroscope({ step, nav, onCompleted, onNext }: SceneStepProps<MicroscopeStep>) {
   const { scene } = step;
   const lab = useStepLab(step.lab);
   const { hour } = lab.clock;
@@ -62,7 +62,7 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
       bottom={
         option ? (
           <>
-            <SceneAnswer text={option.short ?? option.text} correct={option.correct === true} />
+            <SceneAnswer text={option.text} correct={option.correct === true} />
             <div className="scene-row">
               <SceneNext onClick={onNext} />
             </div>
@@ -72,7 +72,7 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
             <div className="scene-replies" role="group" aria-label="Răspunsuri">
               {step.options.map((o, i) => (
                 <button key={o.text} type="button" className="scene-reply" onClick={() => setChosen(i)}>
-                  {o.short ?? o.text}
+                  {o.text}
                 </button>
               ))}
             </div>

@@ -9,14 +9,14 @@ import SceneStage from "./SceneStage";
 import ToolIcon from "./ToolIcon";
 
 /** Sfârșitul lecției: plantele crescute, ce ai învățat și cu ce rămâi. */
-export default function SceneEnd({ lesson, end, nav, alreadyDone, onNext }: {
+export default function SceneEnd({ lesson, nav, alreadyDone, onNext }: {
   lesson: GardenMiniLesson;
-  end: NonNullable<GardenMiniLesson["scene_end"]>;
   nav: SceneNav;
   alreadyDone: boolean;
   /** Lipsește la ultima lecție */
   onNext?: () => void;
 }) {
+  const end = lesson.scene_end;
   const lab = useStepLab(end.lab);
   const experiment = lesson.steps.find((s) => s.kind === "experiment");
   return (

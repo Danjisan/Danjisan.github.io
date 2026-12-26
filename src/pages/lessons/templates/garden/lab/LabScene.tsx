@@ -187,19 +187,6 @@ function tappedPoint(e: ThreeEvent<MouseEvent>): Vector3 {
   return e.ray.intersectPlane(potPlane, new Vector3()) ?? e.point.clone();
 }
 
-export interface LabMicroscope {
-  /** Punctele de pe plante apar de la început (ex. în pasul de microscop din lecție) */
-  startOn?: boolean;
-  /** Dintre ce zone alege elevul; lipsește = toate */
-  zones?: MicroZone[];
-  /** Zona fixată de lecție; altfel elevul alege */
-  zone?: MicroZone;
-  /** Ține locul explicației din lentilă, cât timp elevul încă trebuie să deducă */
-  lookFor?: string;
-  /** Elevul a deschis lentila pe ghivecele date */
-  onLook?: (potIds: string[], zone: MicroZone) => void;
-}
-
 interface Look {
   potId: string;
   zone: MicroZone;
@@ -254,15 +241,15 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
   focus: string;
   onFocus: (id: string) => void;
   daylight: number;
-  /** Lipsește când elevul nu are încă microscopul */
-  microscope?: LabMicroscope;
+  /** În laborator: butonul microscopului, cu alegerea zonei */
+  microscope?: boolean;
   immersive?: ImmersiveScene;
 }) {
   const focus = pots.some((p) => p.id === requested) ? requested : "all";
   const [manual, setManual] = useState(false);
   const [reframes, setReframes] = useState(0);
   const [showHint, setShowHint] = useState(() => !hintSeen());
-  const [microOn, setMicroOn] = useState(microscope?.startOn ?? false);
+  const [microOn, setMicroOn] = useState(false);
   const [chosenZone, setChosenZone] = useState<MicroZone>("leaf");
   const [look, setLook] = useState<Look | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -336,11 +323,9 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
   });
 
   const withZone = (zone: MicroZone) => laidOut.filter((p) => p.zones.includes(zone)).slice(0, 2);
-  const offeredZones = microscope?.zones ?? MICRO_ZONES;
   const zoneAvailable = (zone: MicroZone) => withZone(zone).length > 0;
   // Dacă zona aleasă nu există încă (frunze) sau nu mai există (cotiledoane), arătăm alta.
-  const microZone =
-    microscope?.zone ?? (zoneAvailable(chosenZone) ? chosenZone : (offeredZones.find(zoneAvailable) ?? chosenZone));
+  const microZone = zoneAvailable(chosenZone) ? chosenZone : (MICRO_ZONES.find(zoneAvailable) ?? chosenZone);
   const openLook = (potId: string, zone: MicroZone, local: Vector3) => {
     const x = laidOut.find((p) => p.id === potId)?.x ?? 0;
     setLook({ potId, zone, point: local.clone().add(new Vector3(x, 0, 0)) });
@@ -348,7 +333,6 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
     setCloseUp(null);
     setManual(false);
     dismissHint();
-    microscope?.onLook?.([potId], zone);
   };
   const closeLook = useCallback(() => {
     setLook(null);
@@ -356,11 +340,6 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
     setManual(false);
     setReframes((n) => n + 1);
   }, []);
-  const toggleCompare = () => {
-    if (!look) return;
-    if (!comparing) microscope?.onLook?.(withZone(look.zone).map((p) => p.id), look.zone);
-    setComparing(!comparing);
-  };
   const toggleMicro = () => {
     if (microOn) closeLook();
     setMicroOn(!microOn);
@@ -547,9 +526,9 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
               onPick={(next) => reframe({ region: next })}
             />
           )}
-          {microOn && !look && !microscope?.zone && (
+          {microOn && !look && (
             <div className="lab-scene-zones" role="group" aria-label="Ce privești la microscop">
-              {offeredZones.map((zone) => (
+              {MICRO_ZONES.map((zone) => (
                 <button
                   key={zone}
                   type="button"
@@ -567,7 +546,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
       )}
       {immersive ? null : microOn && !look ? (
         <p className="lab-scene-hint" aria-live="polite">
-          {microZone === chosenZone || microscope?.zone
+          {microZone === chosenZone
             ? "🔬 Atinge cercul de pe plantă ca să vezi celulele"
             : `🔬 ${ZONE_MISSING[chosenZone]}. Cercul e pe altceva: ${ZONE_LABEL[microZone].toLowerCase()}`}
         </p>
@@ -584,8 +563,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           views={lensViews}
           canCompare={withZone(look.zone).length > 1}
           comparing={comparing}
-          lookFor={microscope?.lookFor}
-          onToggleCompare={toggleCompare}
+          onToggleCompare={() => setComparing(!comparing)}
           onClose={closeLook}
         />
       )}
