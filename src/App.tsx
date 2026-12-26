@@ -29,6 +29,10 @@ import { documentTitle } from "./content/sitePages";
 const ProjectsPage = import.meta.env.DEV
   ? lazy(() => import("./pages/ProjectsPage"))
   : null;
+// Intro-ul fasolei singur, pentru potrivit cadrele
+const GardenProbe = import.meta.env.DEV
+  ? lazy(() => import("./pages/lessons/templates/garden/intro/GardenProbe"))
+  : null;
 
 // Probele „Primul circuit” în 3D, tot doar la `npm run dev`.
 const ProbaRoutes = import.meta.env.DEV
@@ -65,6 +69,16 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <ProbaRoutes />
+                </Suspense>
+              }
+            />
+          ) : null}
+          {GardenProbe ? (
+            <Route
+              path="/proba/gradina"
+              element={
+                <Suspense fallback={null}>
+                  <GardenProbe />
                 </Suspense>
               }
             />

@@ -271,6 +271,28 @@ Modul existent (timp real, salvat pe cont), mutat pe motorul v2.
 - Locația dă soarele (`sun.ts`, ca acum).
 - Opțional, mai târziu: temperatura reală a orașului din [Open-Meteo](https://open-meteo.com/) (gratuit, fără cheie de API, un simplu `fetch`, fără pachet nou). Până atunci, temperatura vine dintr-o curbă zi/noapte pe sezon.
 
+### Interacțiunea cu planta (direcție, Dan, 2026-12-26)
+
+La anumite etape îngrijești planta cu mâna ta, nu dintr-un buton, cum se întâmplă în jocul *Schedule 1*. Împrumutăm **doar felul de a interacționa**, nu tema jocului, și nu îl pomenim elevilor.
+
+- Camera se apropie de ghiveci, iar acțiunea e un gest cu un obiect din scenă. O greșeală se poate relua.
+- **Plantatul:** torni pământul din sac, faci gropița, lași bobul să cadă, îl acoperi, uzi. Căderea bobului și pământul care se închide se refolosesc din intro (cadrul 1).
+- **Udatul:** ții stropitoarea deasupra pământului uscat; se vede unde ai udat.
+- **Recoltatul:** culegi fiecare păstaie, apoi o deschizi (cadrul 3 din intro). De aici alegi: gătești boabele sau le usuci și le plantezi iar.
+- **Timpul:** real sau semi-real (accelerat, dar nu instant). Ritmul exact e de stabilit.
+- Restul modulului de acum e versiunea veche și se reface pe motorul și scena laboratorului.
+
+### Intro-ul (storyboard aprobat ca direcție, 2026-12-26)
+
+Cinci cadre, circa 20 de secunde, cu „Sari peste”: https://claude.ai/artifact/GsqrwSuwL5Y4Y5oKtCcadf
+
+- **Fără schimbări bruște de lumină:** când trece timpul repede, soarele se mișcă lin, o singură dată, iar lumina scenei rămâne constantă. Fără zi și noapte care alternează, fără flash-uri (fotosensibilitate). Regula e valabilă oriunde accelerăm timpul.
+- **Făcut local** (`garden/intro/`), cinci cadre, 25 s: plantatul, grădina care crește, păstaia care se usucă și se desface, masa cu oala și ghiveciul, grădina cu roșii, morcovi și salată. Umbre adevărate (ales de Dan). Apare o dată, înainte de prima lecție, și din butonul „De la un bob la o grădină”.
+- **Păstaia se refolosește la recoltare:** `OpeningPod` primește cât a crescut, cât e de uscată și cât e de desfăcută; în Grădina mea o deschide elevul.
+- **La final** elevul mișcă singur camera prin grădină până apasă „Începe” (`LookAround`).
+- **Plantatul se refolosește:** `PlantingSpot` primește cât a căzut bobul (`drop`) și cât e acoperit (`cover`); în intro vin din timp, în Grădina mea vor veni din gestul elevului.
+- De potrivit cadrele: `/proba/gradina?t=8` arată secunda 8 pe loc (doar la `npm run dev`).
+
 ### Buruienile (propunere, de confirmat)
 
 Afară, buruienile sunt normale și au rost la lecție: concurează cu planta pentru apă, lumină și hrană. Dar în timp real nu trebuie să devină o corvoadă (te întorci după 3 zile și găsești planta sufocată).

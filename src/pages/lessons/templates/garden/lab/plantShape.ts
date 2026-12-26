@@ -37,6 +37,8 @@ export interface PlantPart {
 }
 
 export interface TubePath {
+  /** Aceeași codiță are aceeași cheie de la o oră la alta */
+  key?: string;
   points: Vector3[];
   radii: number[];
   /** Câte o culoare pe punct */
@@ -437,9 +439,10 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
   const now: Pose = { light: new Vector3(...leafLight.dir), night: leafLight.night * clamp01(plant.recentLight / 0.12) };
   const calm: Pose = { light: new Vector3(...leafLight.noon), night: 0 };
   const newest = Math.max(1, nodes.length - 1);
-  const petiole = (points: Vector3[], radius: number, chlorophyll: number) => {
+  const petiole = (key: string, points: Vector3[], radius: number, chlorophyll: number) => {
     const color = new Color(stemColor(chlorophyll, browning));
     petioles.push({
+      key,
       points,
       radii: points.map((_, i) => radius * lerp(1, 0.65, i / (points.length - 1))),
       colors: points.map(() => color),
@@ -463,7 +466,7 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
     const rise = out.clone().multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
     const stalk = RACEME_LENGTH * grown * (1 + 0.25 * vary(seed, "racemeLength", i));
     const onStalk = (t: number) => at.clone().addScaledVector(rise, stalk * t).addScaledVector(UP, -0.2 * stalk * load * t * t);
-    petiole([0, 0.33, 0.67, 1].map(onStalk), 0.0011, plant.chlorophyll);
+    petiole(`r${i}`, [0, 0.33, 0.67, 1].map(onStalk), 0.0011, plant.chlorophyll);
 
     blooms.forEach((b) => {
       if (b.age <= 0 || b.left <= 0) return;
@@ -479,7 +482,7 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
       const hang = smoothstep(0.1, 0.7, b.length);
       const podAlong = face.clone().lerp(aside.clone().multiplyScalar(0.2).addScaledVector(UP, -1), hang).normalize();
       const stem0 = base.clone().addScaledVector(b.fate === "set" ? podAlong : face, 0.006 * grown);
-      petiole([base, stem0], 0.0008, plant.chlorophyll);
+      petiole(`b${i}:${b.slot}`, [base, stem0], 0.0008, plant.chlorophyll);
       if (b === shownFlower) micro.flower = stem0.clone().addScaledVector(face, 0.4 * flower);
       if (flower > 0.0008) {
         // Caliciul verde din care ies petalele: o cupă mică, strânsă la gură
@@ -635,7 +638,7 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
           return { path, blades: [part] };
         };
         const { path, blades: [part] } = makeRoom(lay, { now, calm }, yaw, at, hanging);
-        petiole(path, lerp(0.0007, 0.0012, leaf.size), leaf.chlorophyll);
+        petiole(`l${i}:${k}`, path, lerp(0.0007, 0.0012, leaf.size), leaf.chlorophyll);
         if (addLeaf(part, i, k, leaf.shedHours) && k === 0) micro.leaf = micro.stomata = alongLeaf(part, 0.45);
       });
       return;
@@ -668,9 +671,9 @@ export function plantShape(structure: PlantStructure, plant: PlantState, leafLig
     };
     const { path, blades: leaflets } = makeRoom(lay, { now, calm }, leafYaw(seed, i), at, hanging);
     const fork = path[path.length - 1];
-    petiole(path, lerp(0.0006, 0.0014, leaf.size), leaf.chlorophyll);
+    petiole(`l${i}`, path, lerp(0.0006, 0.0014, leaf.size), leaf.chlorophyll);
     leaflets.forEach((leaflet, k) => {
-      if (leaf.shedHours < PETIOLE_DROP[1]) petiole([fork, leaflet.position], 0.0009 * lerp(0.6, 1, leaf.size) * stub, leaf.chlorophyll);
+      if (leaf.shedHours < PETIOLE_DROP[1]) petiole(`l${i}:${k}`, [fork, leaflet.position], 0.0009 * lerp(0.6, 1, leaf.size) * stub, leaf.chlorophyll);
       const attached = addLeaf(leaflet, i, k, leaf.shedHours);
       // Punctul de microscop trece pe o frunză compusă abia când e mare; rămâne pe la mijlocul plantei, dacă mai sunt frunze acolo.
       const fits = attached && k === 0 && leaf.size > 0.6 && leaf.aging < 0.5;

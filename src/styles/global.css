@@ -5300,6 +5300,10 @@ body.circuit-is-dragging * {
   gap: 14px;
 }
 
+.garden-intro-open {
+  margin-top: 10px;
+}
+
 .garden-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

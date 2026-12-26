@@ -1,0 +1,95 @@
+import { Suspense, useCallback, useRef, useState } from "react";
+import { Canvas } from "@react-three/fiber";
+import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
+import SceneBubble from "../lessons/scene/SceneBubble";
+import SceneNext from "../lessons/scene/SceneNext";
+import SceneShell from "../lessons/scene/SceneShell";
+import IntroScene, { type IntroClock } from "./IntroScene";
+import { INTRO_END, INTRO_FRAMES } from "./introTimeline";
+
+/** Primele momente pregătesc placa grafică, cu imaginea pe loc */
+const WARMUP_S = 0.6;
+
+const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Intro-ul capitolului: un bob devine grădină, în 25 de secunde.
+ * Cine a cerut mai puțină mișcare vede direct ultimul cadru, iar animația pornește doar dacă o cere.
+ */
+export default function FasoleIntro({ onStart, onExit, still }: {
+  /** Deschide prima lecție */
+  onStart: () => void;
+  onExit: () => void;
+  /** Oprește animația la o secundă anume, pentru potrivit cadrele */
+  still?: number;
+}) {
+  const clock = useRef<IntroClock>({ time: still ?? (calm() ? INTRO_END : -WARMUP_S) });
+  const badge = useRef<HTMLSpanElement>(null);
+  const day = useRef(1);
+  const [frame, setFrame] = useState(0);
+  const [ended, setEnded] = useState(false);
+
+  // Scris direct în pagină, ca numărătoarea zilelor să nu redeseneze toată scena
+  const showDay = useCallback((d: number) => {
+    day.current = d;
+    if (badge.current) badge.current.textContent = `Ziua ${d}`;
+  }, []);
+  const mountBadge = useCallback((el: HTMLSpanElement | null) => {
+    badge.current = el;
+    if (el) el.textContent = `Ziua ${day.current}`;
+  }, []);
+  const seek = (time: number) => {
+    clock.current.time = time;
+  };
+
+  return (
+    <CircuitEditorFrame fullscreen onExitFullscreen={onExit}>
+      <SceneShell
+        nav={{
+          stepIndex: frame,
+          stepCount: INTRO_FRAMES.length,
+          canOpen: () => true,
+          onOpenStep: (i) => seek(INTRO_FRAMES[i].start),
+          onExit,
+        }}
+        badge={frame < 2 && <span ref={mountBadge} />}
+        phase="intro"
+        stage={() => (
+          <Suspense fallback={<p className="scene-lesson-loading">Se pregătește grădina…</p>}>
+            <Canvas shadows="percentage" camera={{ fov: 46, near: 0.03, far: 60 }} dpr={[1, 2]}>
+              <Suspense fallback={null}>
+                <IntroScene clock={clock} free={ended} running={still === undefined} onFrame={setFrame} onDay={showDay} onEnd={setEnded} />
+              </Suspense>
+            </Canvas>
+          </Suspense>
+        )}
+        top={
+          <SceneBubble>
+            {INTRO_FRAMES[frame].text.map((line) => (
+              <span key={line} style={{ display: "block", textWrap: "balance" }}>
+                {line}
+              </span>
+            ))}
+            {ended && <strong style={{ display: "block" }}>Trage de imagine și uită-te în jur.</strong>}
+          </SceneBubble>
+        }
+        bottom={
+          ended ? (
+            <div className="scene-row">
+              <button type="button" className="scene-quiet" onClick={() => seek(0)}>
+                Vezi din nou
+              </button>
+              <SceneNext label="Începe" onClick={onStart} />
+            </div>
+          ) : (
+            <div className="scene-row">
+              <button type="button" className="scene-quiet" style={{ marginLeft: "auto" }} onClick={onStart}>
+                Sari peste
+              </button>
+            </div>
+          )
+        }
+      />
+    </CircuitEditorFrame>
+  );
+}

@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { Suspense, lazy, useMemo, useState } from "react";
 import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
 import type { GardenChapter } from "../../../../../content/garden/chapters/types";
 import { useChapterProgress } from "../../circuit/hooks/useChapterProgress";
 import { lessonStatuses, STATUS_WORD } from "../../circuit/lessonStatus";
 import GardenLessonPlayer from "./GardenLessonPlayer";
+
+// Animația vine separat: cine nu o deschide nu o descarcă
+const FasoleIntro = lazy(() => import("../intro/FasoleIntro"));
 
 interface GardenChapterViewProps {
   chapter: GardenChapter;
@@ -17,11 +20,16 @@ interface GardenChapterViewProps {
 export default function GardenChapterView({ chapter, lessonId, userId, onProgressChange }: GardenChapterViewProps) {
   const { done, loading, markDone } = useChapterProgress(lessonId, userId, onProgressChange);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [intro, setIntro] = useState<"unseen" | "open" | "seen">("unseen");
 
   const statuses = useMemo(() => lessonStatuses(chapter.lessons.map((l) => l.id), done), [chapter.lessons, done]);
 
   const totalXp = chapter.lessons.reduce((s, l) => s + XP_BY_DIFFICULTY[l.difficulty], 0);
   const earnedXp = chapter.lessons.reduce((s, l) => s + (done.has(l.id) ? XP_BY_DIFFICULTY[l.difficulty] : 0), 0);
+  /** Lecția de făcut acum; după ce le-a terminat pe toate, prima */
+  const nextIndex = Math.max(0, chapter.lessons.findIndex((l) => !done.has(l.id)));
+  // Cine abia începe vede întâi intro-ul, o singură dată
+  const openLesson = (i: number) => (!loading && done.size === 0 && intro === "unseen" ? setIntro("open") : setOpenIndex(i));
   const open = openIndex !== null ? chapter.lessons[openIndex] : null;
 
   return (
@@ -30,6 +38,9 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
         <div>
           <h2 className="circuit-chapter-title">{chapter.title}</h2>
           <p className="circuit-chapter-intro">{chapter.intro}</p>
+          <button type="button" className="bean-lab-chip garden-intro-open" onClick={() => setIntro("open")}>
+            ▶ De la un bob la o grădină
+          </button>
         </div>
         <div className="circuit-chapter-xp" aria-label={`${earnedXp} din ${totalXp} XP`}>
           <span>
@@ -50,7 +61,7 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
                 type="button"
                 className={`circuit-chapter-item circuit-chapter-item--${status}`}
                 disabled={status === "locked"}
-                onClick={() => setOpenIndex(i)}
+                onClick={() => openLesson(i)}
                 aria-label={`${i + 1}. ${l.title}, ${XP_BY_DIFFICULTY[l.difficulty]} XP, ${STATUS_WORD[status]}`}
               >
                 <span className="circuit-chapter-item-dot" aria-hidden="true">
@@ -76,6 +87,18 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
         <p className="circuit-chapter-guest">
           Fără cont, progresul se păstrează doar pe acest dispozitiv și nu primești XP. Când te loghezi, ce ai terminat se adaugă în cont.
         </p>
+      )}
+
+      {intro === "open" && (
+        <Suspense fallback={null}>
+          <FasoleIntro
+            onExit={() => setIntro("seen")}
+            onStart={() => {
+              setIntro("seen");
+              setOpenIndex(nextIndex);
+            }}
+          />
+        </Suspense>
       )}
 
       {open && openIndex !== null && (
