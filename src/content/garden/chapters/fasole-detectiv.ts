@@ -1,4 +1,4 @@
-import type { GardenMiniLesson } from "./types";
+import type { DiagnoseStep, GardenMiniLesson } from "./types";
 
 /** Toate instrumentele, la fiecare caz: elevul alege singur cu ce cercetează. */
 const TOOLS = ["luxmeter", "moisture", "ph", "thermometer", "microscope"] as const;
@@ -8,11 +8,11 @@ const ZONES = ["root", "nodule", "leaf", "stomata"] as const;
  * Ce a aflat elevul în lecțiile de dinainte, cu cifrele pe care le-a văzut acolo pe aparate.
  * Aici aparatele arată doar cifra, fără „potrivit” sau „prea rece”: o judecă el, cu carnetul.
  */
-const NOTEBOOK = [
-  { from: "Lumina", text: "Pe pervaz sunt cam 12 000 lux, cât îi trebuie. Cu mult mai puțină lumină, planta se lungește și e palidă." },
-  { from: "Apa", text: "Pământul bun are 40–75% umiditate. Peste 75% e îmbibat: rădăcinile n-au aer. Sub 15% e uscat." },
-  { from: "Solul", text: "Fasolei îi place pH-ul între 6 și 7,2. În pământ acid, bacteriile din nodozități nu lucrează și frunzele se îngălbenesc." },
-  { from: "Germinarea", text: "Sub 10 °C sămânța nu încolțește, iar planta crește foarte încet. Cel mai bine îi e la 18–28 °C." },
+const NOTEBOOK: DiagnoseStep["notebook"] = [
+  { from: "Lumina", tool: "luxmeter", text: "Pe pervaz sunt cam 12 000 lux, cât îi trebuie. Cu mult mai puțină lumină, planta se lungește și e palidă." },
+  { from: "Apa", tool: "moisture", text: "Pământul bun are 40–75% umiditate. Peste 75% e prea ud: rădăcinile n-au aer. Sub 15% e uscat." },
+  { from: "Solul", tool: "ph", text: "Fasolei îi place pH-ul între 6 și 7,2. În pământ acid bacteriile trăiesc greu, iar frunzele se îngălbenesc." },
+  { from: "Germinarea", tool: "thermometer", text: "Sub 10 °C sămânța nu încolțește, iar planta crește foarte încet. Cel mai bine îi e la 18–28 °C." },
 ];
 
 /** Mini-lecția „Detectivul de plante”: ultima din capitolul de bază; o plantă suferă și afli singur de ce. */
@@ -37,14 +37,17 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
           { id: "B", place: "pervaz" },
         ],
         day: 20,
+        hide_names: true,
+      },
+      scene: {
+        lead: "Planta nu-ți poate spune ce o doare. Te uiți la ea, o măsori și compari cu ce scrie în carnet.",
+        ask: "Ai puține măsurători la fiecare caz, așa că alege-le cu grijă.",
       },
     },
     {
       kind: "diagnose",
       id: "cazul-plantei-palide",
-      goal:
-        "Cazul 1. Planta A e mai înaltă decât B, dar e subțire și palidă. Amândouă sunt udate la fel. " +
-        "Măsoară, compară cu carnetul, apoi tratează-o: în ziua 28 trebuie să fie verde.",
+      goal: "Planta A e mai înaltă decât B, dar e subțire și palidă. Amândouă sunt udate la fel.",
       lab: {
         pots: [
           { id: "A", place: "camera" },
@@ -62,9 +65,8 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
         { is: "max_chlorophyll", pot: "A", value: 0.7 },
         { is: "min_chlorophyll", pot: "B", value: 0.85 },
       ],
-      explain_cause:
-        "Luxmetrul arată puțină lumină în mijlocul camerei. Planta se lungește ca s-o caute și nu are destulă ca să " +
-        "facă clorofilă: de aceea e înaltă, dar palidă.",
+      explain_cause: "Da, lumina! E puțină, iar planta se lungește ca s-o caute.",
+      treat: "Mută-o unde îi e mai bine: în ziua 28 trebuie să fie verde.",
       tools: [...TOOLS],
       micro_zones: [...ZONES],
       control: { kind: "place", pot: "A", options: ["camera", "pervaz", "dulap"] },
@@ -81,9 +83,7 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
     {
       kind: "diagnose",
       id: "cazul-frunzelor-ofilite",
-      goal:
-        "Cazul 2. De o săptămână, frunzele lui A atârnă și încep să se îngălbenească. Cine are grijă de ea zice că " +
-        "e de sete. Măsoară, compară cu carnetul, apoi salveaz-o: în ziua 30 trebuie să fie sănătoasă.",
+      goal: "De o săptămână, frunzele plantei A atârnă și se îngălbenesc. Cine o îngrijește zice că îi e sete.",
       lab: {
         pots: [
           { id: "A", place: "pervaz", later: [{ day: 12, watering: "high" }] },
@@ -101,9 +101,8 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
         { is: "max_stomata", pot: "A", value: 0.6 },
         { is: "alive", pot: "A" },
       ],
-      explain_cause:
-        "Umidometrul arată pământul îmbibat. Rădăcinile nu mai au aer și nu mai pot trage apă: de aceea frunzele " +
-        "atârnă ca de sete, deși apa e chiar prea multă. La microscop rădăcina e brună, cu puțini perișori.",
+      explain_cause: "Da, prea multă apă! Fără aer, rădăcinile nu mai pot trage apa, așa că frunzele atârnă ca de sete.",
+      treat: "Schimbă udarea: în ziua 30 trebuie să fie sănătoasă.",
       tools: [...TOOLS],
       micro_zones: [...ZONES],
       control: { kind: "watering", pot: "A", options: ["low", "normal", "high"] },
@@ -123,9 +122,7 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
     {
       kind: "diagnose",
       id: "cazul-plantei-care-sta",
-      goal:
-        "Cazul 3. Planta A e verde și pare sănătoasă, dar de vreo zece zile aproape nu mai crește. Acum B e aproape " +
-        "de două ori mai mare. Măsoară, compară cu carnetul, apoi ajut-o: în ziua 32 trebuie să aibă cel puțin 14 cm.",
+      goal: "Planta A e verde și pare sănătoasă, dar de zece zile aproape nu mai crește.",
       lab: {
         pots: [
           { id: "A", place: "pervaz", later: [{ day: 12, warmth: "rece" }] },
@@ -143,9 +140,8 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
         { is: "min_chlorophyll", pot: "A", value: 0.9 },
         { is: "min_health", pot: "A", value: 0.95 },
       ],
-      explain_cause:
-        "Lumina, apa și pământul sunt bune, dar termometrul arată doar 9 °C la rădăcină: e lângă geamul rece. " +
-        "La frig, planta face totul foarte încet. Nu se vede pe frunze, doar pe cât crește.",
+      explain_cause: "Da, frigul! La 9 °C planta face totul foarte încet. Pe frunze nu se vede, doar pe cât crește.",
+      treat: "Încălzește-o: în ziua 32 trebuie să aibă cel puțin 14\u00a0cm.",
       tools: [...TOOLS],
       micro_zones: [...ZONES],
       control: { kind: "warmth", pot: "A", options: ["rece", "normal", "cald"] },
@@ -159,9 +155,7 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
     {
       kind: "diagnose",
       id: "cazul-plantei-galbene",
-      goal:
-        "Cazul 4. Planta A stă sub o lampă de creștere, dar frunzele i se îngălbenesc de câteva zile. " +
-        "De data asta n-ai altă plantă cu care s-o compari: doar carnetul. În ziua 38 trebuie să fie din nou verde.",
+      goal: "Planta stă sub o lampă, dar frunzele i se îngălbenesc. Acum n-ai cu cine s-o compari: doar carnetul.",
       lab: { pots: [{ id: "A", place: "lampa", soil: "acid" }], day: 24, hide_names: true },
       pot: "A",
       causes: ["acid"],
@@ -172,9 +166,8 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
         { is: "max_nodulation", pot: "A", value: 0.3 },
         { is: "min_health", pot: "A", value: 0.95 },
       ],
-      explain_cause:
-        "pH-ul e 5: pământul e acid. Bacteriile din nodozități nu lucrează în el, așa că planta nu mai primește azot " +
-        "și frunzele se îngălbenesc. Lampa nu e de vină: dă chiar mai multă lumină decât pervazul.",
+      explain_cause: "Da, pământul acid! Bacteriile din nodozități trăiesc greu în el și nu-i mai dau azot. Lampa nu e de vină.",
+      treat: "Schimbă-i pământul: în ziua 38 trebuie să fie verde.",
       tools: [...TOOLS],
       micro_zones: [...ZONES],
       control: { kind: "soil", pot: "A", options: ["acid", "neutru", "bazic"] },
@@ -190,10 +183,7 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
     {
       kind: "diagnose",
       id: "cazul-cu-doua-cauze",
-      goal:
-        "Cazul 5, cel mai greu. Din ziua 12, A s-a oprit din crescut, iar acum frunzele îi atârnă și se îngălbenesc. " +
-        "B e bine. De data asta sunt două probleme deodată: găsește-le pe amândouă și repară-le. În ziua 32, A trebuie " +
-        "să fie sănătoasă și să aibă cel puțin 11 cm.",
+      goal: "Cel mai greu. Planta A s-a oprit din crescut, iar frunzele îi atârnă și se îngălbenesc. Are două probleme deodată.",
       lab: {
         pots: [
           { id: "A", place: "pervaz", later: [{ day: 12, warmth: "rece", watering: "high" }] },
@@ -211,9 +201,8 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
         { is: "max_health", pot: "A", value: 0.75 },
         { is: "alive", pot: "A" },
       ],
-      explain_cause:
-        "Pământul e îmbibat și rece: 9 °C. Rădăcinile n-au aer, de aceea frunzele atârnă, iar frigul o oprește din crescut. " +
-        "Pământul rece și ud e cel mai periculos: acolo rădăcinile putrezesc repede.",
+      explain_cause: "Da, apa și frigul! Rădăcinile n-au aer, iar în pământ rece și ud putrezesc repede.",
+      treat: "Repară-le pe amândouă: în ziua 32 trebuie să fie sănătoasă și să aibă 11\u00a0cm.",
       tools: [...TOOLS],
       micro_zones: [...ZONES],
       control: { kind: "watering", pot: "A", options: ["low", "normal", "high"] },
@@ -244,4 +233,15 @@ export const LESSON_DETECTIV: GardenMiniLesson = {
   summary:
     "Un detectiv nu ghicește: se gândește ce ar putea fi, măsoară și compară cu ce știe. Același semn poate avea " +
     "cauze diferite, unele probleme nu se văd pe frunze, iar uneori sunt două deodată.",
+  scene_end: {
+    lab: {
+      pots: [
+        { id: "A", place: "pervaz" },
+        { id: "B", place: "pervaz" },
+      ],
+      day: 32,
+      hide_names: true,
+    },
+    text: "Un detectiv nu ghicește: măsoară și compară cu ce știe. Același semn poate avea cauze diferite.",
+  },
 };

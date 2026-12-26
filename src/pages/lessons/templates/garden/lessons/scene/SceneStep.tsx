@@ -1,4 +1,5 @@
 import SceneConcept from "./SceneConcept";
+import SceneDiagnose from "./SceneDiagnose";
 import SceneExperiment from "./SceneExperiment";
 import SceneMeasure from "./SceneMeasure";
 import SceneMicroscope from "./SceneMicroscope";
@@ -18,5 +19,7 @@ export default function SceneStep({ step, ...rest }: SceneStepProps<SceneStepDat
       return <SceneMicroscope step={step} {...rest} />;
     case "experiment":
       return <SceneExperiment step={step} {...rest} />;
+    case "diagnose":
+      return <SceneDiagnose step={step} {...rest} />;
   }
 }

@@ -40,6 +40,7 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
           <SceneLens
             zone={step.zone}
             views={lab.lensViews(step.look_at)}
+            zoom
           />
         )
       }

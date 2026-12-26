@@ -45,7 +45,7 @@ export function useStepLab(setup: LabSetup | undefined) {
 
   /** Numele ghiveciului pe etichetă: cel din lecție sau locul unde stă acum. */
   const potLabel = (id: string) =>
-    setup?.pots.find((p) => p.id === id)?.name ?? PLACES[settingsAt(pots.find((p) => p.id === id)!, clock.hour).place].short;
+    setup?.hide_names ? `Planta ${id}` : setup?.pots.find((p) => p.id === id)?.name ?? PLACES[settingsAt(pots.find((p) => p.id === id)!, clock.hour).place].short;
 
   /** Ce arată microscopul la ghivecele date. */
   const lensViews = (ids: string[] = pots.map((p) => p.id)): LensView[] =>

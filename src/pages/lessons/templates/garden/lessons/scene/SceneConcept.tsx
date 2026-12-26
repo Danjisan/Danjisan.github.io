@@ -6,7 +6,7 @@ import SceneLens, { LensCloser } from "./SceneLens";
 import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
-import { heightText, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { growthLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
 
 /** Citești o idee și te uiți la plantă; punctul de pe ea spune ceva în plus. */
 export default function SceneConcept({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<ConceptStep>>) {
@@ -36,7 +36,7 @@ export default function SceneConcept({ step, nav, onCompleted, onNext }: SceneSt
           lab={lab}
           insets={insets}
           label={lab.potLabel}
-          status={(id) => [{ text: heightText(lab.plants[id].heightCm) }]}
+          status={(id) => growthLines(lab.plants[id], lab.countBlooms)}
           spot={spot && { zone: spot.zone, label: spot.label, onPick: touchSpot }}
         />
       )}

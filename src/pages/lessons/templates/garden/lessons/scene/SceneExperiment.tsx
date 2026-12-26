@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import type { ExperimentStep, MeterId } from "../../../../../../content/garden/chapters/types";
 import type { TagLine } from "../../lab/LabScene";
 import { settingsAt } from "../../lab/potTimeline";
-import { slideInputOf, slideLevel, ZONE_LABEL } from "../../microscope/slides";
-import { checkConditions, controlChange, controlLabel, dayToHour, failFeedback, isMeter, TOOL_LABEL, readMeter } from "../labSetup";
+import { ZONE_LABEL } from "../../microscope/slides";
+import { checkConditions, controlChange, dayToHour, failFeedback, isMeter, TOOL_LABEL, readMeter } from "../labSetup";
 import { useStepLab } from "../useStepLab";
 import SceneBubble from "./SceneBubble";
+import SceneChoices, { ScenePlay } from "./SceneChoices";
 import SceneDay from "./SceneDay";
 import SceneLens, { LensCloser } from "./SceneLens";
 import SceneNext from "./SceneNext";
@@ -14,14 +15,7 @@ import SceneStage from "./SceneStage";
 import SceneTime from "./SceneTime";
 import ToolIcon from "./ToolIcon";
 import { isWideScreen } from "./useInsets";
-import { heightText, readingLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
-
-const CONTROL_LABEL: Record<ExperimentStep["control"]["kind"], string> = {
-  place: "Unde stă planta",
-  watering: "Cât o uzi",
-  soil: "Ce pământ are",
-  warmth: "Cât de cald îi e",
-};
+import { growthLines, lensText, readingLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
 
 /** Schimbi un singur lucru la planta ta, pornești timpul și vezi dacă ai avut dreptate. */
 export default function SceneExperiment({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<ExperimentStep>>) {
@@ -42,7 +36,7 @@ export default function SceneExperiment({ step, nav, onCompleted, onNext }: Scen
   const settings = (id: string) => settingsAt(lab.pots.find((p) => p.id === id)!, clock.hour);
   const label = (id: string) => (id === control.pot ? "Planta ta" : lab.potLabel(id));
   const status = (id: string): TagLine[] => {
-    if (ended) return [{ text: heightText(lab.plants[id].heightCm) }];
+    if (ended) return growthLines(lab.plants[id], lab.countBlooms);
     return idle && meter ? readingLines(readMeter(meter, settings(id), lab.plants[id])) : [];
   };
 
@@ -61,11 +55,7 @@ export default function SceneExperiment({ step, nav, onCompleted, onNext }: Scen
   };
 
   const zone = step.micro_zones?.[0] ?? "leaf";
-  const lensViews = lab.pots.map((p) => ({
-    potId: p.id,
-    label: label(p.id),
-    input: slideInputOf(lab.runs[p.id].plant, lab.runs[p.id].structure),
-  }));
+  const lensViews = lab.lensViews().map((v) => ({ ...v, label: label(v.potId) }));
 
   return (
     <SceneShell
@@ -100,7 +90,7 @@ export default function SceneExperiment({ step, nav, onCompleted, onNext }: Scen
             key={tool}
             type="button"
             className="scene-tool"
-            aria-label={isMeter(tool) ? `Măsoară cu ${TOOL_LABEL[tool]}` : "Vezi frunzele la microscop"}
+            aria-label={isMeter(tool) ? `Măsoară cu ${TOOL_LABEL[tool]}` : `Vezi la microscop: ${ZONE_LABEL[zone].toLowerCase()}`}
             aria-pressed={isMeter(tool) ? meter === tool : undefined}
             onClick={() => (isMeter(tool) ? setMeter(meter === tool ? null : tool) : setLensOpen(true))}
           >
@@ -115,12 +105,12 @@ export default function SceneExperiment({ step, nav, onCompleted, onNext }: Scen
           <SceneBubble>
             {lensOpen ? (
               <>
-                {ZONE_LABEL[zone]}. <strong>{lensViews.map((v) => `${v.label}: ${slideLevel(zone, v.input)}.`).join(" ")}</strong>
+                {ZONE_LABEL[zone]}. <strong>{lensText(zone, lensViews)}</strong>
               </>
             ) : ended ? (
               won ? (
                 <>
-                  <strong>Ai salvat-o!</strong> {scene.explain}
+                  <strong>{scene.won ?? "Ai salvat-o!"}</strong> {scene.explain}
                 </>
               ) : (
                 failFeedback(step, lab.plants)
@@ -153,28 +143,16 @@ export default function SceneExperiment({ step, nav, onCompleted, onNext }: Scen
           </div>
         ) : (
           <>
-            <div className="scene-choices" role="group" aria-label={CONTROL_LABEL[control.kind]}>
-              {control.options.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={(settings(control.pot)[control.kind] ?? "normal") === option}
-                  onClick={() => lab.change(control.pot, controlChange(control, option))}
-                >
-                  {controlLabel(control, option)}
-                </button>
-              ))}
-            </div>
+            <SceneChoices
+              control={control}
+              value={settings(control.pot)[control.kind] ?? "normal"}
+              onChoose={(option) => lab.change(control.pot, controlChange(control, option))}
+            />
             <div className="scene-row">
               <button type="button" className="scene-quiet" onClick={() => setHint((hint + 1) % (scene.hints.length + 1))}>
                 {hint === 0 ? "Indiciu" : hint < scene.hints.length ? "Alt indiciu" : "Cerința"}
               </button>
-              <button type="button" className="scene-play" onClick={play}>
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                  <path d="M5 3l16 9-16 9Z" fill="currentColor" />
-                </svg>
-                Până în ziua {step.run_to_day}
-              </button>
+              <ScenePlay day={step.run_to_day} onClick={play} />
             </div>
           </>
         )

@@ -192,7 +192,11 @@ export interface ExperimentStep {
   /** O soluție: în ce zi și ce variantă din `control.options` alegi (doar pentru teste) */
   solution: { day: number; option: ControlOption };
   /** `hints`: indiciile fără literele ghivecelor, care nu apar în interfața pe tot ecranul */
-  scene?: SceneCopy & { hints: string[] };
+  scene?: SceneCopy & {
+    hints: string[];
+    /** Primele cuvinte când reușește; implicit „Ai salvat-o!” */
+    won?: string;
+  };
 }
 
 /** Ce poate să o doară pe plantă, în „Detectivul de plante”. */
@@ -217,8 +221,10 @@ export interface DiagnoseStep extends Omit<ExperimentStep, "kind"> {
   symptom: GardenCondition[];
   /** Apare după ce elevul a găsit cauza, înainte să o trateze */
   explain_cause: string;
+  /** Ce are de făcut cu ea și cum trebuie să fie la final */
+  treat: string;
   /** Regulile învățate în lecțiile de dinainte; aparatele arată doar cifre, iar elevul le judecă cu carnetul */
-  notebook: { from: string; text: string }[];
+  notebook: { from: string; tool: MeterId; text: string }[];
 }
 
 export type GardenStep = ConceptStep | PredictStep | MeasureStep | MicroscopeStep | ExperimentStep | DiagnoseStep;

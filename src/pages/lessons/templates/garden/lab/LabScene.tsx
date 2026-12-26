@@ -490,7 +490,8 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
                 </button>
               </Html>
             )}
-            {immersive ? (
+            {/* Vecina plantei privite poate ieși pe jumătate din ecran: eticheta ei tăiată doar încurcă */}
+            {immersive ? focused.includes(p) && (
               <Html position={[0, POT_BOTTOM, 0.13]} center className="bean-lab-tag-anchor">
                 <div className="scene-stake">
                   <strong>{p.label}</strong>

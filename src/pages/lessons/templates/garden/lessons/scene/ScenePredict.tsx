@@ -10,7 +10,7 @@ import SceneNext from "./SceneNext";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
 import SceneTime from "./SceneTime";
-import { heightText, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
+import { growthLines, type SceneStepOf, type SceneStepProps } from "./sceneSteps";
 
 /** Elevul alege ce crede că se întâmplă, apoi timpul trece și vede. */
 export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneStepProps<SceneStepOf<PredictStep>>) {
@@ -53,7 +53,7 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
           // Când pornește timpul se văd ambele plante, oriunde se uita elevul înainte.
           viewKey={chosen === null ? "ask" : `run${replays}`}
           label={lab.potLabel}
-          status={(id) => (done ? [{ text: heightText(lab.plants[id].heightCm) }] : [])}
+          status={(id) => (done ? growthLines(lab.plants[id], lab.countBlooms) : [])}
           spot={done && scene.why ? { zone: scene.why.zone, label: scene.why.label, onPick: () => setWhyOpen(true) } : undefined}
           onTapPot={(id) => {
             if (chosen === null) setHinted({ index: step.options.findIndex((o) => o.pot === id), tap: hinted.tap + 1 });

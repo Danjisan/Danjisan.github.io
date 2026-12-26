@@ -5,16 +5,16 @@ import { MAGNIFICATIONS, ZONE_LABEL, type Magnification, type MicroZone } from "
 import SceneIcon from "./SceneIcon";
 
 /** Lentila în locul scenei: aceeași parte din două plante, jumătate-jumătate. */
-export default function SceneLens({ zone, views, onClose }: {
+export default function SceneLens({ zone, views, onClose, zoom = zone !== "root" }: {
   zone: MicroZone;
   views: LensView[];
   /** Dacă lentila se poate închide: săgeata de lângă cerc */
   onClose?: () => void;
+  /** Rădăcina la ×400 arată doar cum se împart celulele, nu pământul din jur: acolo se mărește doar la cerere */
+  zoom?: boolean;
 }) {
-  // La ×400 se vede ce e în celule; stomatele și nodozitățile a două plante se compară la ×100, unde încap mai multe celule.
-  const [mag, setMag] = useState<Magnification>(zone === "stomata" || zone === "root" || (zone === "nodule" && views.length > 1) ? 100 : 400);
-  // Rădăcina la ×400 arată doar cum se împart celulele, nu pământul din jur, despre care e vorba.
-  const canZoom = zone !== "root";
+  // La ×400 se vede ce e în celule. Floarea și rădăcina se înțeleg întregi, la ×100; stomatele și nodozitățile a două plante se compară la ×100, unde încap mai multe celule.
+  const [mag, setMag] = useState<Magnification>(["stomata", "root", "flower"].includes(zone) || (zone === "nodule" && views.length > 1) ? 100 : 400);
   return (
     <>
       <div className="scene-lens">
@@ -34,7 +34,7 @@ export default function SceneLens({ zone, views, onClose }: {
       </div>
       <div className="scene-lens-row">
         {views[1] && <strong className="scene-lens-name">{views[0].label}</strong>}
-        {canZoom && (
+        {zoom && (
           <div className="scene-mag" role="group" aria-label="Mărire">
             {MAGNIFICATIONS.map((m) => (
               <button key={m} type="button" aria-pressed={mag === m} onClick={() => setMag(m)}>
