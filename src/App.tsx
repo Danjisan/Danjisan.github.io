@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Link, Route, Routes } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import HomePage from "./pages/HomePage";
 import AboutPage from "./pages/AboutPage";
@@ -22,6 +22,7 @@ import GamePage from "./pages/GamePage";
 import LessonsWorldPage from "./pages/LessonsWorldPage";
 import LessonPage from "./pages/lessons/LessonPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import { documentTitle } from "./content/sitePages";
 
 // Pagină de teste. `import.meta.env.DEV` e true doar la `npm run dev`;
 // în build-ul public (GitHub Pages) ruta dispare și modulul nu e inclus.
@@ -30,6 +31,11 @@ const ProjectsPage = import.meta.env.DEV
   : null;
 
 export default function App() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = documentTitle(pathname);
+  }, [pathname]);
+
   return (
     <div className="app-shell">
       <Header />
