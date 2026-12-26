@@ -31,6 +31,27 @@ interface ShellLook {
   steps: boolean;
 }
 
+/** Culorile în care se vede LED-ul; numele sunt cele din catalog. */
+export type LedColor = "red" | "yellow";
+
+type Rgb = [number, number, number];
+
+export const LED_COLORS: Record<LedColor, {
+  /** Capsula stinsă; lipsește = roșul variantei */
+  tint?: string;
+  deep: Rgb;
+  lit: Rgb;
+  hot: Rgb;
+  pool: Rgb;
+  halo: string;
+  die: string;
+  metal: string;
+  lamp: string;
+}> = {
+  red: { deep: [0.5, 0.004, 0.006], lit: [1, 0.05, 0.03], hot: [1, 0.24, 0.14], pool: [1.25, 0.2, 0.14], halo: "#ff1c10", die: "#ff4a30", metal: "#ff1808", lamp: "#ff2a1a" },
+  yellow: { tint: "#d99a10", deep: [0.55, 0.22, 0.006], lit: [1, 0.55, 0.04], hot: [1, 0.84, 0.36], pool: [1.35, 1, 0.4], halo: "#ffb22a", die: "#ffe08a", metal: "#ffa51f", lamp: "#ffb43a" },
+};
+
 const LOOKS: Record<LedVariant, ShellLook> = {
   A: { tint: "#c8141a", alpha: 0.74, fill: 0.95, core: 0.35, spot: 0.2, litAlpha: 0.97, gloss: 0.35, shine: 28, steps: false },
   B: { tint: "#d8141c", alpha: 0.52, fill: 0.78, core: 1.1, spot: 0.16, litAlpha: 0.62, gloss: 0.95, shine: 160, steps: false },
@@ -54,7 +75,7 @@ const VERTEX = /* glsl */ `
 `;
 
 const FRAGMENT = /* glsl */ `
-  uniform vec3 uTint;
+  uniform vec3 uTint, uDeep, uLit, uHot;
   uniform float uDieY, uLevel, uOver, uBurn;
   uniform float uAlpha, uFill, uCore, uSpot, uLitAlpha, uGloss, uShine;
   uniform bool uSteps;
@@ -88,10 +109,8 @@ const FRAGMENT = /* glsl */ `
     vec3 soot = mix(vec3(0.035, 0.02, 0.018), uTint * 0.12, smoothstep(0.1, 0.34, d));
     off = mix(off, soot, uBurn);
 
-    vec3 deep = vec3(0.5, 0.004, 0.006);
-    vec3 red = vec3(1.0, 0.05, 0.03);
-    vec3 hot = mix(vec3(1.0, 0.24, 0.14), vec3(1.0, 0.5, 0.08), uOver);
-    vec3 on = mix(deep, red, clamp((light - 0.12) * 1.1, 0.0, 1.0));
+    vec3 hot = mix(uHot, vec3(1.0, 0.5, 0.08), uOver);
+    vec3 on = mix(uDeep, uLit, clamp((light - 0.12) * 1.1, 0.0, 1.0));
     on = mix(on, hot, clamp(spot * uLevel * uLevel * uLevel * (0.8 + 0.2 * uOver) + uOver * 0.12 * above, 0.0, 1.0));
 
     vec3 color = mix(off, on, amount);
@@ -108,8 +127,9 @@ const FRAGMENT = /* glsl */ `
   }
 `;
 
-export function shellMaterial(variant: LedVariant, shape: LedShape): ShaderMaterial {
+export function shellMaterial(variant: LedVariant, shape: LedShape, color: LedColor): ShaderMaterial {
   const look = LOOKS[variant];
+  const { tint = look.tint, deep, lit, hot } = LED_COLORS[color];
   const material = new ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -117,7 +137,10 @@ export function shellMaterial(variant: LedVariant, shape: LedShape): ShaderMater
     side: DoubleSide,
     toneMapped: false,
     uniforms: {
-      uTint: { value: new Color(look.tint) },
+      uTint: { value: new Color(tint) },
+      uDeep: { value: deep },
+      uLit: { value: lit },
+      uHot: { value: hot },
       uDieY: { value: shape.dieY },
       uLevel: { value: 0 },
       uOver: { value: 0 },
@@ -137,20 +160,21 @@ export function shellMaterial(variant: LedVariant, shape: LedShape): ShaderMater
   return material;
 }
 
-/** Pata de lumină de pe masă: înmulțește culoarea lemnului, deci fibra se vede și roșul rămâne roșu. */
-export function poolMaterial(steps: boolean): ShaderMaterial {
+/** Pata de lumină de pe masă: înmulțește culoarea lemnului, deci fibra se vede și culoarea rămâne curată. */
+export function poolMaterial(steps: boolean, color: LedColor): ShaderMaterial {
   return new ShaderMaterial({
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
     `,
     fragmentShader: /* glsl */ `
+      uniform vec3 uLight;
       uniform float uStrength, uOver;
       varying vec2 vUv;
       void main() {
         float r = clamp(1.0 - length(vUv - 0.5) * 2.0, 0.0, 1.0);
         float a = ${steps ? "(step(0.02, r) + step(0.35, r) + step(0.62, r)) / 3.0" : "r * r * (3.0 - 2.0 * r)"};
-        vec3 light = mix(vec3(1.25, 0.2, 0.14), vec3(1.45, 0.3, 0.12), uOver);
+        vec3 light = mix(uLight, vec3(1.45, 0.3, 0.12), uOver);
         gl_FragColor = vec4(mix(vec3(1.0), light, a * uStrength), 1.0);
       }
     `,
@@ -161,7 +185,7 @@ export function poolMaterial(steps: boolean): ShaderMaterial {
     blendEquation: AddEquation,
     blendSrc: DstColorFactor,
     blendDst: ZeroFactor,
-    uniforms: { uStrength: { value: 0 }, uOver: { value: 0 } },
+    uniforms: { uLight: { value: LED_COLORS[color].pool }, uStrength: { value: 0 }, uOver: { value: 0 } },
   });
 }
 

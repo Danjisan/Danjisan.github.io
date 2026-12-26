@@ -1,68 +1,28 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { invalidate, useFrame, useThree } from "@react-three/fiber";
 import {
-  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, MathUtils, SRGBColorSpace, Shape, ShapeGeometry, Vector3,
-  type MeshStandardMaterial, type PerspectiveCamera, type PointLight,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, SRGBColorSpace, Shape, ShapeGeometry, Vector3,
+  type MeshStandardMaterial, type PointLight,
 } from "three";
 import { useCalm } from "../calm";
 import { LanternBody } from "../lantern/Lantern3D";
 import { HEAD_FRONT } from "../lantern/lanternLayout";
 import type { Insets } from "../view";
+import { FrameRig, Moon, NIGHT, Pine, Stars, seeded, type Frame } from "./night";
 
 /**
  * Tabăra de la finalul lecțiilor: e noapte, iar ce ai reparat rămâne aprins.
- * Deocamdată e aprins doar cortul lui Andrei; celelalte lumini vin odată cu lecțiile lor.
+ * Fiecare lecție adaugă lumina ei; a treia lumină, a lui Mihai, încă lipsește.
  */
 
-const NIGHT = "#101c38";
 const GROUND = "#2c5a4c";
 const LED_RED = "#ff4a30";
+const LAMP = "#ffbe5c";
+
+export type CampLight = "andrei" | "ana";
 
 const TENT = { half: 1.15, height: 1.6, depth: 2.3 };
 const DOOR = { half: 0.42, height: 1.1 };
-/** Cât trebuie să se vadă: lățimea și înălțimea scenei, în jurul punctului privit */
-const FRAME = { width: 4.5, height: 4.6, look: new Vector3(0, 1.25, 0) };
-const FOV = 30;
-
-function CampRig({ insets }: { insets: Insets }) {
-  const camera = useThree((s) => s.camera) as PerspectiveCamera;
-  useEffect(() => invalidate(), [insets]);
-  useFrame(({ size }) => {
-    const { top, bottom } = insets;
-    const focal = size.height / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
-    const room = Math.max(120, size.height - top - bottom);
-    const distance = focal * Math.max(FRAME.width / size.width, FRAME.height / room);
-    camera.fov = FOV;
-    camera.aspect = size.width / size.height;
-    camera.near = 0.5;
-    camera.far = 200;
-    camera.setViewOffset(size.width, size.height, 0, (bottom - top) / 2, size.width, size.height);
-    camera.position.copy(FRAME.look).add(new Vector3(0, 0.16, 1).normalize().multiplyScalar(distance));
-    camera.lookAt(FRAME.look);
-    camera.updateMatrixWorld();
-  }, -2);
-  return null;
-}
-
-/** Numere mereu la fel, ca cerul și copacii să nu sară la fiecare deschidere */
-function seeded(seed: number) {
-  return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-}
-
-function Stars() {
-  const geometry = useMemo(() => {
-    const random = seeded(11);
-    const points: number[] = [];
-    for (let i = 0; i < 260; i++) points.push((random() - 0.5) * 90, 2 + random() ** 1.3 * 42, -46);
-    return new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points, 3));
-  }, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  return (
-    <points geometry={geometry}>
-      <pointsMaterial color="#e9eeff" size={2.2} sizeAttenuation={false} transparent opacity={0.85} fog={false} />
-    </points>
-  );
-}
+const FRAME: Frame = { width: 4.5, height: 4.6, look: new Vector3(0, 1.25, 0), fov: 30, rise: 0.16 };
 
 /** Lumina de dinăuntru, văzută prin pânză: tare jos, la mijloc, și tot mai slabă spre margini. */
 function glowTexture(): CanvasTexture {
@@ -126,7 +86,14 @@ function gableGeometry(door: boolean): ShapeGeometry {
   return geometry;
 }
 
-function Tent({ at, turn, color, light }: { at: [number, number, number]; turn: number; color: string; light?: RefObject<PointLight | null> }) {
+function Tent({ at, turn, color, glow: glowColor = LED_RED, light }: {
+  at: [number, number, number];
+  turn: number;
+  color: string;
+  glow?: string;
+  /** Lumina de la intrare; lipsește = cortul e în întuneric */
+  light?: RefObject<PointLight | null>;
+}) {
   const parts = useMemo(() => [slopeGeometry(1), slopeGeometry(-1), gableGeometry(true), gableGeometry(false)], []);
   const glow = useMemo(glowTexture, []);
   useEffect(() => () => {
@@ -139,7 +106,7 @@ function Tent({ at, turn, color, light }: { at: [number, number, number]; turn: 
     for (const material of cloth.current) if (material) material.emissiveIntensity = 1.15 * level;
     if (light?.current) light.current.intensity = 9 * level;
   }, 0);
-  const emissive = useMemo(() => new Color(color).lerp(new Color(LED_RED), 0.55), [color]);
+  const emissive = useMemo(() => new Color(color).lerp(new Color(glowColor), 0.55), [color, glowColor]);
   return (
     <group position={at} rotation={[0, turn, 0]}>
       {parts.map((geometry, i) => (
@@ -167,23 +134,6 @@ function Tent({ at, turn, color, light }: { at: [number, number, number]; turn: 
   );
 }
 
-function Pine({ at, size }: { at: [number, number, number]; size: number }) {
-  return (
-    <group position={at} scale={size}>
-      <mesh position={[0, 0.3, 0]}>
-        <cylinderGeometry args={[0.09, 0.13, 0.6, 7]} />
-        <meshStandardMaterial color="#3b2c22" roughness={1} />
-      </mesh>
-      {[0, 1, 2].map((i) => (
-        <mesh key={i} position={[0, 1 + i * 0.62, 0]}>
-          <coneGeometry args={[0.85 - i * 0.22, 1.25, 9]} />
-          <meshStandardMaterial color="#1f4a3c" roughness={1} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 const PINES: { at: [number, number, number]; size: number }[] = (() => {
   const random = seeded(5);
   return Array.from({ length: 16 }, (_, i) => {
@@ -192,29 +142,43 @@ const PINES: { at: [number, number, number]; size: number }[] = (() => {
   });
 })();
 
-export default function Camp({ insets }: { insets: Insets }) {
+export default function Camp({ insets, lit }: { insets: Insets; lit: CampLight[] }) {
   const lantern = useRef<PointLight>(null);
+  const lamp = useRef<PointLight>(null);
+  const ana = lit.includes("ana");
   return (
     <>
       <color attach="background" args={[NIGHT]} />
       <fog attach="fog" args={[NIGHT, 14, 46]} />
-      <CampRig insets={insets} />
+      <FrameRig insets={insets} frame={FRAME} />
       <hemisphereLight args={["#9db4ea", "#2f4a48", 2]} />
       <directionalLight position={[4, 6, 2]} color="#c3d0f5" intensity={1.5} />
       <Stars />
-      <mesh position={[5.4, 3.5, -44]}>
-        <circleGeometry args={[1.25, 40]} />
-        <meshBasicMaterial color="#f4efd8" fog={false} />
-      </mesh>
+      <Moon at={[5.4, 3.5, -44]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[60, 48]} />
         <meshStandardMaterial color={GROUND} roughness={1} />
       </mesh>
       {PINES.map((p) => <Pine key={p.at[0]} {...p} />)}
 
-      <Tent at={[-0.35, 0, 0.2]} turn={0.42} color="#d9822b" light={lantern} />
-      <Tent at={[1.75, 0, -2.4]} turn={-0.35} color="#4f7f9a" />
+      <Tent at={[-0.35, 0, 0.2]} turn={0.42} color="#d9822b" light={lit.includes("andrei") ? lantern : undefined} />
+      <Tent at={[1.75, 0, -2.4]} turn={-0.35} color="#4f7f9a" glow="#ff8a1c" light={ana ? lamp : undefined} />
       <Tent at={[-2.3, 0, -2.9]} turn={0.3} color="#6d8f4e" />
+
+      {/* Lampa Anei, pe o buturugă, la intrarea ei */}
+      <group position={[1.32, 0, -0.72]}>
+        <mesh position={[0, 0.13, 0]}>
+          <cylinderGeometry args={[0.2, 0.23, 0.26, 12]} />
+          <meshStandardMaterial color="#5b4231" roughness={1} />
+        </mesh>
+        {ana && (
+          <mesh position={[0, 0.44, 0]}>
+            <sphereGeometry args={[0.18, 24, 16]} />
+            <meshBasicMaterial color="#ffe2a6" toneMapped={false} />
+          </mesh>
+        )}
+        <pointLight ref={lamp} position={[0, 0.5, 0.1]} color={LAMP} intensity={0} distance={6} decay={1.7} />
+      </group>
 
       {/* Lanterna stă pe un buștean, la intrare, cu lumina spre cort */}
       <group position={[0.75, 0, 1.75]}>

@@ -297,3 +297,71 @@
   text-align: center;
   line-height: 1.5;
 }
+
+/* Fără inel: se poate apăsa, dar nu e lucrul pe care îl cere pasul. */
+.c3d-press.c3d-press--quiet {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Un obiect de pe masă: ținta degetului e peste el, fără desen. */
+.c3d-grab.c3d-grab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 132px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.c3d-grab[aria-pressed="true"] {
+  width: 64px;
+  height: 104px;
+}
+
+.c3d-press:focus-visible,
+.c3d-grab:focus-visible,
+.c3d-knob:focus-visible {
+  outline: 3px solid #1d1730;
+  outline-offset: 2px;
+}
+
+/* Butonul rotativ: arcul cu săgeți arată că se învârte. */
+.c3d-knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  color: #fff;
+  touch-action: none;
+  cursor: grab;
+}
+
+.c3d-knob svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 2px rgba(29, 23, 48, 0.8));
+}
+
+/* Telefon culcat: lampa e mai mică, deci și țintele, ca să nu se acopere una pe alta. */
+@media (max-height: 500px) {
+  .c3d-knob {
+    width: 54px;
+    height: 54px;
+  }
+
+  .c3d-press.c3d-press {
+    width: 44px;
+    height: 44px;
+  }
+}

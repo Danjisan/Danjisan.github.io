@@ -17,7 +17,7 @@ import {
 } from "three";
 import { useCalm } from "../calm";
 import { TERMINAL_Y } from "../layout";
-import { haloTexture, poolMaterial, shellMaterial } from "./ledMaterials";
+import { LED_COLORS, haloTexture, poolMaterial, shellMaterial, type LedColor } from "./ledMaterials";
 import { LED_BASE_Y, LED_SHAPES, ledLight, type LedShape, type LedVariant } from "./ledSpec";
 
 /** LED-ul probei 2. Originea e pe masă, sub axul capsulei; + e spre dreapta (x pozitiv). */
@@ -95,10 +95,8 @@ function frameGeometry(kind: "anvil" | "post", shape: LedShape): BufferGeometry 
   return geometry;
 }
 
-const RED = new Color("#ff1c10");
 const ORANGE = new Color("#ff8a1f");
 const DIE_OFF = new Color("#5a4a3a");
-const DIE_ON = new Color("#ff4a30");
 const DIE_HOT = new Color("#ffb347");
 
 /** Cum împrăștie fiecare variantă lumina în jur. */
@@ -110,6 +108,7 @@ const SPREAD: Record<LedVariant, { halo: number; haloAlpha: number; pool: number
 
 export interface Led3DProps {
   variant: LedVariant;
+  color?: LedColor;
   currentA: number;
   /** Limita piesei, din catalog (`max_current_a`) */
   maxA: number;
@@ -118,15 +117,16 @@ export interface Led3DProps {
   reach?: number;
 }
 
-export default memo(function Led3D({ variant, currentA, maxA, burned = false, reach }: Led3DProps) {
+export default memo(function Led3D({ variant, color = "red", currentA, maxA, burned = false, reach }: Led3DProps) {
   const shape = LED_SHAPES[variant];
   const spread = SPREAD[variant];
   const drawn = variant === "C";
+  const colors = useMemo(() => ({ halo: new Color(LED_COLORS[color].halo), die: new Color(LED_COLORS[color].die) }), [color]);
   const light = burned ? { level: 0, over: 0 } : ledLight(currentA, maxA);
 
   const parts = useMemo(() => ({
-    shell: shellMaterial(variant, shape),
-    pool: poolMaterial(drawn),
+    shell: shellMaterial(variant, shape, color),
+    pool: poolMaterial(drawn, color),
     halo: haloTexture(drawn),
     flange: flangeGeometry(shape),
     capsule: capsuleGeometry(shape),
@@ -134,7 +134,7 @@ export default memo(function Led3D({ variant, currentA, maxA, burned = false, re
     outlineCapsule: capsuleGeometry(shape, 0.022),
     anvil: frameGeometry("anvil", shape),
     post: frameGeometry("post", shape),
-  }), [variant, shape, drawn]);
+  }), [variant, shape, drawn, color]);
   useEffect(() => () => Object.values(parts).forEach((p: BufferGeometry | Material | { dispose(): void }) => p.dispose()), [parts]);
 
   const halo = useRef<Sprite>(null);
@@ -154,10 +154,10 @@ export default memo(function Led3D({ variant, currentA, maxA, burned = false, re
     if (halo.current) {
       halo.current.scale.setScalar(spread.halo * (0.3 + 0.75 * level + 0.4 * over));
       halo.current.material.opacity = Math.min(1, Math.pow(level, 1.3) * spread.haloAlpha * (1.1 + 0.2 * over));
-      halo.current.material.color.lerpColors(RED, ORANGE, over * 0.35);
+      halo.current.material.color.lerpColors(colors.halo, ORANGE, over * 0.35);
     }
     if (lamp.current) lamp.current.intensity = level * level * spread.lamp * (1 + over * 0.8);
-    die.current?.color.lerpColors(DIE_OFF, DIE_ON, Math.min(1, level * 1.6)).lerp(DIE_HOT, over);
+    die.current?.color.lerpColors(DIE_OFF, colors.die, Math.min(1, level * 1.6)).lerp(DIE_HOT, over);
     for (const metal of metals.current) if (metal) metal.emissiveIntensity = level * 0.9;
   };
   // Trei valori duse lin, separat: nici aprinsul, nici arsul nu clipesc.
@@ -199,7 +199,7 @@ export default memo(function Led3D({ variant, currentA, maxA, burned = false, re
               color={drawn ? "#f7d06a" : "#e2e6ea"}
               metalness={0.1}
               roughness={0.4}
-              emissive="#ff1808"
+              emissive={LED_COLORS[color].metal}
               emissiveIntensity={0}
             />
           </mesh>
@@ -207,7 +207,7 @@ export default memo(function Led3D({ variant, currentA, maxA, burned = false, re
         {/* Cupa care strânge lumina, cu cipul în ea */}
         <mesh position={[0, dieY + 0.018, 0]}>
           <cylinderGeometry args={[0.075 * inside, 0.045 * inside, 0.05, 20, 1, true]} />
-          <meshStandardMaterial ref={(m) => { metals.current[2] = m; }} color="#dfe3e8" metalness={0.4} roughness={0.3} side={2} emissive="#ff1808" emissiveIntensity={0} />
+          <meshStandardMaterial ref={(m) => { metals.current[2] = m; }} color="#dfe3e8" metalness={0.4} roughness={0.3} side={2} emissive={LED_COLORS[color].metal} emissiveIntensity={0} />
         </mesh>
         <mesh position={[0, dieY + 0.012, 0]}>
           <boxGeometry args={[0.05 * inside, 0.028, 0.05 * inside]} />
@@ -227,7 +227,7 @@ export default memo(function Led3D({ variant, currentA, maxA, burned = false, re
             <meshBasicMaterial color="#4a0d14" side={BackSide} />
           </mesh>
         ))}
-        <pointLight ref={lamp} position={[0, shape.height + 0.12, 0.25]} color="#ff2a1a" intensity={0} distance={4} decay={1.6} />
+        <pointLight ref={lamp} position={[0, shape.height + 0.12, 0.25]} color={LED_COLORS[color].lamp} intensity={0} distance={4} decay={1.6} />
       </group>
     </group>
   );

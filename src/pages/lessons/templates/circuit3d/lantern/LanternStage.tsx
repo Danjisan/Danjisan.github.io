@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { PerspectiveCamera, type Vector3 } from "three";
 import type { CircuitTerminalRef } from "../../circuit/types";
-import Camp from "../camp/Camp";
+import Camp, { type CampLight } from "../camp/Camp";
 import { terminalKey } from "../layout";
 import LessonRig from "../lesson/LessonRig";
 import { Ring } from "../TableScene";
@@ -24,6 +24,7 @@ const RED = { color: "#d2333a", clipColor: "#b3141c" };
 const BLACK = { color: "#3a3d45", clipColor: "#23262d" };
 const COLORS: Record<string, typeof RED | undefined> = { [RED_WIRE_ID]: RED, w3: BLACK };
 const nothing = () => {};
+const ANDREI: CampLight[] = ["andrei"];
 const same = (a: CircuitTerminalRef, b: CircuitTerminalRef) => terminalKey(a) === terminalKey(b);
 
 export interface LanternStageProps {
@@ -150,7 +151,7 @@ export default function LanternStage({
         <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {camp ? (
-            <Camp insets={target} />
+            <Camp insets={target} lit={ANDREI} />
           ) : (
             <>
               <color attach="background" args={[WOOD]} />

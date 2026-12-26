@@ -8,6 +8,7 @@ import "./circuit3d.css";
 const LESSONS_3D: Record<string, LazyExoticComponent<ComponentType<MiniLessonPlayerProps>> | undefined> = {
   "c1-bateria": lazy(() => import("./lesson/BatteryLesson")),
   "c1-inchis-deschis": lazy(() => import("./lantern/LanternLesson")),
+  "c1-intrerupator": lazy(() => import("./lamp/LampLesson")),
 };
 
 let webgl: boolean | undefined;
