@@ -6,7 +6,7 @@ import { useInsets } from "./useInsets";
 
 /** Unde ești în lecție și cum te miști prin ea; la fel la fiecare pas. */
 export interface SceneNav {
-  /** Egal cu `stepCount` pe ecranul de final */
+  /** Egal cu `stepCount` pe ecranul de final; `stepCount` 0 = fără pași */
   stepIndex: number;
   stepCount: number;
   canOpen: (index: number) => boolean;
@@ -49,10 +49,11 @@ export default function SceneShell({ nav, badge, phase, stage, cover, tools, top
       )}
       <div ref={topRef} className="scene-lesson-top">
         <div className="scene-lesson-head">
-          <button type="button" className="scene-round" aria-label="Ieși din lecție" onClick={nav.onExit}>
+          <button type="button" className="scene-round" aria-label={stepCount === 0 ? "Închide" : "Ieși din lecție"} onClick={nav.onExit}>
             <SceneIcon name="close" />
           </button>
-          <ol
+          {/* Fără pași (planta de acasă), mijlocul rămâne gol */}
+          {stepCount === 0 ? <span /> : <ol
             className="scene-progress"
             aria-label={stepIndex < stepCount ? `Pasul ${stepIndex + 1} din ${stepCount}` : "Lecție terminată"}
           >
@@ -68,7 +69,7 @@ export default function SceneShell({ nav, badge, phase, stage, cover, tools, top
                 />
               </li>
             ))}
-          </ol>
+          </ol>}
           {badge && <span className="scene-day">{badge}</span>}
         </div>
         {top}

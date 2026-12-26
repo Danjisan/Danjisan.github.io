@@ -4,6 +4,8 @@ const PATHS = {
   back: "M9 4L4 9l5 5M4 9h10a5.5 5.5 0 0 1 0 11h-4",
   /** Tot cadrul */
   all: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  play: "M7 4l12 8-12 8Z",
+  pause: "M8 5v14M16 5v14",
   arrow: "M4 12h15M13 5l7 7-7 7",
 };
 

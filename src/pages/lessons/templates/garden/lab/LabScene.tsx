@@ -24,7 +24,7 @@ import LabCameraRig from "./LabCameraRig";
 import { POT_BOTTOM } from "./labModels";
 import PlaceProps, { POT_SPACING, propExtent } from "./PlaceProps";
 import { microZonesOf, plantShape } from "./plantShape";
-import PotPlant from "./PotPlant";
+import PotPlant, { type PotPrep } from "./PotPlant";
 import type { PotGrowth } from "./potTimeline";
 
 export interface LabPot {
@@ -39,6 +39,10 @@ export interface LabPot {
   light: number;
   /** Rânduri sub eticheta din scenă: cum arată planta, ce s-a măsurat */
   status?: TagLine[];
+  soilTint?: string;
+  prep?: PotPrep;
+  /** Desenat în locul ghiveciului (ex. un sac cu pământ) */
+  instead?: ReactNode;
 }
 
 export interface TagLine {
@@ -70,8 +74,8 @@ const CABINET_SHADE = 0.4;
 const FRAME_BOTTOM = POT_BOTTOM - 0.06;
 const FOV = 35;
 
-function potX(index: number, count: number): number {
-  return (index - (count - 1) / 2) * POT_SPACING;
+function potX(index: number, count: number, spacing: number): number {
+  return (index - (count - 1) / 2) * spacing;
 }
 
 function Daylight({ daylight }: { daylight: number }) {
@@ -218,6 +222,14 @@ export interface ImmersiveScene {
   /** Elevul a atins un ghiveci; camera se duce oricum la el, dacă nu e `holdCamera` */
   onTapPot?: (id: string) => void;
   holdCamera?: boolean;
+  /** Distanța dintre ghivece (m); lipsă = cât cer geamurile lor */
+  spacing?: number;
+  /** Camera stă aproape de un loc (m), iar etichetele se ascund: acolo lucrezi cu mâna */
+  near?: { y: number; half: number };
+  /** Loc deasupra ghiveciului, cât planta nu e înaltă (m): pentru ce ții în mână */
+  headroom?: number;
+  /** Ce mai e în scenă, în coordonatele ei (ex. ce ții în mână) */
+  extra?: ReactNode;
   /** Un punct pe fiecare plantă care are zona asta */
   spot?: { zone: MicroZone; label: string; onPick: () => void };
   /** Un cerc de atins peste ghivecele date (ex. unde pui instrumentul) */
@@ -319,7 +331,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
     const shape = p.plant.stage >= EMERGED_STAGE ? drawn : undefined;
     const plantTop = shape ? Math.ceil((shape.tip.y + 0.05) / 0.05) * 0.05 : 0.04;
     const props = propExtent(p.place, plantTop, shape?.reach);
-    return { ...p, zones, x: potX(i, pots.length), tip: shape?.tip, reach: shape?.reach, plantTop, top: Math.max(plantTop, props.top), side: props.halfWidth };
+    return { ...p, zones, x: potX(i, pots.length, immersive?.spacing ?? POT_SPACING), tip: shape?.tip, reach: shape?.reach, plantTop, top: Math.max(plantTop, props.top), side: props.halfWidth };
   });
 
   const withZone = (zone: MicroZone) => laidOut.filter((p) => p.zones.includes(zone)).slice(0, 2);
@@ -347,7 +359,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
 
   const stakeLines = Math.max(1, immersive?.stakeLines ?? 0, ...pots.map((p) => p.status?.length ?? 0));
   const focused = laidOut.filter((p) => focus === "all" || p.id === focus);
-  const top = Math.max(...focused.map((p) => p.top));
+  const top = Math.max(immersive?.headroom ?? 0, ...focused.map((p) => p.top));
   const sideOf = (side: number) => (immersive ? IMMERSIVE_POT_SIDE : side);
   const bottom = immersive ? POT_BOTTOM - 0.02 : FRAME_BOTTOM;
   const minX = Math.min(...focused.map((p) => p.x - sideOf(p.side)));
@@ -377,6 +389,11 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
     cy = regionView.y;
     halfWidth = halfHeight = regionView.half;
     margin = 0.03;
+  }
+  if (immersive?.near) {
+    cy = immersive.near.y;
+    halfWidth = halfHeight = immersive.near.half;
+    margin = 0;
   }
   const keepAngle = !look && spot !== null;
   const frame = useMemo<CameraFrame>(
@@ -445,16 +462,20 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
             {p.warmth === "cald" && <HeatMat />}
             <Suspense fallback={null}>
               <group name={SPECIMEN}>
-                <PotPlant
-                  plant={p.plant}
-                  growth={p.growth}
-                  shade={p.place === "dulap" ? CABINET_SHADE : 1}
-                  microZone={immersive?.spot?.zone ?? microZone}
-                  microLabel={immersive?.spot && `${immersive.spot.label} (${p.label})`}
-                  onMicroPick={
-                    immersive ? immersive.spot?.onPick : microOn && !look ? (zone, point) => openLook(p.id, zone, point) : undefined
-                  }
-                />
+                {p.instead ?? (
+                  <PotPlant
+                    plant={p.plant}
+                    growth={p.growth}
+                    shade={p.place === "dulap" ? CABINET_SHADE : 1}
+                    soilTint={p.soilTint}
+                    prep={p.prep}
+                    microZone={immersive?.spot?.zone ?? microZone}
+                    microLabel={immersive?.spot && `${immersive.spot.label} (${p.label})`}
+                    onMicroPick={
+                      immersive ? immersive.spot?.onPick : microOn && !look ? (zone, point) => openLook(p.id, zone, point) : undefined
+                    }
+                  />
+                )}
               </group>
             </Suspense>
             {immersive?.target?.potIds.includes(p.id) && (
@@ -470,7 +491,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
               </Html>
             )}
             {/* Vecina plantei privite poate ieși pe jumătate din ecran: eticheta ei tăiată doar încurcă */}
-            {immersive ? focused.includes(p) && (
+            {immersive ? focused.includes(p) && !immersive.near && (
               <Html position={[0, POT_BOTTOM, 0.13]} center className="bean-lab-tag-anchor">
                 <div className="scene-stake">
                   <strong>{p.label}</strong>
@@ -492,6 +513,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
             )}
           </group>
         ))}
+        {immersive?.extra && <Suspense fallback={null}>{immersive.extra}</Suspense>}
         <LabCameraRig
           frame={frame}
           frameKey={frameKey}

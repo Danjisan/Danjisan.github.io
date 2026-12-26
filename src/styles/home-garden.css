@@ -1,0 +1,181 @@
+/* Planta de acasă („Grădina mea”): timpul și îngrijirea, peste cadrul din scene-lesson.css */
+
+.home-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: var(--lift);
+  pointer-events: auto;
+}
+
+.scene-lesson .home-play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: var(--reply);
+}
+
+.scene-lesson .home-play:disabled {
+  background: #e4e1ea;
+  cursor: default;
+}
+
+.home-time input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.scene-lesson .home-speed {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border-radius: 22px;
+  background: #edf2f6;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.home-speed span {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.home-care {
+  pointer-events: auto;
+}
+
+@media (min-width: 600px) {
+  /* Meniul de udare sau de mutare stă deasupra, timpul și îngrijirea pe un rând */
+  .scene-lesson-bottom:has(> .home-time) {
+    flex-wrap: wrap;
+  }
+
+  .scene-lesson-bottom:has(> .home-time) > :is(.scene-choices, .scene-control, .scene-tray:not(.home-care)) {
+    order: 0;
+    flex: 0 0 24rem;
+    /* Restul rândului rămâne gol */
+    margin-inline: calc(50% - 12rem);
+  }
+
+  .home-time {
+    order: 1;
+    flex: 1;
+  }
+
+  .scene-lesson .home-care {
+    width: 19rem;
+    margin-inline: 0;
+  }
+}
+
+/* Lucrurile pe care le iei cu mâna: trasul lor nu derulează pagina */
+.scene-lesson .home-grab {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+
+.scene-lesson .home-meter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 16px 0 10px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--lift);
+  font-weight: 600;
+  pointer-events: auto;
+}
+
+.scene-lesson-bottom .home-hand-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.scene-lesson .home-hand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: var(--reply);
+  box-shadow: var(--lift);
+  font-size: 15px;
+  font-weight: 700;
+  pointer-events: auto;
+}
+
+/* E în mâna ta, nu în buton */
+.scene-lesson .home-hand.is-out {
+  opacity: 0.35;
+}
+
+.home-hand-hint {
+  margin: 0;
+  padding: 3px 12px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 15px;
+}
+
+/* Cât culegi, degetul trece peste plantă fără să rotească scena */
+.home-sweep {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* La planta de acasă pot fi șapte zone: trec pe două rânduri */
+.scene-lesson .home-zones {
+  flex-wrap: wrap;
+}
+
+.scene-lesson .home-zones button {
+  flex: 1 1 22%;
+}
+
+.scene-control .scene-zones button {
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .scene-lesson-bottom:has(.home-meter) > .scene-control {
+    min-width: 22rem;
+  }
+}
+
+/* În cardul de intrare, sub „Continuă” */
+.home-another {
+  display: block;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 18px;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

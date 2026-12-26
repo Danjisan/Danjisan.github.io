@@ -12,16 +12,16 @@ const MAX_HOUR = LAB_MAX_DAYS * 24;
  * (simularea merge pe ore), ora exactă stă într-un ref.
  * `stopAt` oprește timpul la o oră anume (ex. ziua până la care rulează un pas de lecție).
  */
-export function useLabClock(initialSpeed = 1, initialHour = 0) {
-  const [hour, setHour] = useState(initialHour);
+export function useLabClock(initialSpeed = 1, initialHour = 0, maxHour = MAX_HOUR) {
+  const [hour, setHour] = useState(Math.floor(initialHour));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(initialSpeed);
-  const [stopAt, setStopAt] = useState(MAX_HOUR);
+  const [stopAt, setStopAt] = useState(maxHour);
   const exact = useRef(initialHour);
 
   useEffect(() => {
     if (!playing) return;
-    const limit = Math.min(stopAt, MAX_HOUR);
+    const limit = Math.min(stopAt, maxHour);
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
@@ -38,12 +38,14 @@ export function useLabClock(initialSpeed = 1, initialHour = 0) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, stopAt]);
+  }, [playing, speed, stopAt, maxHour]);
 
   const seek = useCallback((h: number) => {
-    exact.current = Math.min(MAX_HOUR, Math.max(0, h));
+    exact.current = Math.min(maxHour, Math.max(0, h));
     setHour(Math.floor(exact.current));
-  }, []);
+  }, [maxHour]);
+  /** Ora exactă, cu tot cu fracțiune: la viteză mică o oră ține mult */
+  const exactHour = useCallback(() => exact.current, []);
 
-  return { hour, maxHour: MAX_HOUR, playing, setPlaying, speed, setSpeed, stopAt, setStopAt, seek };
+  return { hour, exactHour, maxHour, playing, setPlaying, speed, setSpeed, stopAt, setStopAt, seek };
 }

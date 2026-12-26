@@ -1,6 +1,6 @@
 # Grădina — Laboratorul de fasole (plan v2)
 
-Status: **beta pe site**: lecția cu fasolea (`/lectii/planta-tamagotchi`) are filele „Lecții (beta)”, „Laborator (beta)” și „Grădina mea” (modul vechi, neschimbat). Ce e gata și cum continui: secțiunea [„Stadiul și cum continui”](#stadiul-și-cum-continui). Pașii de implementare sunt la final.
+Status: **beta pe site**: lecția cu fasolea (`/lectii/planta-tamagotchi`) are filele „Lecții (beta)”, „Laborator (beta)” și „Grădina mea (beta)” (fasolea în casă, fără cont; modulul vechi, dedesubt). Ce e gata și cum continui: secțiunea [„Stadiul și cum continui”](#stadiul-și-cum-continui). Pașii de implementare sunt la final.
 
 Documente înrudite:
 - Asset-uri 3D fasole: [`garden-fasole-assets.md`](./garden-fasole-assets.md)
@@ -263,7 +263,25 @@ Prima lecție implementată: **3 — Lumina** (cea mai spectaculoasă vizual și
 
 ## Grădina mea
 
-Modul existent (timp real, salvat pe cont), mutat pe motorul v2.
+**Hotărât de Dan (2026-12-26/27):** întâi stabilim toate îngrijirile, fără cont și fără bază de date. Începem cu fasolea în casă; grădina (vreme, buruieni, dăunători) vine după. Timpul merge de 3 ori mai repede decât în realitate și se poate grăbi sau trage de cursor.
+
+### În casă (beta pe site, 2026-12-27)
+
+Codul e în `garden/home/`; modulul vechi, cu cont, a rămas sub butonul „Grădina veche, cu cont”.
+
+- **Se salvează acțiunile, nu starea** (`homeGame.ts`): sămânța, pământul, locul, udările, mutările. Planta se recalculează din ele. Acum stau în `localStorage` (`homeStorage.ts`); aceeași formă ar merge și pe cont. Atenție: dacă se recalibrează motorul, plantele începute se schimbă și ele.
+- **Timpul se oprește singur** când apare ceva la plantă (`nextAlert`), și la redare, și la tras. Bula spune ce se vede, nu cauza (`homeText.ts`).
+- **Îngrijiri:** udat în pahare (100 / 200 / 400 ml), golit farfuria, mutat (pervaz / masă / lampă), cules verde sau uscat, plantat din boabele tale, mutat în alt pământ (butonul apare când pH-metrul arată că pământul nu e bun). Verificări: degetul în pământ și trusa: luxmetru, umidometru, pH-metru, termometru, microscop (zonele care există acum la plantă).
+- **Gerul** ține 5 zile, pe la ziua 16–24, și răcește doar pervazul. Pierderea e mică: circa două zile de creștere.
+- **Ritm** (simulat): încolțește în ziua 6, înflorește pe la 47, păstăi verzi pe la 56, uscate pe la 80. Cu două pahare la fiecare semn sunt circa 30 de opriri; un pahar pe zi o îneacă.
+- **Plantatul** (`Planting.tsx`): încerci cu pH-metrul trei saci (de pădure pH 5, de grădină 6,5, de deal 8), alegi unul, umpli ghiveciul, faci gropița, lași bobul să cadă, îl acoperi, alegi locul. Pământul greșit nu e blocat: frunzele se îngălbenesc pe la ziua 28 (semnul `yellow`) și ies mai puține boabe.
+- **Gesturile** (`useHand.ts`): iei obiectul din buton și el urmează degetul. Lopățica și stropitoarea (`HandLayer.tsx`) curg doar cu vârful peste gura ghiveciului. Gropița (`DigLayer.tsx`) iese din patru apăsări, cu degetul ridicat între ele; la final împingi pământul peste bob, stânga-dreapta. Bobul (`BeanLayer.tsx`) se lovește de pământ, cade când îi dai drumul și, dacă nu nimerește, îl iei de la capăt; calculele sunt în `lab/soilGround.ts`. Cât lucrezi în pământ, camera stă aproape și buza din față e tăiată. O atingere a butonului face gestul singură (la gropiță, câte o apăsare; la udat deschide paharele). Stropitoarea ține 400 ml. La cules treci cu degetul peste păstăi (`PodPicker.tsx`).
+- **Desfăcutul păstăilor** (`Shelling.tsx`, `ShellingScene.tsx`), după culesul uscat: tragi cu degetul de la codiță spre vârf și păstaia crapă după el, treci peste boabe ca să cadă în castron, apoi atingi bobul pe care îl plantezi. Fiecare păstaie are boabele ei din simulare (`podsOf`). Merge și din butoane, iar „Desfă tot” sare peste restul. Bobul ales nu schimbă planta care crește din el.
+- **Lipsesc:** dăunătorii de casă, răritul, vacanța.
+
+### Pe cont (mai târziu)
+
+Modulul vechi (timp real, salvat pe cont), mutat pe motorul v2.
 
 ### Locația
 

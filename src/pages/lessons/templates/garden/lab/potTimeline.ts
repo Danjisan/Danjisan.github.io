@@ -11,7 +11,7 @@ import {
   type WarmthId,
 } from "../engine/environment";
 import { runPot, type PotEvent, type PotRun } from "../engine/run";
-import { EMERGED_STAGE, initialPlant } from "../engine/step";
+import { EMERGED_STAGE, POT_WATER_ML, initialPlant } from "../engine/step";
 import { initialStructure } from "../engine/structure";
 import type { PlantStructure } from "../engine/structure";
 import { individualCurves } from "../engine/variation";
@@ -30,6 +30,10 @@ export interface PotSettings {
 export interface PotChange extends Partial<PotSettings> {
   at: number;
   water?: true;
+  /** Câtă apă, în ml; lipsă = cât dă butonul „Udă” din laborator */
+  waterMl?: number;
+  /** Golește farfuria de sub ghiveci */
+  drain?: true;
 }
 
 /** Un ghiveci = setările de la început + schimbările în ordinea orelor. */
@@ -106,6 +110,12 @@ function envPatch(change: Partial<PotSettings>, full: PotSettings): Partial<Envi
   return patch;
 }
 
+export function potEvent(pot: PotTimeline, c: PotChange): PotEvent {
+  if (c.water) return { at: c.at, kind: "water", amount: c.waterMl === undefined ? undefined : c.waterMl / POT_WATER_ML };
+  if (c.drain) return { at: c.at, kind: "drain" };
+  return { at: c.at, kind: "env", env: envPatch(c, settingsAt(pot, c.at)) };
+}
+
 /** Un ghiveci la o oră anume, cu planta lui nod cu nod. */
 export interface PlantRun extends PotRun {
   structure: PlantStructure;
@@ -121,9 +131,7 @@ export function simulatePot(pot: PotTimeline, hour: number): PlantRun {
   if (last?.hour === toHour) return last.run;
   const from = last && last.hour < toHour ? last : undefined;
   const env = from?.run.env ?? makeEnvironment(pot.start.place, envPatch({ ...pot.start, warmth: pot.start.warmth ?? "normal" }, pot.start));
-  const events: PotEvent[] = pot.changes.map((c) =>
-    c.water ? { at: c.at, kind: "water" } : { at: c.at, kind: "env", env: envPatch(c, settingsAt(pot, c.at)) },
-  );
+  const events = pot.changes.map((c) => potEvent(pot, c));
   const structure = from?.run.structure ?? initialStructure(pot.seed);
   const result = runPot({
     curves: individualCurves(FASOLE_CURVES, pot.seed),

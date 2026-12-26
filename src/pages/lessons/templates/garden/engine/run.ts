@@ -6,9 +6,13 @@ import type { Environment, PlantState, SpeciesCurves } from "./types";
 /** Cât ridică umiditatea o udare manuală. */
 export const WATER_AMOUNT = 0.3;
 
+/** Cât rămâne în pământ după ce golești farfuria: apa în plus se scurge prin găurile ghiveciului. */
+export const DRAINED_MOISTURE = 0.7;
+
 /** Ce face elevul (sau lecția) la ora `at` a experimentului. */
 export type PotEvent =
   | { at: number; kind: "water"; amount?: number }
+  | { at: number; kind: "drain" }
   | { at: number; kind: "env"; env: Partial<Environment> };
 
 export interface PotRun {
@@ -18,9 +22,12 @@ export interface PotRun {
   structure?: PlantStructure;
 }
 
-function applyEvent(run: PotRun, event: PotEvent): PotRun {
+export function applyEvent(run: PotRun, event: PotEvent): PotRun {
   if (event.kind === "env") return { ...run, env: { ...run.env, ...event.env } };
   if (run.plant.status === "dead" || run.plant.status === "harvested") return run;
+  if (event.kind === "drain") {
+    return { ...run, plant: { ...run.plant, soilMoisture: Math.min(run.plant.soilMoisture, DRAINED_MOISTURE) } };
+  }
   return {
     ...run,
     plant: {

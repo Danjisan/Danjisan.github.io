@@ -34,6 +34,7 @@ import {
 } from "./garden/api";
 import { resolvePlantGlb } from "./garden/visualAssets";
 import { GardenCareDock, GardenEmojiStage } from "./garden/GardenCareDock";
+import HomeGarden from "./garden/home/HomeGarden";
 import BeanLab from "./garden/lab/BeanLab";
 import GardenChapterView from "./garden/lessons/GardenChapterView";
 import { CHAPTER_FASOLE } from "../../../content/garden/chapters";
@@ -55,15 +56,16 @@ type GardenMode = "lessons" | "lab" | "garden";
 const GARDEN_MODES: { id: GardenMode; label: string; beta?: true }[] = [
   { id: "lessons", label: "Lecții", beta: true },
   { id: "lab", label: "Laborator", beta: true },
-  { id: "garden", label: "Grădina mea" },
+  { id: "garden", label: "Grădina mea", beta: true },
 ];
 
 /**
  * Lecția cu fasolea: capitolul de mini-lecții și laboratorul (timp accelerat, merg fără cont)
- * plus „Grădina mea” (timp real, pe cont). Vezi docs/garden-lab-plan.md.
+ * plus „Grădina mea”: o fasole crescută în casă, fără cont, și dedesubt modulul vechi (timp real, pe cont). Vezi docs/garden-lab-plan.md.
  */
 export default function PlantTamagotchiTemplate(props: TemplateProps) {
   const [mode, setMode] = useState<GardenMode>("lessons");
+  const [oldGarden, setOldGarden] = useState(false);
   return (
     <div className="garden-modes-shell">
       <div className="garden-modes" role="group" aria-label="Ce faci cu fasolea">
@@ -89,7 +91,15 @@ export default function PlantTamagotchiTemplate(props: TemplateProps) {
         />
       )}
       {mode === "lab" && <BeanLab />}
-      {mode === "garden" && <MyGarden {...props} />}
+      {mode === "garden" && (
+        <>
+          <HomeGarden />
+          <button type="button" className="bean-lab-chip" aria-expanded={oldGarden} onClick={() => setOldGarden(!oldGarden)}>
+            Grădina veche, cu cont
+          </button>
+          {oldGarden && <MyGarden {...props} />}
+        </>
+      )}
     </div>
   );
 }
