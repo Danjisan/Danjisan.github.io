@@ -76,6 +76,8 @@ const WET = <>Când e destulă, <strong>atinge sticluța cu indicator.</strong><
 const ADMIRE_MS = 2200;
 const ATOM_VIEWS: { id: AtomView; name: string }[] = [{ id: "scheme", name: "Schemă" }, { id: "whole", name: "3D" }];
 const TALES: { id: Tale; name: string }[] = [{ id: "calm", name: "Reacția" }, { id: "fire", name: "Focul" }, { id: "burst", name: "Explozia" }];
+/** La fel în chemistry.css și scene-lesson.css */
+const ON_DESK = "(min-width: 1000px) and (min-height: 600px)";
 /** Ce poveste deschide `?atomi=…` */
 const TALE_OF: Record<string, Tale> = { foc: "fire", explozie: "burst" };
 const NO_INSETS: Insets = { top: 0, bottom: 0 };
@@ -372,8 +374,10 @@ export default function SodiumExperiment({ onExit, onDone }: {
   const touch = zoomed ? pan.handlers : { down: turnDown, move: turnMove, up: turnEnd };
 
   const stage = (insets: Insets) => {
-    // Pe telefon, banda cu paharul și butoanele stă sub desen; pe ecranele late, pe margini.
-    const room = window.innerWidth < 640 ? { ...insets, bottom: insets.bottom + 112 } : insets;
+    // Pe telefon, banda cu paharul și butoanele stă sub desen; culcat, pe margini; pe calculator, bula e deasupra și butoanele dedesubt.
+    const room = window.innerWidth < 640
+      ? { ...insets, bottom: insets.bottom + 112 }
+      : window.matchMedia(ON_DESK).matches ? { top: insets.top + 104, bottom: insets.bottom + 60 } : insets;
     free.current = room;
     return (
     <div ref={hold("stage")} className="chem-stage" onPointerDown={touch.down} onPointerMove={touch.move} onPointerUp={touch.up} onPointerCancel={zoomed ? pan.handlers.up : () => (look.current = null)} onContextMenu={(e) => zoomed && e.preventDefault()}>

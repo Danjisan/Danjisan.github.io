@@ -246,6 +246,8 @@ const STAKE_PX = 50;
 const STAKE_LINE_PX = 18;
 /** Pe ecrane late ghivecele sunt mai mari, iar perspectiva coboară eticheta celui din dreapta. */
 const STAKE_WIDE_PX = 20;
+/** Eticheta e în fața ghiveciului: cu cât scena e mai înaltă, cu atât perspectiva o coboară mai mult. */
+const STAKE_TALL = 0.18;
 
 export default function LabScene({ pots, focus: requested, onFocus, daylight, microscope, immersive }: {
   pots: LabPot[];
@@ -521,6 +523,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           floorY={POT_BOTTOM + 0.01}
           insetTop={immersive?.insets.top}
           insetBottom={immersive && immersive.insets.bottom + STAKE_PX + (immersive.bubbleAside ? STAKE_WIDE_PX : 0) + STAKE_LINE_PX * stakeLines}
+          tallInset={immersive?.bubbleAside ? STAKE_TALL : 0}
           onTakeOver={takeOver}
         />
       </Canvas>

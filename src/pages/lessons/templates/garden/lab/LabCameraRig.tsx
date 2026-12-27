@@ -49,7 +49,10 @@ interface Goal {
  * OrbitControls face rotirea și deplasarea cu mouse-ul; rotița și gestul cu două degete sunt aici,
  * ca apropierea să meargă spre cursor / locul ciupit și să se oprească în fața obiectului de acolo.
  */
-export default function LabCameraRig({ frame, frameKey, bounds, floorY, insetTop = 0, insetBottom = 0, onTakeOver }: {
+/** Până la înălțimea asta (px), `insetBottom` ajunge singur */
+const TALL_PX = 640;
+
+export default function LabCameraRig({ frame, frameKey, bounds, floorY, insetTop = 0, insetBottom = 0, tallInset = 0, onTakeOver }: {
   frame: CameraFrame;
   frameKey: string;
   /** Unde poate ajunge ținta (centrul imaginii) */
@@ -59,6 +62,8 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, insetTop
   /** Cât acoperă interfața sus și jos (px); cadrul încape între ele */
   insetTop?: number;
   insetBottom?: number;
+  /** Cât mai crește `insetBottom` la fiecare pixel de înălțime peste `TALL_PX` */
+  tallInset?: number;
   onTakeOver: () => void;
 }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
@@ -73,7 +78,7 @@ export default function LabCameraRig({ frame, frameKey, bounds, floorY, insetTop
   /** Apropierea cerută de rotiță și neaplicată încă (logaritm), cu locul cursorului */
   const wheel = useRef({ pending: 0, at: { x: 0, y: 0 } as ScreenPoint });
   const boundsRef = useRef(bounds);
-  const { free, shift } = freeArea(size.height, { top: insetTop, bottom: insetBottom });
+  const { free, shift } = freeArea(size.height, { top: insetTop, bottom: insetBottom + tallInset * Math.max(0, size.height - TALL_PX) });
   /** Cu cât e mutat centrul imaginii, în coordonate normalizate */
   const centerY = useRef(0);
 

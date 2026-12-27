@@ -1323,7 +1323,7 @@
   }
 }
 
-/* Pe calculator, în lățimea site-ului, nu pe tot ecranul */
+/* Pe calculator, în lățimea site-ului, dar pe toată înălțimea */
 @media (min-width: 1000px) and (min-height: 600px) {
   .circuit-editor-frame.fullscreen:has(> .scene-lesson) {
     align-items: center;
@@ -1332,8 +1332,7 @@
 
   .scene-lesson {
     width: 960px;
-    height: min(640px, 100dvh - 48px);
-    border-radius: var(--radius);
+    margin-inline: auto;
   }
 
   .scene-lesson-top,
