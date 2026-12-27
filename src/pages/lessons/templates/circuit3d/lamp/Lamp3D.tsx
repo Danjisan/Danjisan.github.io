@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { CanvasTexture, MathUtils, SRGBColorSpace, Vector3, type Group, type MeshStandardMaterial, type PointLight } from "three";
 import { seeded } from "../camp/night";
-import { useCalm } from "../calm";
+import { useSwitched } from "../calm";
 
 /** Lampa de veghe a Anei. Stă pe y = 0, cu întrerupătorul și butonul rotativ în față. */
 
@@ -51,7 +51,7 @@ function moonTexture(): CanvasTexture {
 function MoonShade({ level }: { level: number }) {
   const shade = useRef<MeshStandardMaterial>(null);
   const light = useRef<PointLight>(null);
-  useCalm(level, (value) => {
+  useSwitched(level, (value) => {
     if (shade.current) shade.current.emissiveIntensity = 1.25 * value;
     if (light.current) light.current.intensity = 14 * value * value;
   });
@@ -81,7 +81,7 @@ export default function Lamp3D({ on, lit, amount }: {
   amount: number;
 }) {
   const rocker = useRef<Group>(null);
-  useCalm(on ? 1 : 0, (value) => {
+  useSwitched(on ? 1 : 0, (value) => {
     if (rocker.current) rocker.current.rotation.y = MathUtils.lerp(0.2, -0.2, value);
   });
   return (

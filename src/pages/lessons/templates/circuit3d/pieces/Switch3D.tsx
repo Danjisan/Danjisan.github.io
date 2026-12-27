@@ -1,7 +1,7 @@
 import { memo, useRef } from "react";
 import { RoundedBox } from "@react-three/drei";
 import { BackSide, type Group } from "three";
-import { useCalm } from "../calm";
+import { useSwitched } from "../calm";
 import { TERMINAL_Y } from "../layout";
 import type { VariantId } from "./PieceCompare";
 import { HANDLE_END, HINGE_Y, JAW, KNIFE_BASE, OPEN_ANGLE, ROCKER_BOX, TILT } from "./switchSpec";
@@ -44,10 +44,10 @@ function Leads({ from, reach, width, outline }: { from: number; reach: number; w
   ));
 }
 
-/** Urmează lin starea: 0 = închis, 1 = deschis. */
+/** Urmează starea, odată cu lumina: 0 = închis, 1 = deschis. */
 function useLever(on: boolean, turn: (open: number) => number) {
   const lever = useRef<Group>(null);
-  useCalm(on ? 0 : 1, (open) => {
+  useSwitched(on ? 0 : 1, (open) => {
     if (lever.current) lever.current.rotation.x = turn(open * open * (3 - 2 * open));
   });
   return lever;

@@ -2,7 +2,7 @@ import { memo, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { MeshBasicMaterial, Object3D, Quaternion, Vector3, type Curve, type InstancedMesh } from "three";
 import { electronSpeedPxPerS } from "../circuit/logic/electronFlow";
-import { useCalm, prefersReducedMotion } from "./calm";
+import { useSwitched, prefersReducedMotion } from "./calm";
 import type { ClipPose, WireShape } from "./wires";
 
 const RADIUS = 0.058;
@@ -48,7 +48,7 @@ export function Electrons({ curve, current, danger, scale = 1 }: { curve: Curve<
   const material = useMemo(() => new MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.9 }), []);
   const on = Math.abs(current) > 0;
 
-  useCalm(on ? 1 : 0, (value) => {
+  useSwitched(on ? 1 : 0, (value) => {
     size.current = value;
   }, 0);
 

@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useThree } from "@react-three/fiber";
 import { Object3D, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial, type SpotLight } from "three";
-import { useCalm } from "../calm";
+import { useCalm, useSwitched } from "../calm";
 import { HEAD_FRONT, LANTERN_FRAME } from "./lanternLayout";
 
 /** Răsplata: se face seară, iar lanterna luminează peretele. Fără con de lumină în aer, doar ce atinge ea. */
@@ -20,7 +20,7 @@ export default function Evening({ dark, level: light }: { dark: boolean; /** Câ
     wall.current.visible = level > 0;
     (wall.current.material as MeshStandardMaterial).opacity = level;
   });
-  useCalm(light, (level) => {
+  useSwitched(light, (level) => {
     if (spot.current) spot.current.intensity = 17 * level * level;
     if (glow.current) {
       glow.current.visible = level > 0;

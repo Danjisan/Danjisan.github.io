@@ -15,7 +15,7 @@ import {
   type Material,
   type Mesh,
 } from "three";
-import { prefersReducedMotion, useCalm } from "../calm";
+import { prefersReducedMotion, useCalm, useSwitched } from "../calm";
 import Led3D from "../pieces/Led3D";
 import Resistor3D from "../pieces/Resistor3D";
 import { LED_REACH, SIDE_REACH, TERMINAL_Y } from "../layout";
@@ -172,7 +172,7 @@ function Cells() {
 /** Butonul din coadă: o carcasă cu un capac de cauciuc, care se apasă pe y. */
 function Button({ pressed }: { pressed: boolean }) {
   const cap = useRef<Mesh>(null);
-  useCalm(pressed ? 1 : 0, (down) => cap.current?.scale.set(1, 0.75 - 0.4 * down, 1));
+  useSwitched(pressed ? 1 : 0, (down) => cap.current?.scale.set(1, 0.75 - 0.4 * down, 1));
   return (
     <group>
       <mesh position={[0, 0.08, 0]} castShadow>

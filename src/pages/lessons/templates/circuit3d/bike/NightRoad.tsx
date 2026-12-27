@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import { MathUtils, Mesh, Object3D, Vector3, type Color, type Group, type HemisphereLight, type MeshStandardMaterial, type SpotLight } from "three";
-import { useCalm } from "../calm";
+import { useSwitched } from "../calm";
 import { FrameRig, NIGHT, Pine, Stars, seeded, type Frame } from "../camp/night";
 import type { Insets } from "../view";
 import Bike3D, { BUTTON_AT, GLASS_AT } from "./Bike3D";
@@ -21,7 +21,7 @@ export const ROAD_BUTTON = onBike(BUTTON_AT);
 function Hedgehog({ lit }: { lit: boolean }) {
   const body = useRef<Group>(null);
   const colors = useRef<{ material: MeshStandardMaterial; full: Color }[]>([]);
-  useCalm(lit ? 1 : 0, (level) => {
+  useSwitched(lit ? 1 : 0, (level) => {
     if (colors.current.length === 0) {
       body.current?.traverse((o) => {
         if (o instanceof Mesh) colors.current.push({ material: o.material, full: o.material.color.clone() });
@@ -76,7 +76,7 @@ export default function NightRoad({ insets, lit, onFrame }: { insets: Insets; li
   const beam = useRef<SpotLight>(null);
   const sky = useRef<HemisphereLight>(null);
   const aim = useMemo(() => new Object3D(), []);
-  useCalm(lit ? 1 : 0, (level) => {
+  useSwitched(lit ? 1 : 0, (level) => {
     if (beam.current) beam.current.intensity = 42 * level;
     if (sky.current) sky.current.intensity = 1.1 + 0.1 * level;
   });

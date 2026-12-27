@@ -15,7 +15,7 @@ import {
   type PointLight,
   type Sprite,
 } from "three";
-import { useCalm } from "../calm";
+import { useCalm, useSwitched } from "../calm";
 import { TERMINAL_Y } from "../layout";
 import { LED_COLORS, haloTexture, poolMaterial, shellMaterial, type LedColor } from "./ledMaterials";
 import { LED_BASE_Y, LED_SHAPES, ledLight, type LedShape, type LedVariant } from "./ledSpec";
@@ -160,8 +160,8 @@ export default memo(function Led3D({ variant, color = "red", currentA, maxA, bur
     die.current?.color.lerpColors(DIE_OFF, colors.die, Math.min(1, level * 1.6)).lerp(DIE_HOT, over);
     for (const metal of metals.current) if (metal) metal.emissiveIntensity = level * 0.9;
   };
-  // Trei valori duse lin, separat: nici aprinsul, nici arsul nu clipesc.
-  useCalm(light.level, (v) => { now.current.level = v; paint(); });
+  // Aprinsul e pe loc, ca la un LED adevărat; încinsul și arsul vin treptat.
+  useSwitched(light.level, (v) => { now.current.level = v; paint(); });
   useCalm(light.over, (v) => { now.current.over = v; paint(); });
   useCalm(burned ? 1 : 0, (v) => { now.current.burn = v; paint(); });
   useEffect(paint);

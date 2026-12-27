@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Quaternion, Shape, ShapeGeometry, Vector3, type DirectionalLight, type HemisphereLight, type PointsMaterial } from "three";
-import { useCalm } from "../calm";
+import { useSwitched } from "../calm";
 import { FrameRig, NIGHT, Pine, Stars, type Frame } from "../camp/night";
 import type { Insets } from "../view";
 
@@ -89,7 +89,7 @@ export default function TentInside({ insets, level, onFrame, children }: {
   const fill = useRef<DirectionalLight>(null);
   const cloth = useMemo(() => [slopeGeometry(1), slopeGeometry(-1), frontGeometry()], []);
   useEffect(() => () => cloth.forEach((g) => g.dispose()), [cloth]);
-  useCalm(level, (value) => {
+  useSwitched(level, (value) => {
     if (stars.current) stars.current.opacity = 0.95 * (1 - value) ** 2;
     if (sky.current) sky.current.intensity = 1.9 - 0.7 * value;
     if (fill.current) fill.current.intensity = 1.2 * value;
