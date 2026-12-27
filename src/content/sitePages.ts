@@ -80,10 +80,6 @@ const LESSON_TEXTS: Record<string, { title: string; description: string }> = {
     title: "Primul circuit",
     description: "Afli ce face bateria, de ce curentul are nevoie de un drum complet și cum aprinzi un LED fără să-l arzi.",
   },
-  "reactii-chimice-simple": {
-    title: "Reacții chimice simple",
-    description: "Ce se întâmplă când amesteci soluții comune, din viața de zi cu zi. Lecție cu simulare, în pregătire.",
-  },
 };
 
 /** Paginile de cont, de administrare și de joc: rămân pe 404.html, nu au ce căuta în Google. */

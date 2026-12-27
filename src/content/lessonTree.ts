@@ -97,7 +97,15 @@ export const SUBJECTS: Subject[] = [
         title: "Reacții chimice",
         description: "Amestecă substanțe și observă ce se transformă: bule, gaze, culori.",
         icon: "flask",
-        children: [{ kind: "lesson", slug: "reactii-chimice-simple", icon: "molecule" }],
+        children: [
+          {
+            kind: "lesson",
+            slug: "reactii-chimice-simple",
+            icon: "molecule",
+            title: "Sodiu și apă",
+            description: "Pui o bucată de sodiu în apă, vezi când arde și când explodează, apoi derulezi reacția atom cu atom.",
+          },
+        ],
       },
     ],
   },
@@ -131,6 +139,13 @@ export const EXPERIENCES: Experience[] = [
     tagline: "Aprinde un LED fără să-l arzi",
     preview: "/experiences/primul-circuit.webp",
     stage: "available",
+  },
+  {
+    slug: "reactii-chimice-simple",
+    title: "Sodiu și apă",
+    tagline: "Vezi de ce arde și explodează, până la atomi",
+    preview: "/experiences/sodiu.webp",
+    stage: "testing",
   },
 ];
 
