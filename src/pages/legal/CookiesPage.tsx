@@ -65,7 +65,7 @@ export default function CookiesPage() {
               <td>Notițe din lecții, netrimise încă</td>
               <td>sessionStorage</td>
               <td>
-                Ține notițele pe care le scrii pentru noi până alegi să le
+                Ține notițele pe care le scrii pentru ColabMe până alegi să le
                 trimiți sau să le ștergi
               </td>
               <td>Doar tab-ul curent</td>

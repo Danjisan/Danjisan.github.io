@@ -103,6 +103,7 @@ export default function MiniLessonPlayer({
             className="circuit-lesson-notes"
             stepIndex={finished ? lesson.steps.length : index}
             stepCount={lesson.steps.length}
+            hints
           />
         </header>
 

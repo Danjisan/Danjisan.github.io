@@ -55,7 +55,7 @@ export default function SceneShell({ nav, badge, phase, stage, cover, tools, top
             <button type="button" className="scene-round" aria-label={stepCount === 0 ? "Închide" : "Ieși din lecție"} onClick={nav.onExit}>
               <SceneIcon name="close" />
             </button>
-            <NotesButton className="scene-round" stepIndex={stepIndex} stepCount={stepCount} moment={phase} />
+            <NotesButton className="scene-round" stepIndex={stepIndex} stepCount={stepCount} moment={phase} hints />
           </div>
           {/* Fără pași (planta de acasă), mijlocul rămâne gol */}
           {stepCount === 0 ? <span /> : <ol

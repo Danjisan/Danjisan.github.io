@@ -66,7 +66,7 @@ export default function NotesDialog({ place, onClose }: {
     >
       <div className="notes-dialog-body">
         <header className="notes-dialog-head">
-          <h2 id="notes-dialog-title">{sent ? "Mulțumim!" : "Notițe pentru noi"}</h2>
+          <h2 id="notes-dialog-title">{sent ? "Mulțumim!" : "Notițe pentru ColabMe"}</h2>
           <button type="button" className="notes-dialog-close" aria-label="Închide notițele" onClick={close}>✕</button>
         </header>
 

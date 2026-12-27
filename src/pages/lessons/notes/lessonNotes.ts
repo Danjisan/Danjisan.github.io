@@ -11,6 +11,8 @@ const BATCH = 20;
 export interface NotesLesson {
   id: string;
   title: string;
+  /** Doar se privește (intro-ul): faptul că stai pe loc nu înseamnă că te-ai blocat */
+  film?: boolean;
 }
 
 /** Unde erai când ai scris */

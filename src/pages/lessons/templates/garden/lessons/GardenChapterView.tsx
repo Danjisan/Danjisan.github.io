@@ -10,7 +10,7 @@ import GardenLessonPlayer from "./GardenLessonPlayer";
 // Animația vine separat: cine nu o deschide nu o descarcă
 const FasoleIntro = lazy(() => import("../intro/FasoleIntro"));
 
-const INTRO_NOTES = { id: "fasole-intro", title: "De la un bob la o grădină" };
+const INTRO_NOTES = { id: "fasole-intro", title: "De la un bob la o grădină", film: true };
 
 interface GardenChapterViewProps {
   chapter: GardenChapter;

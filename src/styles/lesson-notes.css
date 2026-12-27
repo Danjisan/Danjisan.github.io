@@ -2,6 +2,7 @@
 
 .notes-button {
   position: relative;
+  font-family: inherit;
 }
 
 .notes-button-count {
@@ -17,6 +18,35 @@
   font-weight: 800;
   line-height: 18px;
   text-align: center;
+}
+
+/* Iese din buton peste progres, nu peste textul lecției */
+.notes-button-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  z-index: 1;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--gold);
+  color: var(--bg);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 40px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  animation: notes-hint-in 0.35s ease-out;
+}
+
+.circuit-lesson-notes .notes-button-hint {
+  right: calc(100% + 6px);
+  left: auto;
+}
+
+@keyframes notes-hint-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Pe pagina lecției, în dreapta sus */

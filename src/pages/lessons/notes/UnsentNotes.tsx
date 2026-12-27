@@ -14,7 +14,7 @@ export default function UnsentNotes() {
     <>
       {count > postponed && (
         <aside className="notes-unsent" aria-label="Notițe netrimise">
-          <p>Ai {notesCount(count)} pentru noi.</p>
+          <p>Ai {notesCount(count)} pentru ColabMe.</p>
           <button type="button" className="notes-dialog-keep" onClick={() => setPostponed(count)}>Mai târziu</button>
           <button type="button" className="auth-submit" onClick={() => setOpen(true)}>Vezi și trimite</button>
         </aside>
