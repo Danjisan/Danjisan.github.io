@@ -7,6 +7,7 @@ import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
+import SceneReplies from "../../garden/lessons/scene/SceneReplies";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
@@ -176,25 +177,17 @@ export default function BikeLesson({ lesson, alreadyDone, onFinish, onExit, onNe
             </button>
           )
         }
-        top={<SceneBubble>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask"}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "ask" && (
-              <div className="scene-replies" role="group" aria-label="Răspunsuri">
-                {OPTIONS.map((o, i) => (
-                  <button
-                    key={o.text}
-                    type="button"
-                    className="scene-reply"
-                    onClick={() => {
-                      setChosen(i);
-                      setPhase("try");
-                    }}
-                  >
-                    {o.text}
-                  </button>
-                ))}
-              </div>
+              <SceneReplies
+                options={OPTIONS}
+                onChoose={(i) => {
+                  setChosen(i);
+                  setPhase("try");
+                }}
+              />
             )}
             {held && (phase === "try" || phase === "fix") && (
               <div className="scene-row">

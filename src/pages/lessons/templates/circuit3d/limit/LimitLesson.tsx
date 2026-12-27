@@ -7,6 +7,7 @@ import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
+import SceneReplies from "../../garden/lessons/scene/SceneReplies";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { EVENING_VIEW } from "../lantern/lanternLayout";
 import { STEPS_3D } from "../lessonSteps";
@@ -219,25 +220,17 @@ export default function LimitLesson({ lesson, alreadyDone, onFinish, onExit, onN
             </button>
           )
         }
-        top={<SceneBubble>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask"}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "ask" && (
-              <div className="scene-replies" role="group" aria-label="Răspunsuri">
-                {OPTIONS.map((o, i) => (
-                  <button
-                    key={o.text}
-                    type="button"
-                    className="scene-reply"
-                    onClick={() => {
-                      setChosen(i);
-                      setPhase("burn");
-                    }}
-                  >
-                    {o.text}
-                  </button>
-                ))}
-              </div>
+              <SceneReplies
+                options={OPTIONS}
+                onChoose={(i) => {
+                  setChosen(i);
+                  setPhase("burn");
+                }}
+              />
             )}
             {phase === "burn" && burned && chosen !== null && <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />}
             {phase === "burn" && burned && <SceneNext onClick={() => open(1)} />}

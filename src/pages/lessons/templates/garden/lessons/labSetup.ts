@@ -225,6 +225,15 @@ export const TOOL_LABEL: Record<ToolId, string> = {
   microscope: "microscopul",
 };
 
+/** Cum prezentăm instrumentul când îl câștigi */
+export const TOOL_INTRO: Record<ToolId, { name: string; use: string }> = {
+  luxmeter: { name: "Luxmetrul", use: "Măsoară câtă lumină ajunge la plantă, în lucși." },
+  moisture: { name: "Umidometrul", use: "Îl înfigi în pământ și îți spune cât de ud e." },
+  ph: { name: "pH-metrul", use: "Îți spune dacă pământul e acid, neutru sau bazic." },
+  thermometer: { name: "Termometrul de sol", use: "Măsoară cât de cald e pământul în care stă sămânța." },
+  microscope: { name: "Microscopul", use: "Vezi celulele plantei, prea mici pentru ochiul liber." },
+};
+
 const METERS: Record<MeterId, (settings: PotSettings, plant: PlantState) => MeterReading> = {
   luxmeter: (s) => luxmeterReading(s.place),
   // Umiditatea se schimbă în timp, așa că citirea arată mereu valoarea de acum.

@@ -21,6 +21,8 @@ import "../circuit3d.css";
 /** Masa lecției: aceeași scenă de la primul pas la ultimul, ca să nu se reîncarce nimic între ei. */
 
 const DRAG_ID = "drag";
+/** Pe masă sunt puține capete, iar unii trag de la piesă, nu de la capătul ei: iertăm mai mult ca de obicei. */
+const EASY_PICK = 52;
 const nothing = () => {};
 const same = (a: CircuitTerminalRef, b: CircuitTerminalRef) => terminalKey(a) === terminalKey(b);
 
@@ -97,6 +99,7 @@ export default function LessonStage({ camera: table, insets: target, alone, held
     bodies: LESSON_BODIES,
     locked: LOCKED,
     cameraOnly: !wiring && !alone,
+    pickRadius: wiring ? EASY_PICK : undefined,
     onView: evening ? nothing : changeView,
     onDrag: (next) => {
       if (!wiring) return;

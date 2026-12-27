@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type { PerspectiveCamera, Vector3 } from "three";
 import type { CircuitEdge, CircuitTerminalRef } from "../circuit/types";
 import { BODIES, TERMINALS, TERMINAL_Y, terminalAt, terminalKey, type PartId, type Terminal } from "./layout";
-import { FINGER_OFFSET, TAP_SLOP, WIRE_RADIUS, distanceToPath, nearest } from "./picking";
+import { FINGER_OFFSET, PICK_RADIUS, TAP_SLOP, WIRE_RADIUS, distanceToPath, nearest } from "./picking";
 import { applyView, onPlane, rayAt, rotateView, toScreen, zoomView, type Insets, type ScreenPoint, type Size, type View } from "./view";
 import { canConnect, clipsOn, otherEnd, type TerminalLookup, type WireEnd, type WireShape } from "./wires";
 
@@ -42,6 +42,8 @@ interface Options {
   loose?: { id: string; fixed: CircuitTerminalRef };
   onView: (view: View) => void;
   onDrag: (drag: WireDrag | null) => void;
+  /** Cât de departe de un capăt poate cădea degetul (px); lipsește = `PICK_RADIUS` */
+  pickRadius?: number;
   onDrop: (drag: WireDrag) => void;
   onTapTerminal: (terminal: CircuitTerminalRef) => void;
   onTapWire: (id: string) => void;
@@ -100,14 +102,14 @@ export function useTableGestures(options: Options) {
     };
 
     const start = (e: PointerEvent, at: ScreenPoint): Gesture => {
-      const { edges, shapes, onTapTerminal, onTapWire, onTapPart, onTapTable, cameraOnly, loose, locked, terminals = TERMINALS } = latest.current;
+      const { edges, shapes, onTapTerminal, onTapWire, onTapPart, onTapTable, cameraOnly, loose, locked, terminals = TERMINALS, pickRadius = PICK_RADIUS } = latest.current;
       const tap = { kind: "tap", id: e.pointerId, start: at, last: at, moved: false } as const;
       if (cameraOnly) return { ...tap, turns: true, tap: onTapTable };
       const grips = shapes.filter((s) => (loose ? s.id === loose.id : !locked?.has(s.id))).flatMap((shape) =>
         (loose ? (["to"] as const) : (["from", "to"] as const)).map((end) => ({ screen: project(shape[end].grip), id: shape.id, end })),
       );
       const ends = terminals.map((terminal) => ({ screen: project(terminal.position), terminal }));
-      const hit = nearest<(typeof grips)[number] | (typeof ends)[number]>([...ends, ...grips], [at]);
+      const hit = nearest<(typeof grips)[number] | (typeof ends)[number]>([...ends, ...grips], [at], pickRadius);
       const wire = { kind: "wire", id: e.pointerId, start: at, time: e.timeStamp, touch: e.pointerType !== "mouse", moved: false, drag: null } as const;
       const lift = (id: string, end: WireEnd) => {
         if (loose) return { fixed: loose.fixed };
@@ -146,7 +148,7 @@ export function useTableGestures(options: Options) {
     };
 
     const carry = (g: Extract<Gesture, { kind: "wire" }>, at: ScreenPoint): WireDrag | null => {
-      const { camera, edges, terminals = TERMINALS } = latest.current;
+      const { camera, edges, terminals = TERMINALS, pickRadius = PICK_RADIUS } = latest.current;
       const travelled = Math.hypot(at.x - g.start.x, at.y - g.start.y);
       const clip = { x: at.x, y: at.y - (g.touch ? Math.min(FINGER_OFFSET, travelled) : 0) };
       const free = onPlane(clip, CARRY_Y, camera, size());
@@ -155,7 +157,7 @@ export function useTableGestures(options: Options) {
         terminal,
         screen: project(terminal.position),
       }));
-      const target = nearest(candidates, [at, clip])?.terminal ?? null;
+      const target = nearest(candidates, [at, clip], pickRadius)?.terminal ?? null;
       return { fixed: g.fixed, moving: g.moving, free, target };
     };
 

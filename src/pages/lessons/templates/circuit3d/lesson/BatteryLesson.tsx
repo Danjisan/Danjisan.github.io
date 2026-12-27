@@ -8,6 +8,7 @@ import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
+import SceneReplies from "../../garden/lessons/scene/SceneReplies";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { STEPS_3D } from "../lessonSteps";
 import { useTableView } from "../useTableView";
@@ -43,6 +44,8 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
   const [chosen, setChosen] = useState<number | null>(null);
   const [mine, setMine] = useState<CircuitEdge | null>(null);
   const [pending, setPending] = useState<CircuitTerminalRef | null>(null);
+  /** A legat firul în loc să răspundă la întrebare */
+  const [ahead, setAhead] = useState(false);
   const table = useTableView(BATTERY_VIEW);
   const { goTo } = table;
 
@@ -55,6 +58,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
   );
   const run = useMemo(() => runLesson(edges), [edges]);
   const works = step === 2 && run.lit;
+  const asking = step === 1 && chosen === null;
 
   const open = (next: number) => {
     if (next === STEPS) onFinish();
@@ -65,6 +69,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
     setChosen(null);
     setMine(null);
     setPending(null);
+    setAhead(false);
     goTo(next === 0 ? BATTERY_VIEW : next === STEPS ? EVENING_VIEW : START_VIEW, 700);
   };
   const place = () => {
@@ -75,6 +80,12 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
     // Un singur fir de pus: cel nou îl înlocuiește pe cel care n-a mers.
     setMine({ id: MY_WIRE, from: { nodeId: from.nodeId, terminal: from.terminal }, to: { nodeId: to.nodeId, terminal: to.terminal } });
     setPending(null);
+    if (step === 1) {
+      // N-a așteptat pasul următor: firul lui îl duce direct acolo.
+      setAhead(asking);
+      setSolved((prev) => Math.max(prev, 2));
+      setStep(2);
+    }
   };
   const take = () => {
     if (meet !== "table") return;
@@ -99,6 +110,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
         ? <>Lipsește firul dintre LED și baterie. <strong>Se aprinde LED-ul?</strong></>
         : <><strong>{OPTIONS[chosen].correct ? "Exact!" : "Nu chiar."}</strong> Electronii nu au pe unde să ajungă de la − la LED, așa că nu pornesc deloc. <strong>Nici prin firele legate nu curge nimic.</strong></>;
     }
+    if (works && ahead) return <><strong>Așa e, circuitul nu era închis!</strong> Curentul nu avea pe unde să treacă. Acum l-ai închis tu, iar <strong>LED-ul luminează.</strong></>;
     if (works) return <>LED-ul luminează: drumul e complet. <strong>Electronii curg în același timp prin toate firele.</strong></>;
     if (run.short) return <>Scurtcircuit: firul tău leagă + direct la −, pe lângă rezistor și LED. <strong>O baterie adevărată s-ar încinge. Scoate firul.</strong></>;
     if (mine) return <>LED-ul tot nu se aprinde: curentul nu are drum prin el. <strong>Ce capăt a rămas fără fir?</strong></>;
@@ -120,7 +132,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
             evening={ended}
             edges={edges}
             run={run}
-            wiring={step === 2 && !works}
+            wiring={step === 1 || (step === 2 && !works)}
             marked={step === 1 && chosen !== null ? FREE_ENDS : NO_ENDS}
             pending={pending}
             onPending={setPending}
@@ -136,7 +148,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
             </button>
           )
         }
-        top={<SceneBubble>{text()}</SceneBubble>}
+        top={<SceneBubble question={asking}>{text()}</SceneBubble>}
         bottom={
           <>
             {step === 0 && meet === "table" && <SceneNext label="Ia-o în mână" onClick={take} />}
@@ -149,13 +161,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
                 <SceneNext onClick={() => open(1)} />
               </div>
             )}
-            {step === 1 && chosen === null && (
-              <div className="scene-replies" role="group" aria-label="Răspunsuri">
-                {OPTIONS.map((o, i) => (
-                  <button key={o.text} type="button" className="scene-reply" onClick={() => setChosen(i)}>{o.text}</button>
-                ))}
-              </div>
-            )}
+            {asking && <SceneReplies options={OPTIONS} onChoose={setChosen} />}
             {step === 1 && chosen !== null && (
               <>
                 <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />

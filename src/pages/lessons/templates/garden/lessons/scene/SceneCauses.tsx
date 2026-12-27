@@ -14,6 +14,7 @@ export default function SceneCauses({ causes, guesses, onGuess, onBack }: {
 }) {
   return (
     <div className="scene-causes" role="group" aria-label="Cauze">
+      <p className="scene-replies-label" aria-hidden="true">Răspunsul tău:</p>
       {CAUSE_IDS.map((id) => {
         const tried = guesses.includes(id);
         const right = causes.includes(id);

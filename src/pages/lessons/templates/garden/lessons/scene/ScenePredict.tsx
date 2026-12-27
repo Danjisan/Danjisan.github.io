@@ -7,6 +7,7 @@ import SceneBubble from "./SceneBubble";
 import SceneDay from "./SceneDay";
 import SceneLens, { LensCloser } from "./SceneLens";
 import SceneNext from "./SceneNext";
+import SceneReplies from "./SceneReplies";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
 import SceneTime from "./SceneTime";
@@ -73,7 +74,7 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
         running ? (
           <SceneDay day={day} />
         ) : (
-          <SceneBubble>
+          <SceneBubble question={chosen === null}>
             {whyOpen && scene.why ? (
               <>
                 {scene.why.text} <strong>{scene.why.strong}</strong>
@@ -94,21 +95,14 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
       bottom={
         <>
           {chosen === null && (
-            <div className="scene-replies" role="group" aria-label="Răspunsuri">
-              {step.options.map((o, i) => (
-                <button
-                  key={i === hinted.index ? `${o.text}:${hinted.tap}` : o.text}
-                  type="button"
-                  className={`scene-reply${i === hinted.index ? " is-hinted" : ""}`}
-                  onClick={() => {
-                    setChosen(i);
-                    run();
-                  }}
-                >
-                  {o.text}
-                </button>
-              ))}
-            </div>
+            <SceneReplies
+              options={step.options}
+              hint={hinted}
+              onChoose={(i) => {
+                setChosen(i);
+                run();
+              }}
+            />
           )}
           {running && <SceneTime lab={lab} from={step.lab.day} to={step.run_to_day} />}
           {whyOpen && <SceneNext onClick={onNext} />}

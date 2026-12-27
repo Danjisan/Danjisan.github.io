@@ -5,6 +5,7 @@ import SceneAnswer from "./SceneAnswer";
 import SceneBubble from "./SceneBubble";
 import SceneLens from "./SceneLens";
 import SceneNext from "./SceneNext";
+import SceneReplies from "./SceneReplies";
 import SceneShell from "./SceneShell";
 import SceneStage from "./SceneStage";
 import type { SceneStepProps } from "./sceneSteps";
@@ -45,7 +46,7 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
         )
       }
       top={
-        <SceneBubble>
+        <SceneBubble question={open && !option}>
           {option ? (
             <>
               <strong>{option.correct ? "Exact!" : "Nu chiar."}</strong> {scene.explain}
@@ -68,15 +69,7 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
             </div>
           </>
         ) : (
-          open && (
-            <div className="scene-replies" role="group" aria-label="Răspunsuri">
-              {step.options.map((o, i) => (
-                <button key={o.text} type="button" className="scene-reply" onClick={() => setChosen(i)}>
-                  {o.text}
-                </button>
-              ))}
-            </div>
-          )
+          open && <SceneReplies options={step.options} onChoose={setChosen} />
         )
       }
     />

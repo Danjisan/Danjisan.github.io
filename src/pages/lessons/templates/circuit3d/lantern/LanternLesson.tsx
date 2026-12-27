@@ -9,6 +9,7 @@ import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
+import SceneReplies from "../../garden/lessons/scene/SceneReplies";
 import SceneShell from "../../garden/lessons/scene/SceneShell";
 import { terminalKey } from "../layout";
 import { STEPS_3D } from "../lessonSteps";
@@ -281,7 +282,7 @@ export default function LanternLesson({ lesson, alreadyDone, onFinish, onExit, o
             </button>
           )
         }
-        top={<SceneBubble>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask" && still}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "closed" && tried && <SceneNext label="Deschide lanterna" onClick={() => enter("cut")} />}
@@ -294,21 +295,13 @@ export default function LanternLesson({ lesson, alreadyDone, onFinish, onExit, o
             )}
             {phase === "fixed" && <SceneNext onClick={() => open(1)} />}
             {phase === "ask" && still && (
-              <div className="scene-replies" role="group" aria-label="Răspunsuri">
-                {OPTIONS.map((o, i) => (
-                  <button
-                    key={o.text}
-                    type="button"
-                    className="scene-reply"
-                    onClick={() => {
-                      setChosen(i);
-                      setPhase("pull");
-                    }}
-                  >
-                    {o.text}
-                  </button>
-                ))}
-              </div>
+              <SceneReplies
+                options={OPTIONS}
+                onChoose={(i) => {
+                  setChosen(i);
+                  setPhase("pull");
+                }}
+              />
             )}
             {pulling && loose && !closedAgain && chosen !== null && <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />}
             {pulling && closedAgain && !loose && <SceneNext label="Strânge lanterna" onClick={() => open(2)} />}

@@ -199,6 +199,21 @@
   clip-path: path("M12 0C12 11 8 19 0 24.5C10 28 22 27 34 26L30 4Z");
 }
 
+/* Întrebarea: markerul trece peste ea, în culoarea butoanelor de răspuns */
+.scene-bubble.is-question strong {
+  padding: 0 3px;
+  margin: 0 -3px;
+  border-radius: 4px;
+  background: linear-gradient(#ffe391, #ffe391) no-repeat 0 0 / 100% 100%;
+  animation: scene-marker 0.7s 0.35s ease-out backwards;
+}
+
+@keyframes scene-marker {
+  from {
+    background-size: 0 100%;
+  }
+}
+
 .scene-day-big {
   display: flex;
   flex-direction: column;
@@ -218,6 +233,30 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.scene-replies-label {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: #fff;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 28px;
+}
+
+/* Răspunsurile vin după întrebare, ca să se vadă că a început ceva nou */
+.scene-replies,
+.scene-causes {
+  animation: scene-replies-in 0.4s 0.5s ease-out backwards;
+}
+
+@keyframes scene-replies-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
 }
 
 .scene-lesson .scene-reply {
@@ -249,7 +288,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scene-lesson .scene-reply.is-hinted {
+  .scene-lesson .scene-reply.is-hinted,
+  .scene-bubble.is-question strong,
+  .scene-replies,
+  .scene-causes {
     animation: none;
   }
 }
@@ -642,6 +684,11 @@
   gap: 8px;
 }
 
+.scene-causes .scene-replies-label {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
 .scene-lesson .scene-causes .scene-reply {
   display: flex;
   align-items: center;
@@ -829,6 +876,179 @@
   font-weight: 600;
 }
 
+.scene-lesson .scene-award-tool {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px 0 8px;
+  border-radius: 22px;
+  background: #ffe391;
+  line-height: 1.2;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ── Instrumentul câștigat ── */
+.tool-award {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(circle at 50% 48%, #5b4ea3, #2a2350 75%);
+  color: #fff;
+  text-align: center;
+}
+
+.tool-award-rays {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax;
+  background: repeating-conic-gradient(rgba(255, 203, 61, 0.16) 0 10deg, transparent 10deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent 60%);
+  mask-image: radial-gradient(closest-side, #000, transparent 60%);
+  animation: tool-award-turn 60s linear infinite;
+}
+
+@keyframes tool-award-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.tool-award-head {
+  position: relative;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 16px 0;
+  animation: scene-fade 0.4s ease-out;
+}
+
+.tool-award-head h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(30px, 9vw, 44px);
+  text-wrap: balance;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.circuit-editor-frame > .scene-lesson .tool-award-kicker {
+  margin: 0 0 4px;
+  color: var(--reply);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.tool-award-stage {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Canvasul stă peste zona lui, ca să se poată și micșora */
+.tool-award-stage > div {
+  position: absolute !important;
+  inset: 0;
+}
+
+.tool-award-drawing {
+  display: grid;
+  place-items: center;
+}
+
+.tool-award-foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.tool-award-foot p {
+  max-width: 22rem;
+  margin: 0;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.scene-lesson .tool-award-foot .scene-next {
+  margin: 0;
+}
+
+.tool-award-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tool-award-confetti i {
+  position: absolute;
+  top: -20px;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--reply);
+  opacity: 0;
+  animation: tool-award-fall 2.8s ease-in;
+}
+
+.tool-award-confetti i:nth-child(3n) {
+  background: #7fd1a0;
+}
+
+.tool-award-confetti i:nth-child(3n + 1) {
+  background: #ff8f70;
+}
+
+.tool-award-confetti i:nth-child(4n) {
+  animation-duration: 3.6s;
+}
+
+
+@keyframes tool-award-fall {
+  0% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(24px, 105dvh) rotate(540deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-award-rays,
+  .tool-award-confetti i {
+    animation: none;
+  }
+}
+
+/* Telefon culcat: textele, mai strânse, lasă loc instrumentului */
+@media (max-height: 500px) {
+  .tool-award-head {
+    padding-top: 8px;
+  }
+
+  .tool-award-head h2 {
+    font-size: 24px;
+  }
+
+  .tool-award-foot {
+    flex-direction: row;
+    padding-bottom: 10px;
+  }
+}
+
 .scene-lesson .scene-reframe {
   position: absolute;
   right: 12px;
@@ -917,7 +1137,6 @@
   }
 
   .scene-award {
-    flex-wrap: nowrap;
     padding: 4px 16px;
   }
 
@@ -1050,7 +1269,12 @@
 
   .scene-replies {
     flex: 1;
-    flex-direction: row;
+    flex-flow: row wrap;
+  }
+
+  .scene-replies-label {
+    flex: none;
+    margin-right: calc(100% - 12rem);
   }
 
   .scene-lesson .scene-reply {

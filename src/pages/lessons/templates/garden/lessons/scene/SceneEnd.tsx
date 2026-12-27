@@ -1,5 +1,5 @@
 import { XP_BY_DIFFICULTY } from "../../../../../../content/circuits/chapters/types";
-import type { GardenMiniLesson } from "../../../../../../content/garden/chapters/types";
+import type { GardenMiniLesson, ToolId } from "../../../../../../content/garden/chapters/types";
 import { TOOL_LABEL } from "../labSetup";
 import { useStepLab } from "../useStepLab";
 import SceneBubble from "./SceneBubble";
@@ -9,10 +9,12 @@ import SceneStage from "./SceneStage";
 import ToolIcon from "./ToolIcon";
 
 /** Sfârșitul lecției: plantele crescute, ce ai învățat și cu ce rămâi. */
-export default function SceneEnd({ lesson, nav, alreadyDone, onNext }: {
+export default function SceneEnd({ lesson, nav, alreadyDone, onSeeTool, onNext }: {
   lesson: GardenMiniLesson;
   nav: SceneNav;
   alreadyDone: boolean;
+  /** Arată din nou instrumentul, în 3D */
+  onSeeTool: (tool: ToolId) => void;
   /** Lipsește la ultima lecție */
   onNext?: () => void;
 }) {
@@ -41,9 +43,9 @@ export default function SceneEnd({ lesson, nav, alreadyDone, onNext }: {
           <div className="scene-award">
             <strong>{alreadyDone ? "XP primit deja" : `+${XP_BY_DIFFICULTY[lesson.difficulty]} XP`}</strong>
             {lesson.unlocksTools?.map((tool) => (
-              <span key={tool}>
+              <button key={tool} type="button" className="scene-award-tool" aria-label={`Vezi ${TOOL_LABEL[tool]} în 3D`} onClick={() => onSeeTool(tool)}>
                 <ToolIcon tool={tool} /> Rămâi cu {TOOL_LABEL[tool]}
-              </span>
+              </button>
             ))}
           </div>
           <div className="scene-row">
