@@ -4,6 +4,9 @@ import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import { dayOf } from "./homeGame";
 import HomeBean from "./HomeBean";
 import { loadHome } from "./homeStorage";
+import { NotesLessonContext } from "../../../notes/useLessonNotes";
+
+const HOME_NOTES = { id: "fasole-acasa", title: "Fasolea ta, în casă" };
 
 /** Intrarea în „Grădina mea”: planta de acasă se deschide pe tot ecranul. */
 export default function HomeGarden({ startOpen = false }: {
@@ -33,7 +36,9 @@ export default function HomeGarden({ startOpen = false }: {
       )}
       {open && (
         <CircuitEditorFrame fullscreen onExitFullscreen={close}>
-          <HomeBean replant={open === "new"} onExit={close} />
+          <NotesLessonContext value={HOME_NOTES}>
+            <HomeBean replant={open === "new"} onExit={close} />
+          </NotesLessonContext>
         </CircuitEditorFrame>
       )}
     </section>

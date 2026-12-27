@@ -62,6 +62,16 @@ export default function CookiesPage() {
               <td>Da (securitate)</td>
             </tr>
             <tr>
+              <td>Notițe din lecții, netrimise încă</td>
+              <td>sessionStorage</td>
+              <td>
+                Ține notițele pe care le scrii pentru noi până alegi să le
+                trimiți sau să le ștergi
+              </td>
+              <td>Doar tab-ul curent</td>
+              <td>Funcțional (doar dacă scrii o notiță)</td>
+            </tr>
+            <tr>
               <td>Preferințe UI minore</td>
               <td>local / memorie</td>
               <td>Stări de interfață (ex. player video pornit)</td>

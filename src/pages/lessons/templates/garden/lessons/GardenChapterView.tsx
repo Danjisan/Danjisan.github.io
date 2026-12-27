@@ -4,10 +4,13 @@ import type { GardenChapter } from "../../../../../content/garden/chapters/types
 import { useChapterProgress } from "../../circuit/hooks/useChapterProgress";
 import { lessonStatuses, STATUS_WORD } from "../../circuit/lessonStatus";
 import { loadHome } from "../home/homeStorage";
+import { NotesLessonContext } from "../../../notes/useLessonNotes";
 import GardenLessonPlayer from "./GardenLessonPlayer";
 
 // Animația vine separat: cine nu o deschide nu o descarcă
 const FasoleIntro = lazy(() => import("../intro/FasoleIntro"));
+
+const INTRO_NOTES = { id: "fasole-intro", title: "De la un bob la o grădină" };
 
 interface GardenChapterViewProps {
   chapter: GardenChapter;
@@ -97,28 +100,32 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
 
       {intro === "open" && (
         <Suspense fallback={null}>
-          <FasoleIntro
-            onExit={() => setIntro("seen")}
-            onPlant={onPlant}
-            planted={planted}
-            learning={done.size > 0}
-            onStart={() => {
-              setIntro("seen");
-              setOpenIndex(nextIndex);
-            }}
-          />
+          <NotesLessonContext value={INTRO_NOTES}>
+            <FasoleIntro
+              onExit={() => setIntro("seen")}
+              onPlant={onPlant}
+              planted={planted}
+              learning={done.size > 0}
+              onStart={() => {
+                setIntro("seen");
+                setOpenIndex(nextIndex);
+              }}
+            />
+          </NotesLessonContext>
         </Suspense>
       )}
 
       {open && openIndex !== null && (
-        <GardenLessonPlayer
-          key={open.id}
-          lesson={open}
-          alreadyDone={done.has(open.id)}
-          onFinish={() => void markDone(open.id)}
-          onExit={() => setOpenIndex(null)}
-          onNext={openIndex + 1 < chapter.lessons.length ? () => setOpenIndex(openIndex + 1) : undefined}
-        />
+        <NotesLessonContext value={open}>
+          <GardenLessonPlayer
+            key={open.id}
+            lesson={open}
+            alreadyDone={done.has(open.id)}
+            onFinish={() => void markDone(open.id)}
+            onExit={() => setOpenIndex(null)}
+            onNext={openIndex + 1 < chapter.lessons.length ? () => setOpenIndex(openIndex + 1) : undefined}
+          />
+        </NotesLessonContext>
       )}
     </div>
   );

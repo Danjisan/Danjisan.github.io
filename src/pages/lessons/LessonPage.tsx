@@ -3,6 +3,9 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
 import { lessonBackUrl, withTreeTexts } from "../../content/lessonTree";
+import "../../styles/lesson-notes.css";
+import NotesButton from "./notes/NotesButton";
+import { NotesLessonContext } from "./notes/useLessonNotes";
 import BacteriaViewerTemplate from "./templates/BacteriaViewerTemplate";
 import CircuitElectricTemplate from "./templates/CircuitElectricTemplate";
 import PlantTamagotchiTemplate from "./templates/PlantTamagotchiTemplate";
@@ -130,6 +133,10 @@ export default function LessonPage() {
               {completed ? "✓ Completată" : "Marchează finalizat"}
             </button>
           )}
+          {/* Pentru experiențele care nu se deschid pe tot ecranul; celelalte au butonul lor */}
+          <NotesLessonContext value={{ id: lesson.slug, title: lesson.title }}>
+            <NotesButton className="lesson-page-notes" stepIndex={0} stepCount={0} />
+          </NotesLessonContext>
         </div>
       </div>
 

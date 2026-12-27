@@ -1,0 +1,315 @@
+/* Notițele de feedback din lecții: butonul, fereastra și bara cu cele netrimise. */
+
+.notes-button {
+  position: relative;
+}
+
+.notes-button-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Pe pagina lecției, în dreapta sus */
+.lesson-page-completion:has(.lesson-page-notes) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.lesson-page-notes {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-soft);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.lesson-page-notes:hover {
+  border-color: var(--accent);
+}
+
+/* În lecțiile cu scena pe tot ecranul, lângă ieșire */
+.scene-lesson-exit {
+  display: flex;
+  gap: 8px;
+}
+
+/* În mini-lecțiile 2D, în stânga butonului de închidere */
+.circuit-lesson-head:has(.circuit-lesson-notes) {
+  padding-right: 6.75rem;
+}
+
+.circuit-lesson-notes {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(62px + env(safe-area-inset-right, 0px));
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(14, 10, 24, 0.85);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.circuit-lesson-notes:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.notes-dialog {
+  width: min(100% - 24px, 460px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+/* Pe telefon stă sus, ca tastatura să nu acopere textul */
+@media (max-width: 599px) {
+  .notes-dialog {
+    margin-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+}
+
+.notes-dialog::backdrop {
+  background: rgba(8, 6, 16, 0.6);
+}
+
+.notes-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.notes-dialog p,
+.notes-dialog h2,
+.notes-dialog h3 {
+  margin: 0;
+}
+
+.notes-dialog h2 {
+  font-size: 1.25rem;
+}
+
+.notes-dialog h3 {
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+}
+
+.notes-dialog small {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.notes-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notes-dialog-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-dialog-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.notes-dialog-field small {
+  font-weight: 400;
+}
+
+/* 16px: sub atât, iPhone-ul mărește pagina când atingi câmpul */
+.notes-dialog textarea {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1px solid var(--text-dim);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.notes-dialog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notes-dialog-list li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 4px 8px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.notes-dialog-list div {
+  min-width: 0;
+}
+
+.notes-dialog-list p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.notes-dialog-list button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.notes-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.notes-dialog-actions .auth-submit,
+.notes-unsent .auth-submit {
+  margin: 0;
+  font-family: inherit;
+}
+
+.notes-dialog-keep {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notes-dialog-keep:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.notes-dialog button:focus-visible,
+.notes-dialog textarea:focus-visible,
+.notes-unsent button:focus-visible,
+.circuit-lesson-notes:focus-visible,
+.lesson-page-notes:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notes-dialog-error {
+  color: #f87171;
+}
+
+.notes-dialog .notes-dialog-privacy {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.notes-dialog-privacy a {
+  color: var(--accent);
+}
+
+/* Sub lecția pe tot ecranul (300) și sub ferestre */
+.notes-unsent {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 150;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: min(100% - 24px, 520px);
+  padding: 12px;
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.notes-unsent p {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+/* Pe telefoanele înguste, progresul se strânge ca să încapă și ieșirea, și notițele, și ziua */
+@media (max-width: 389px) {
+  .scene-lesson .scene-progress button {
+    width: 22px;
+  }
+
+  .scene-lesson .scene-progress button::before {
+    width: 17px;
+  }
+}
+
+@media (max-width: 359px) {
+  .scene-lesson .scene-progress button {
+    width: 18px;
+  }
+
+  .scene-lesson .scene-progress button::before {
+    width: 14px;
+  }
+}

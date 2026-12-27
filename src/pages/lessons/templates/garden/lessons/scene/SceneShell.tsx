@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import "../../../../../../styles/scene-lesson.css";
+import "../../../../../../styles/lesson-notes.css";
+import NotesButton from "../../../../notes/NotesButton";
 import type { ScreenInsets } from "../../lab/labCamera";
 import SceneIcon from "./SceneIcon";
 import { useInsets } from "./useInsets";
@@ -49,9 +51,12 @@ export default function SceneShell({ nav, badge, phase, stage, cover, tools, top
       )}
       <div ref={topRef} className="scene-lesson-top">
         <div className="scene-lesson-head">
-          <button type="button" className="scene-round" aria-label={stepCount === 0 ? "Închide" : "Ieși din lecție"} onClick={nav.onExit}>
-            <SceneIcon name="close" />
-          </button>
+          <div className="scene-lesson-exit">
+            <button type="button" className="scene-round" aria-label={stepCount === 0 ? "Închide" : "Ieși din lecție"} onClick={nav.onExit}>
+              <SceneIcon name="close" />
+            </button>
+            <NotesButton className="scene-round" stepIndex={stepIndex} stepCount={stepCount} moment={phase} />
+          </div>
           {/* Fără pași (planta de acasă), mijlocul rămâne gol */}
           {stepCount === 0 ? <span /> : <ol
             className="scene-progress"

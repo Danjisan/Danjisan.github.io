@@ -15,6 +15,8 @@ import type { CircuitElectricMetadata } from "../types";
 import CircuitEditor, { type CircuitEditorState, type EditorPermissions } from "./CircuitEditor";
 import CircuitEditorFrame from "./CircuitEditorFrame";
 import CircuitHelpDialog from "./CircuitHelpDialog";
+import "../../../../../styles/lesson-notes.css";
+import NotesButton from "../../../notes/NotesButton";
 import RichText, { plainRichText, RichInline } from "./RichText";
 import { useCoachMark } from "../hooks/useCoachMark";
 
@@ -97,6 +99,11 @@ export default function MiniLessonPlayer({
               </li>
             ))}
           </ol>
+          <NotesButton
+            className="circuit-lesson-notes"
+            stepIndex={finished ? lesson.steps.length : index}
+            stepCount={lesson.steps.length}
+          />
         </header>
 
         {finished ? (

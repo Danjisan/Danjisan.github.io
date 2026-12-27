@@ -38,6 +38,14 @@ export default function PrivacyPage() {
           joc, răspunsuri la întrebări, mesaje din lobby (unde e disponibil).
         </li>
         <li>
+          <strong>Notițe din lecții:</strong> dacă alegi să ne trimiți o notiță
+          din butonul aflat în lecții, primim textul scris, locul din lecție
+          (lecția, pasul și momentul din pas), data trimiterii și dacă ești pe
+          un dispozitiv cu ecran tactil sau pe calculator. Nu o legăm de contul
+          tău și nu salvăm numele, emailul sau adresa IP lângă ea. Te rugăm să
+          nu scrii date personale în text.
+        </li>
+        <li>
           <strong>Tehnice necesare:</strong> sesiune de autentificare în browser
           (localStorage), date minime de securitate / loguri la furnizori.
         </li>
@@ -71,7 +79,10 @@ export default function PrivacyPage() {
           pentru cont). Datele de deschidere / click înregistrate de Brevo nu le
           folosim pentru marketing sau profilare.
         </li>
-        <li>Îmbunătățirea conținutului educațional și moderarea sesiunilor.</li>
+        <li>
+          Îmbunătățirea conținutului educațional (inclusiv din notițele trimise
+          din lecții, pe baza interesului legitim) și moderarea sesiunilor.
+        </li>
         <li>
           Obligații legale, când există (ex. răspuns la autorități, păstrare
           documente).
@@ -175,6 +186,13 @@ export default function PrivacyPage() {
           <strong>Rezultate joc / progres lecții:</strong> cât timp contul există
           și e util scopului educațional; la ștergerea contului, le eliminăm sau
           le anonimizăm.
+        </li>
+        <li>
+          <strong>Notițe din lecții:</strong> cel mult{" "}
+          <strong>12 luni</strong> de la trimitere, apoi se șterg automat. Cum
+          nu sunt legate de cont, nu apar în exportul de date și nu se șterg
+          odată cu contul. Dacă ai scris din greșeală ceva personal,
+          scrie-ne și ștergem notița.
         </li>
         <li>
           <strong>Jurnalele de trimitere a emailurilor</strong> (Brevo): pe

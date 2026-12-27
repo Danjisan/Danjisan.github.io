@@ -23,6 +23,7 @@ import LessonsWorldPage from "./pages/LessonsWorldPage";
 import LessonPage from "./pages/lessons/LessonPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { documentTitle } from "./content/sitePages";
+import UnsentNotes from "./pages/lessons/notes/UnsentNotes";
 
 // Pagină de teste. `import.meta.env.DEV` e true doar la `npm run dev`;
 // în build-ul public (GitHub Pages) ruta dispare și modulul nu e inclus.
@@ -104,6 +105,7 @@ export default function App() {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
+      {pathname.startsWith("/lectii") && <UnsentNotes />}
       <footer className="app-footer">
         <p>© {new Date().getFullYear()} ColabMe · site în construcție</p>
         <nav className="footer-legal" aria-label="Legal">

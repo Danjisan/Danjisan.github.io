@@ -6,6 +6,7 @@ import { parseCircuitMetadata } from "../parseMetadata";
 import type { TemplateProps } from "../../types";
 import LessonPlayer from "../../circuit3d/LessonPlayer";
 import { stepCount } from "../../circuit3d/lessonSteps";
+import { NotesLessonContext } from "../../../notes/useLessonNotes";
 
 interface CircuitChapterProps extends TemplateProps {
   chapter: Chapter;
@@ -91,20 +92,22 @@ export default function CircuitChapter({ chapter, lesson, userId, onProgressChan
       )}
 
       {open && openIndex !== null && (
-        <LessonPlayer
-          key={open.id}
-          lesson={open}
-          number={openIndex + 1}
-          metadata={metadata}
-          alreadyDone={done.has(open.id)}
-          onFinish={() => void markDone(open.id)}
-          onExit={() => setOpenIndex(null)}
-          onNext={
-            openIndex + 1 < chapter.lessons.length
-              ? () => setOpenIndex(openIndex + 1)
-              : undefined
-          }
-        />
+        <NotesLessonContext value={open}>
+          <LessonPlayer
+            key={open.id}
+            lesson={open}
+            number={openIndex + 1}
+            metadata={metadata}
+            alreadyDone={done.has(open.id)}
+            onFinish={() => void markDone(open.id)}
+            onExit={() => setOpenIndex(null)}
+            onNext={
+              openIndex + 1 < chapter.lessons.length
+                ? () => setOpenIndex(openIndex + 1)
+                : undefined
+            }
+          />
+        </NotesLessonContext>
       )}
     </div>
   );
