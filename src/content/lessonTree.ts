@@ -129,7 +129,7 @@ export const EXPERIENCES: Experience[] = [
     slug: "primul-circuit",
     title: "Primul circuit",
     tagline: "Aprinde un LED fără să-l arzi",
-    preview: "/experiences/primul-circuit.svg",
+    preview: "/experiences/primul-circuit.webp",
     stage: "available",
   },
 ];
