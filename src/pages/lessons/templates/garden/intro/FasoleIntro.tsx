@@ -2,7 +2,6 @@ import { Suspense, useCallback, useRef, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import SceneBubble from "../lessons/scene/SceneBubble";
-import SceneNext from "../lessons/scene/SceneNext";
 import SceneShell from "../lessons/scene/SceneShell";
 import IntroScene, { type IntroClock } from "./IntroScene";
 import { INTRO_END, INTRO_FRAMES } from "./introTimeline";
@@ -14,15 +13,20 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * Intro-ul capitolului: un bob devine grădină, în 25 de secunde.
- * La final, sau după „Sari peste”, cine e la început alege: plantează direct ori învață întâi.
+ * La final, sau după „Sari peste”, alegi mereu: plantezi, înveți sau hotărăști mai târziu.
  * Cine a cerut mai puțină mișcare vede direct ultimul cadru, iar animația pornește doar dacă o cere.
  */
-export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
-  /** Deschide prima lecție */
+export default function FasoleIntro({ onStart, onPlant, onExit, planted = false, learning = false, still }: {
+  /** Deschide lecția la care a ajuns */
   onStart: () => void;
-  /** Deschide plantatul în „Grădina mea”; fără el, intro-ul duce direct la lecție */
-  onPlant?: () => void;
+  /** Deschide „Grădina mea”: planta de acasă sau, fără ea, plantatul */
+  onPlant: () => void;
+  /** Închide intro-ul: din ✕ sau „Aleg mai târziu” */
   onExit: () => void;
+  /** Are deja o plantă acasă */
+  planted?: boolean;
+  /** A terminat deja măcar o lecție */
+  learning?: boolean;
   /** Oprește animația la o secundă anume, pentru potrivit cadrele */
   still?: number;
 }) {
@@ -33,7 +37,8 @@ export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
   const [ended, setEnded] = useState(false);
   /** A sărit peste: întrebarea apare imediat, chiar dacă grădina încă se încarcă */
   const [skipped, setSkipped] = useState(false);
-  const asking = onPlant !== undefined && (ended || skipped);
+  const asking = ended || skipped;
+  const question = planted || learning ? "Ce vrei să faci acum?" : "Cum vrei să începi?";
 
   // Scris direct în pagină, ca numărătoarea zilelor să nu redeseneze toată scena
   const showDay = useCallback((d: number) => {
@@ -49,7 +54,6 @@ export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
     setSkipped(false);
   };
   const skip = () => {
-    if (!onPlant) return onStart();
     seek(INTRO_END);
     setSkipped(true);
   };
@@ -78,7 +82,7 @@ export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
         top={
           asking ? (
             <SceneBubble key="question" question>
-              <strong>Cum vrei să începi?</strong>
+              <strong>{question}</strong>
             </SceneBubble>
           ) : (
             <SceneBubble key="story">
@@ -87,26 +91,26 @@ export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
                   {line}
                 </span>
               ))}
-              {ended && <strong style={{ display: "block" }}>Trage de imagine și uită-te în jur.</strong>}
             </SceneBubble>
           )
         }
         bottom={
           asking ? (
-            <div className="scene-replies" role="group" aria-label="Cum vrei să începi?">
+            <div className="scene-replies is-compact" role="group" aria-label={question}>
               <button type="button" className="scene-reply" onClick={onPlant}>
-                Plantez o fasole acum
+                {planted ? "Merg la fasolea mea" : "Plantez o fasole acum"}
               </button>
               <button type="button" className="scene-reply" onClick={onStart}>
-                Învăț întâi despre ea
+                {learning ? "Continui lecțiile" : "Învăț întâi despre ea"}
               </button>
-            </div>
-          ) : ended ? (
-            <div className="scene-row">
-              <button type="button" className="scene-quiet" onClick={() => seek(0)}>
-                Vezi din nou
-              </button>
-              <SceneNext label="Începe" onClick={onStart} />
+              <div className="scene-row">
+                <button type="button" className="scene-quiet" onClick={() => seek(0)}>
+                  Vezi din nou
+                </button>
+                <button type="button" className="scene-quiet" onClick={onExit}>
+                  Aleg mai târziu
+                </button>
+              </div>
             </div>
           ) : (
             <div className="scene-row">

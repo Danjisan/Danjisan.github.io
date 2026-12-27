@@ -16,7 +16,7 @@ interface GardenChapterViewProps {
   userId: string | null;
   onProgressChange?: () => void;
   /** Duce la plantatul din „Grădina mea” */
-  onPlant?: () => void;
+  onPlant: () => void;
 }
 
 /** Harta capitolului din grădină: aceeași logică și același aspect ca la circuite. */
@@ -99,7 +99,9 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
         <Suspense fallback={null}>
           <FasoleIntro
             onExit={() => setIntro("seen")}
-            onPlant={beginner ? onPlant : undefined}
+            onPlant={onPlant}
+            planted={planted}
+            learning={done.size > 0}
             onStart={() => {
               setIntro("seen");
               setOpenIndex(nextIndex);

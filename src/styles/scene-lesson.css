@@ -270,6 +270,13 @@
   text-align: left;
 }
 
+/* Mai scunde, ca să acopere mai puțin din scenă; cu spațiul dintre ele rămân ușor de atins */
+.scene-lesson .is-compact .scene-reply,
+.scene-lesson .is-compact .scene-quiet {
+  min-height: 40px;
+  padding-block: 4px;
+}
+
 /* Elevul a atins ghiveciul: poate voia să răspundă, așa că butonul lui iese în evidență */
 .scene-lesson .scene-reply.is-hinted {
   box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink);

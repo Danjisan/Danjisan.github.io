@@ -33,7 +33,7 @@ export default function LookAround({ from }: { from: Vector3 }) {
       onChange={keepInside}
       screenSpacePanning={false}
       minDistance={1.5}
-      maxDistance={3.6}
+      maxDistance={4.3}
       minAzimuthAngle={-SIDEWAYS}
       maxAzimuthAngle={SIDEWAYS}
       minPolarAngle={0.5}

@@ -60,7 +60,8 @@ const CAMERA: CameraKey[] = [
   { time: 15.8, position: byPod(-0.155, 0.05, 0.225), gaze: byPod(0, 0.012, 0), rest: true },
   { time: 18, position: byBench(0.12, 0.33, 1.02), gaze: byBench(0, 0.03, 0), rest: true },
   { time: 21, position: byBench(0.03, 0.3, 0.94), gaze: byBench(0, 0.035, 0), rest: true },
-  { time: INTRO_END, position: v(-0.2, 1.34, 3.6), gaze: v(-0.03, 0.2, 0.75) },
+  // Destul de departe ca și salata din față să se vadă deasupra butoanelor
+  { time: INTRO_END, position: v(-0.25, 1.7, 4.7), gaze: v(-0.03, 0.2, 0.87) },
 ];
 const END_GAZE = CAMERA[CAMERA.length - 1].gaze;
 

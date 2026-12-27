@@ -308,7 +308,7 @@ Cinci cadre, circa 20 de secunde, cu „Sari peste”: https://claude.ai/artifac
 - **Făcut local** (`garden/intro/`), cinci cadre, 25 s: plantatul, grădina care crește, păstaia care se usucă și se desface, masa cu oala și ghiveciul, grădina cu roșii, morcovi și salată. Umbre adevărate (ales de Dan). Apare o dată, înainte de prima lecție, și din butonul „De la un bob la o grădină”.
 - **Păstaia se refolosește la recoltare:** `OpeningPod` primește cât a crescut, cât e de uscată și cât e de desfăcută; în Grădina mea o deschide elevul.
 - **La final** elevul mișcă singur camera prin grădină până apasă „Începe” (`LookAround`).
-- **Prima oară** (nicio lecție terminată, nicio plantă acasă), la final sau după „Sari peste” întreabă „Cum vrei să începi?”: „Plantez o fasole acum” deschide plantatul din Grădina mea, „Învăț întâi despre ea” deschide prima lecție. Altfel rămâne „Începe”.
+- **De fiecare dată**, la final sau după „Sari peste” întreabă „Cum vrei să începi?”: „Plantez o fasole acum” deschide plantatul din Grădina mea, „Învăț întâi despre ea” deschide prima lecție, „Aleg mai târziu” închide intro-ul. Cine are deja plantă sau lecții terminate vede „Merg la fasolea mea” și „Continui lecțiile”.
 - **Plantatul se refolosește:** `PlantingSpot` primește cât a căzut bobul (`drop`) și cât e acoperit (`cover`); în intro vin din timp, în Grădina mea vor veni din gestul elevului.
 - De potrivit cadrele: `/proba/gradina?t=8` arată secunda 8 pe loc (doar la `npm run dev`).
 

@@ -19,7 +19,7 @@ export default function ToolsProbaPage() {
           {TOOL_INTRO[id].name}
         </button>
       ))}
-      <GardenChapterView chapter={CHAPTER_FASOLE} lessonId="proba-fasole" userId={null} />
+      <GardenChapterView chapter={CHAPTER_FASOLE} lessonId="proba-fasole" userId={null} onPlant={() => {}} />
       {tool && (
         <CircuitEditorFrame fullscreen onExitFullscreen={() => navigate("/")}>
           <ToolAward tool={tool} fresh onTake={() => setTool(null)} />
