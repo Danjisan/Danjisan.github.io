@@ -39,19 +39,21 @@ function Strip({ from, to, width = 0.08, height = 0.03 }: { from: Vector3; to: V
 }
 
 /** Butonul rotund, cu linia lui albă; același pe masă și pe lanternă. Baza lui e la y = 0. */
-export function Knob({ amount, radius = 0.3 }: { amount: number; radius?: number }) {
+export function Knob({ amount, radius = 0.3, burned = false }: { amount: number; radius?: number; burned?: boolean }) {
   return (
     <group rotation={[0, -knobAngle(amount), 0]}>
-      <mesh position={[0, 0.12, 0]} castShadow><cylinderGeometry args={[radius * 0.9, radius, 0.24, 14]} /><meshStandardMaterial color="#e2662c" roughness={0.55} flatShading /></mesh>
-      <mesh position={[0, 0.245, 0]}><cylinderGeometry args={[radius * 0.74, radius * 0.74, 0.02, 32]} /><meshStandardMaterial color="#f07a3e" roughness={0.5} /></mesh>
+      <mesh position={[0, 0.12, 0]} castShadow><cylinderGeometry args={[radius * 0.9, radius, 0.24, 14]} /><meshStandardMaterial color={burned ? "#6a4636" : "#e2662c"} roughness={0.55} flatShading /></mesh>
+      <mesh position={[0, 0.245, 0]}><cylinderGeometry args={[radius * 0.74, radius * 0.74, 0.02, 32]} /><meshStandardMaterial color={burned ? "#74503f" : "#f07a3e"} roughness={0.5} /></mesh>
       <mesh position={[0, 0.258, -radius * 0.44]}><boxGeometry args={[0.045, 0.01, radius * 0.6]} /><meshBasicMaterial color="#fff" /></mesh>
     </group>
   );
 }
 
-export default function Potentiometer3D({ amount, open, current }: {
+export default function Potentiometer3D({ amount, open, current, burned = false }: {
   /** Cât e dat butonul, 0…1; la 1, drumul prin carbon e cel mai scurt */
   amount: number;
+  /** Ars: capacul și butonul sunt înnegrite */
+  burned?: boolean;
   /** Fără capac și buton */
   open: boolean;
   /** Curentul de la `a` spre cursor */
@@ -100,9 +102,9 @@ export default function Potentiometer3D({ amount, open, current }: {
       {open && <Electrons curve={road} current={current} danger={false} scale={0.9} />}
 
       <group ref={lid}>
-        <mesh position={[0, 0.2, 0]} castShadow><cylinderGeometry args={[0.5, 0.52, 0.2, 40]} /><meshStandardMaterial color="#aeb6bf" metalness={0.35} roughness={0.4} /></mesh>
+        <mesh position={[0, 0.2, 0]} castShadow><cylinderGeometry args={[0.5, 0.52, 0.2, 40]} /><meshStandardMaterial color={burned ? "#4b4643" : "#aeb6bf"} metalness={0.35} roughness={0.4} /></mesh>
         <mesh position={[0, 0.32, 0]}><cylinderGeometry args={[0.14, 0.14, 0.06, 24]} /><meshStandardMaterial {...METAL} /></mesh>
-        <group position={[0, 0.34, 0]}><Knob amount={amount} /></group>
+        <group position={[0, 0.34, 0]}><Knob amount={amount} burned={burned} /></group>
       </group>
     </group>
   );

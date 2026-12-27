@@ -7,12 +7,11 @@ import KnobTouch from "../lamp/KnobTouch";
 import { LOOP_WIRES } from "../lamp/lampCircuit";
 import Evening from "../lantern/Evening";
 import Lantern3D from "../lantern/Lantern3D";
-import { LANTERN_FRAME, place as placeOn, poseAt } from "../lantern/lanternLayout";
+import { KNOB_ON_LANTERN, LANTERN_FRAME, place as placeOn, poseAt } from "../lantern/lanternLayout";
 import { OHMS as LANTERN_OHMS } from "../lantern/repair";
 import { LED_AT, LED_REACH, RESISTOR_AT, SIDE_REACH, SWITCH_AT } from "../layout";
 import LessonRig from "../lesson/LessonRig";
 import Led3D from "../pieces/Led3D";
-import { ledLight } from "../pieces/ledSpec";
 import Potentiometer3D, { Knob } from "../pieces/Potentiometer3D";
 import Switch3D from "../pieces/Switch3D";
 import { FpsMeter, StageLights, Table, WOOD } from "../TableStage";
@@ -20,7 +19,7 @@ import { useTableGestures } from "../useTableGestures";
 import type { useTableView } from "../useTableView";
 import { toScreen, type Insets } from "../view";
 import { specOf, wireShapes } from "../wires";
-import { BARE_WIRES, LED_MAX_A, runDimmer, runLanternDimmer, runSwitch } from "./limitCircuit";
+import { BARE_WIRES, LED_MAX_A, lanternLight, runDimmer, runSwitch } from "./limitCircuit";
 import Smoke from "./Smoke";
 import "../circuit3d.css";
 
@@ -33,12 +32,8 @@ const WITH_RESISTOR = wireShapes(LOOP_WIRES.map(specOf));
 const WITHOUT = wireShapes(BARE_WIRES.map(specOf));
 const nothing = () => {};
 const LIT: CampLight[] = ["andrei", "ana", "mihai"];
-/** Lumina lanternei cu butonul dat la maximum: atunci bate ca în lecția 2 */
-const FULL = ledLight(runLanternDimmer(true, 1), LED_MAX_A).level;
 
-/** Butonul rotund stă pe spatele lanternei, lângă cap. */
-const ON_LANTERN = new Vector3(0, 0.33, -0.85);
-const LANTERN_KNOB = placeOn(ON_LANTERN.clone().add(new Vector3(0, 0.15, 0)), LANTERN_FRAME);
+const LANTERN_KNOB = placeOn(KNOB_ON_LANTERN.clone().add(new Vector3(0, 0.15, 0)), LANTERN_FRAME);
 const TAIL = poseAt("button", 0);
 const LANTERN_BUTTON = placeOn(new Vector3(0, 0.16, 0), TAIL);
 const TARGETS: Record<LimitTarget, { at: Vector3; label: string }> = {
@@ -80,7 +75,7 @@ export default function LimitStage({ camera: table, insets: target, place, on, r
     () => (place === "pot" ? runDimmer(amount) : runSwitch(place === "burn" && on && !burned, resistor)),
     [place, amount, on, burned, resistor],
   );
-  const lanternLight = useMemo(() => ledLight(runLanternDimmer(on, amount), LED_MAX_A).level / FULL, [on, amount]);
+  const light = useMemo(() => lanternLight(on, amount), [on, amount]);
 
   useTableGestures({
     surface, camera, view, insets,
@@ -116,7 +111,7 @@ export default function LimitStage({ camera: table, insets: target, place, on, r
         <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {place === "camp" ? (
-            <Camp insets={target} lit={LIT} andrei={lanternLight} />
+            <Camp insets={target} lit={LIT} andrei={light} />
           ) : (
             <>
               <color attach="background" args={[WOOD]} />
@@ -129,9 +124,9 @@ export default function LimitStage({ camera: table, insets: target, place, on, r
             <>
               <Lantern3D step={0} ledMax={LED_MAX_A} ohms={LANTERN_OHMS} current={0} pressed={on} clips={false} repaired onSettled={nothing} />
               <group position={LANTERN_FRAME.position} quaternion={LANTERN_FRAME.turn}>
-                <group position={ON_LANTERN}><Knob amount={amount} radius={0.21} /></group>
+                <group position={KNOB_ON_LANTERN}><Knob amount={amount} radius={0.21} /></group>
               </group>
-              <Evening dark level={lanternLight} />
+              <Evening dark level={light} />
             </>
           )}
           {(place === "burn" || place === "pot") && (

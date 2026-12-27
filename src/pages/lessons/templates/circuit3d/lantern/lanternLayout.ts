@@ -21,6 +21,8 @@ export const SHELL: [number, number][] = [
   [-1.38, 0.34], [-1.8, 0.64], [-2.1, 0.68], [-2.62, 0.68], [-2.7, 0.65],
 ];
 export const HEAD_FRONT = -2.66;
+/** Butonul rotund stă pe spatele lanternei, lângă cap (coordonatele lanternei) */
+export const KNOB_ON_LANTERN = new Vector3(0, 0.33, -0.85);
 /** Seara, din spatele lanternei: se vede și peretele pe care îl luminează */
 export const EVENING_VIEW: View = { azimuth: MathUtils.degToRad(13), elevation: MathUtils.degToRad(28), zoom: 1.16, x: 0.1, z: -1.7 };
 

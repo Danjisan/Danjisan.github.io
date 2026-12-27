@@ -43,8 +43,10 @@ export function Table() {
   );
 }
 
-/** `evening`: se face seară, lin. */
-export function StageLights({ evening = false }: { evening?: boolean }) {
+/** `evening`: se face seară, lin. `wide`: umbre și pe masa mare, nu doar în jurul mijlocului. */
+export function StageLights({ evening = false, wide = false }: { evening?: boolean; wide?: boolean }) {
+  const reach = wide ? 10 : 4.5;
+  const map = wide ? 2048 : 1024;
   const sky = useRef<HemisphereLight>(null);
   const lamp = useRef<DirectionalLight>(null);
   useCalm(evening ? 1 : 0, (dark) => {
@@ -54,8 +56,8 @@ export function StageLights({ evening = false }: { evening?: boolean }) {
   return (
     <>
       <hemisphereLight ref={sky} args={["#fff4e2", "#8a6a4a", 1.25]} />
-      <directionalLight ref={lamp} position={[-3.5, 8, 3]} intensity={1.7} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.02}>
-        <orthographicCamera attach="shadow-camera" args={[-4.5, 4.5, 4.5, -4.5, 1, 18]} />
+      <directionalLight ref={lamp} position={[-3.5, 8, 3]} intensity={1.7} castShadow shadow-mapSize={[map, map]} shadow-bias={-0.0006} shadow-normalBias={0.02}>
+        <orthographicCamera attach="shadow-camera" args={[-reach, reach, reach, -reach, 1, 18]} />
       </directionalLight>
     </>
   );

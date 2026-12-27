@@ -5,6 +5,7 @@ export const STEPS_3D = {
   "c1-intrerupator": 3,
   "c1-led-sens": 3,
   "c1-rezistor": 3,
+  "c1-singur": 3,
 } as const;
 
 /** Pașii arătați în listă; lecțiile încă în 2D îi numără pe ai lor. */

@@ -11,6 +11,7 @@ const LESSONS_3D: Record<string, LazyExoticComponent<ComponentType<MiniLessonPla
   "c1-intrerupator": lazy(() => import("./lamp/LampLesson")),
   "c1-led-sens": lazy(() => import("./bike/BikeLesson")),
   "c1-rezistor": lazy(() => import("./limit/LimitLesson")),
+  "c1-singur": lazy(() => import("./own/OwnLesson")),
 };
 
 let webgl: boolean | undefined;

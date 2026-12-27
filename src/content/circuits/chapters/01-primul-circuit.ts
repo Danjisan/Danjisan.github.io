@@ -396,7 +396,7 @@ export const CHAPTER_01: Chapter = {
 
     {
       id: "c1-singur",
-      title: "Construiește singur",
+      title: "Lanterna ta",
       difficulty: 3,
       summary: "Poți construi un circuit complet: sursă, întrerupător, rezistor de protecție și consumator.",
       unlocksParts: ["battery-9v", "switch", "resistor-220", "led-red"],

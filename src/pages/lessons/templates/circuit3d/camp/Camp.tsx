@@ -6,6 +6,8 @@ import {
 import Bike3D from "../bike/Bike3D";
 import { useCalm } from "../calm";
 import { LanternBody } from "../lantern/Lantern3D";
+import type { Beam } from "../pieces/ledMaterials";
+import { Teddy } from "../own/Creatures";
 import { HEAD_FRONT } from "../lantern/lanternLayout";
 import type { Insets } from "../view";
 import { FrameRig, Moon, NIGHT, Pine, Stars, seeded, type Frame } from "./night";
@@ -19,7 +21,9 @@ const GROUND = "#2c5a4c";
 const LED_RED = "#ff4a30";
 const LAMP = "#ffbe5c";
 
-export type CampLight = "andrei" | "ana" | "mihai";
+export type CampLight = "andrei" | "ana" | "mihai" | "radu";
+/** Lanterna lui Radu are altă culoare decât a lui Andrei */
+export const RADU_PAINT = "#a8483c";
 
 const TENT = { half: 1.15, height: 1.6, depth: 2.3 };
 const DOOR = { half: 0.42, height: 1.1 };
@@ -145,15 +149,18 @@ const PINES: { at: [number, number, number]; size: number }[] = (() => {
   });
 })();
 
-export default function Camp({ insets, lit, andrei = 1 }: {
+export default function Camp({ insets, lit, andrei = 1, own }: {
   insets: Insets;
   lit: CampLight[];
   /** Cât luminează lanterna lui Andrei, 0…1 */
   andrei?: number;
+  /** Lumina lanternei tale; cu ea ai găsit și ursulețul Anei */
+  own?: Beam;
 }) {
   const lantern = useRef<PointLight>(null);
   const lamp = useRef<PointLight>(null);
   const headlight = useRef<PointLight>(null);
+  const inside = useRef<PointLight>(null);
   const ana = lit.includes("ana");
   const mihai = lit.includes("mihai");
   return (
@@ -179,6 +186,8 @@ export default function Camp({ insets, lit, andrei = 1 }: {
           <Bike3D lit />
         </group>
       )}
+      {lit.includes("radu") && <Tent at={[0.35, 0, -5]} turn={0.1} color="#a5534a" light={inside} />}
+      <pointLight ref={inside} position={[0.35, 0.5, -3.4]} color={LED_RED} intensity={0} distance={5} decay={1.7} />
       <pointLight ref={headlight} position={[-1.95, 0.5, -1.35]} color={LAMP} intensity={0} distance={6} decay={1.7} />
 
       {/* Lampa Anei, pe o buturugă, la intrarea ei */}
@@ -195,6 +204,21 @@ export default function Camp({ insets, lit, andrei = 1 }: {
         )}
         <pointLight ref={lamp} position={[0, 0.5, 0.1]} color={LAMP} intensity={0} distance={6} decay={1.7} />
       </group>
+
+      {own && (
+        <>
+          <group position={[1.78, 0, -0.35]} rotation={[0, -0.3, 0]} scale={0.62}><Teddy /></group>
+          {/* Lanterna ta, pe iarbă, cu lumina ei colorată */}
+          <group position={[-1.05, 0.11, 2.35]} rotation={[0, 0.75, 0]} scale={0.17}>
+            <LanternBody />
+            <mesh position={[0, 0, HEAD_FRONT - 0.03]} rotation={[0, Math.PI, 0]}>
+              <circleGeometry args={[0.62, 24]} />
+              <meshBasicMaterial color={own.glass} toneMapped={false} />
+            </mesh>
+          </group>
+          <pointLight position={[-1.6, 0.4, 1.75]} color={own.light} intensity={5} distance={4} decay={1.6} />
+        </>
+      )}
 
       {/* Lanterna stă pe un buștean, la intrare, cu lumina spre cort */}
       <group position={[0.75, 0, 1.75]}>

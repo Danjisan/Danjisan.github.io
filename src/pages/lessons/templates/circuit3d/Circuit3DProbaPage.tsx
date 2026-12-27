@@ -9,7 +9,7 @@ import { simulateCircuit } from "../circuit/logic/simulateCircuit";
 import { parseCircuitMetadata } from "../circuit/parseMetadata";
 import type { CircuitEdge, CircuitTerminalRef } from "../circuit/types";
 import TableScene, { type SceneWire } from "./TableScene";
-import { TERMINALS, initialNodes, terminalKey, type PartId } from "./layout";
+import { TERMINALS, initialNodes, terminalKey } from "./layout";
 import { deleteSpot } from "./picking";
 import { carriedPoint, openTerminals, useTableGestures, type WireDrag } from "./useTableGestures";
 import { useTableView } from "./useTableView";
@@ -127,7 +127,7 @@ export default function Circuit3DProbaPage() {
       setPending(null);
       setSelectedId((prev) => (prev === id ? null : id));
     },
-    onTapPart: (part: PartId) => {
+    onTapPart: (part) => {
       setSelectedId(null);
       if (part === "sw") {
         setNodes((prev) => prev.map((n) => (n.id === "sw" ? { ...n, state: { ...n.state, on: !n.state.on } } : n)));

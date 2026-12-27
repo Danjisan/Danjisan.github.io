@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
   CanvasTexture,
@@ -17,6 +17,7 @@ import {
 } from "three";
 import { prefersReducedMotion, useCalm, useSwitched } from "../calm";
 import Led3D from "../pieces/Led3D";
+import type { LedColor } from "../pieces/ledMaterials";
 import Resistor3D from "../pieces/Resistor3D";
 import { LED_REACH, SIDE_REACH, TERMINAL_Y } from "../layout";
 import {
@@ -72,7 +73,7 @@ function cutGeometry(): ShapeGeometry {
 
 const REFLECTOR: [number, number][] = [[-1.94, 0.15], [-2.05, 0.3], [-2.25, 0.45], [-2.6, 0.59]];
 
-function Half({ half }: { half: keyof typeof HALF_START }) {
+function Half({ half, paint = PAINT.color }: { half: keyof typeof HALF_START; paint?: string }) {
   const parts = useMemo(() => {
     const glass = new CircleGeometry(0.61, 28, half === "low" ? Math.PI : 0, Math.PI);
     glass.translate(0, 0, HEAD_FRONT);
@@ -83,7 +84,7 @@ function Half({ half }: { half: keyof typeof HALF_START }) {
   return (
     <>
       <mesh geometry={parts.outer} castShadow receiveShadow>
-        <meshStandardMaterial {...PAINT} side={DoubleSide} transparent={fades} />
+        <meshStandardMaterial {...PAINT} color={paint} side={DoubleSide} transparent={fades} />
       </mesh>
       <mesh geometry={parts.inner} receiveShadow>
         <meshStandardMaterial color="#8fa3ad" roughness={0.6} side={DoubleSide} transparent={fades} />
@@ -99,11 +100,11 @@ function Half({ half }: { half: keyof typeof HALF_START }) {
 }
 
 /** Lanterna închisă, văzută de departe; axa e pe z, cu capul spre z negativ. */
-export function LanternBody() {
+export function LanternBody({ paint }: { paint?: string }) {
   return (
     <>
-      <Half half="low" />
-      <Half half="up" />
+      <Half half="low" paint={paint} />
+      <Half half="up" paint={paint} />
     </>
   );
 }
@@ -142,7 +143,7 @@ function cellTexture(): CanvasTexture {
 }
 
 /** Trei baterii în rând pe x, cu + spre stânga. */
-function Cells() {
+export function Cells({ empty = false }: { /** Golite: cu eticheta ștearsă */ empty?: boolean }) {
   const print = useMemo(cellTexture, []);
   useEffect(() => () => print.dispose(), [print]);
   return [0, 1, 2].map((i) => {
@@ -152,7 +153,7 @@ function Cells() {
       <group key={i} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
         <mesh castShadow>
           <cylinderGeometry args={[CELL.radius, CELL.radius, body, 28, 1, true]} />
-          <meshStandardMaterial map={print} roughness={0.35} />
+          <meshStandardMaterial map={print} color={empty ? "#6f6a66" : "#fff"} roughness={empty ? 0.9 : 0.35} />
         </mesh>
         {[1, -1].map((side) => (
           <mesh key={side} position={[0, (side * body) / 2, 0]} rotation={[(-side * Math.PI) / 2, 0, 0]}>
@@ -170,7 +171,7 @@ function Cells() {
 }
 
 /** Butonul din coadă: o carcasă cu un capac de cauciuc, care se apasă pe y. */
-function Button({ pressed }: { pressed: boolean }) {
+export function Button({ pressed }: { pressed: boolean }) {
   const cap = useRef<Mesh>(null);
   useSwitched(pressed ? 1 : 0, (down) => cap.current?.scale.set(1, 0.75 - 0.4 * down, 1));
   return (
@@ -254,7 +255,7 @@ function setOpacity(group: Group, opacity: number) {
   });
 }
 
-export default memo(function Lantern3D({ step, ledMax, ohms, current, pressed, clips, repaired, onSettled }: {
+export default memo(function Lantern3D({ step, ledMax, ledColor = "red", reversed = false, paint, ohms, current, pressed, clips, repaired, onSettled, children }: {
   step: LanternStep;
   /** Curentul prin LED cât e pe masă */
   current: number;
@@ -263,9 +264,16 @@ export default memo(function Lantern3D({ step, ledMax, ohms, current, pressed, c
   clips: boolean;
   repaired: boolean;
   ledMax: number;
+  ledColor?: LedColor;
+  /** LED-ul e pus invers; se întoarce lin când se schimbă */
+  reversed?: boolean;
+  /** Culoarea corpului */
+  paint?: string;
   ohms: number;
   /** Piesele au ajuns la locul lor */
   onSettled: (step: LanternStep) => void;
+  /** Ce e prins de corp și pleacă odată cu el, în coordonatele lanternei */
+  children?: ReactNode;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const shell = useRef<Group>(null);
@@ -275,6 +283,13 @@ export default memo(function Lantern3D({ step, ledMax, ohms, current, pressed, c
   const loops = useRef(new Map<PieceId, Group>());
   const now = useRef<number | null>(null);
   const linkMeshes = useRef(new Map<LinkId, Mesh>());
+  const spin = useRef<Group>(null);
+  useCalm(reversed ? 1 : 0, (half) => {
+    if (!spin.current) return;
+    // Se ridică puțin cât se întoarce, ca picioarele să treacă peste capete.
+    spin.current.rotation.y = Math.PI * MathUtils.smoothstep(half, 0, 1);
+    spin.current.position.y = 0.35 * Math.sin(Math.PI * half);
+  });
   const links = useMemo(() => LINK_IDS.map((id) => ({ id, geometry: sweepGeometry(STEPS[id], SECTIONS[id].length) })), []);
   const cut = useMemo(cutGeometry, []);
   useEffect(() => () => {
@@ -351,11 +366,11 @@ export default memo(function Lantern3D({ step, ledMax, ohms, current, pressed, c
   return (
     <>
       <group ref={shell} quaternion={LANTERN_FRAME.turn}>
-        <Half half="low" />
+        <Half half="low" paint={paint} />
         <mesh ref={face} geometry={cut} position={[0, 0.001, 0]}>
           <meshStandardMaterial color="#f2c14e" roughness={0.7} side={DoubleSide} />
         </mesh>
-        <group ref={lid}><Half half="up" /></group>
+        <group ref={lid}><Half half="up" paint={paint} />{children}</group>
       </group>
 
       <group ref={pieceRef("cells")}>
@@ -371,7 +386,7 @@ export default memo(function Lantern3D({ step, ledMax, ohms, current, pressed, c
         <group ref={loopRef("res")}><Loops at={[[-SIDE_REACH, 0, 0], [SIDE_REACH, 0, 0]]} /></group>
       </group>
       <group ref={pieceRef("led")}>
-        <Led3D variant="B" currentA={current} maxA={ledMax} reach={LED_REACH} />
+        <group ref={spin}><Led3D variant="B" color={ledColor} currentA={current} maxA={ledMax} reach={LED_REACH} /></group>
         <group ref={loopRef("led")}><Loops at={[[-LED_REACH, TERMINAL_Y, 0], [LED_REACH, TERMINAL_Y, 0]]} /></group>
       </group>
 

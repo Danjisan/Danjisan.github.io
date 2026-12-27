@@ -1,14 +1,15 @@
 import { useEffect, useRef, type RefObject } from "react";
-import type { PerspectiveCamera, Vector3 } from "three";
+import type { Matrix4, PerspectiveCamera, Vector3 } from "three";
 import type { CircuitEdge, CircuitTerminalRef } from "../circuit/types";
-import { BODIES, TERMINALS, TERMINAL_Y, terminalAt, terminalKey, type PartId, type Terminal } from "./layout";
+import { BODIES, TERMINALS, TERMINAL_Y, terminalAt, terminalKey, type Terminal } from "./layout";
 import { FINGER_OFFSET, PICK_RADIUS, TAP_SLOP, WIRE_RADIUS, distanceToPath, nearest } from "./picking";
 import { applyView, onPlane, rayAt, rotateView, toScreen, zoomView, type Insets, type ScreenPoint, type Size, type View } from "./view";
 import { canConnect, clipsOn, otherEnd, type TerminalLookup, type WireEnd, type WireShape } from "./wires";
 
 /**
  * Toate gesturile de pe masă. Contează unde începe gestul: pe un capăt sau clește = fir, pe piesă = piesa,
- * pe gol = camera. Cât ții un fir, camera stă.
+ * pe gol = camera. Cât ții un fir, camera stă. Camera merge ca la fasole: un deget sau butonul stâng rotește,
+ * două degete sau butonul drept mută.
  */
 
 /** Firul ținut acum în mână */
@@ -22,6 +23,13 @@ export interface WireDrag {
   target: CircuitTerminalRef | null;
 }
 
+/** Cutia în care se poate atinge o piesă; `toLocal` = de pe masă în axele piesei, când e rotită. */
+export interface Body {
+  min: Vector3;
+  max: Vector3;
+  toLocal?: Matrix4;
+}
+
 interface Options {
   surface: RefObject<HTMLElement | null>;
   camera: PerspectiveCamera;
@@ -33,7 +41,11 @@ interface Options {
   /** Capetele de pe masă; lipsesc = cele din proba 1 */
   terminals?: readonly Terminal[];
   /** Corpurile pieselor de pe masă; lipsesc = cele din proba 1 */
-  bodies?: Partial<typeof BODIES>;
+  bodies?: Record<string, Body>;
+  /** Ce trebuie să încapă pe ecran la zoom 1 */
+  fit?: Size["fit"];
+  /** Cât se poate plimba și depărta camera */
+  roam?: Size["roam"];
   /** Firele care nu se pot muta; dintr-un capăt al lor pornește un fir nou */
   locked?: ReadonlySet<string>;
   /** Cât acoperă interfața; lipsește = ca în probele 1–3 */
@@ -47,17 +59,23 @@ interface Options {
   onDrop: (drag: WireDrag) => void;
   onTapTerminal: (terminal: CircuitTerminalRef) => void;
   onTapWire: (id: string) => void;
-  onTapPart: (part: PartId) => void;
+  onTapPart: (part: string) => void;
+  /** Piesa trasă și locul de pe masă de sub ea; `null` = gestul s-a pierdut. Lipsește = piesele stau fixe. */
+  onMovePart?: (part: string, to: Vector3 | null) => void;
+  onDropPart?: (part: string, to: Vector3) => void;
   onTapTable: () => void;
 }
 
 type Gesture =
   | { kind: "wire"; id: number; start: ScreenPoint; time: number; touch: boolean; moved: boolean; fixed: CircuitTerminalRef; moving?: WireDrag["moving"]; drag: WireDrag | null; tap: () => void }
-  | { kind: "tap"; id: number; start: ScreenPoint; last: ScreenPoint; turns: boolean; moved: boolean; tap: () => void }
+  | { kind: "tap"; id: number; start: ScreenPoint; last: ScreenPoint; turns: boolean; pans?: boolean; moved: boolean; tap: () => void }
+  | { kind: "part"; id: number; start: ScreenPoint; touch: boolean; moved: boolean; part: string; tap: () => void }
   | { kind: "pinch" };
 
 /** Dacă al doilea deget vine imediat, primul nu voia un fir, ci să apropie masa. */
 const PINCH_GRACE_MS = 220;
+/** Pe corpul unei piese care se poate muta, capetele câștigă doar de foarte aproape: altfel piesele mici nu s-ar mai putea apuca. */
+const ON_BODY_RADIUS = 14;
 /** Înălțimea la care stă cleștele purtat prin aer */
 const CARRY_Y = 0.3;
 
@@ -74,7 +92,7 @@ export function useTableGestures(options: Options) {
     const pointers = new Map<number, ScreenPoint>();
     let gesture: Gesture | null = null;
 
-    const size = (): Size => ({ width: element.clientWidth, height: element.clientHeight, insets: latest.current.insets?.current });
+    const size = (): Size => ({ width: element.clientWidth, height: element.clientHeight, insets: latest.current.insets?.current, fit: latest.current.fit, roam: latest.current.roam });
     const pointOf = (e: MouseEvent): ScreenPoint => {
       const rect = element.getBoundingClientRect();
       return { x: e.clientX - rect.left, y: e.clientY - rect.top };
@@ -83,16 +101,18 @@ export function useTableGestures(options: Options) {
 
     const cancel = () => {
       if (gesture?.kind === "wire" && gesture.drag) latest.current.onDrag(null);
+      if (gesture?.kind === "part" && gesture.moved) latest.current.onMovePart?.(gesture.part, null);
       gesture = null;
     };
 
-    const partUnder = (at: ScreenPoint): PartId | null => {
+    const partUnder = (at: ScreenPoint): string | null => {
       const ray = rayAt(at, latest.current.camera, size());
-      let best: PartId | null = null;
+      let best: string | null = null;
       let bestDistance = Infinity;
-      for (const [id, { min, max }] of Object.entries(latest.current.bodies ?? BODIES) as [PartId, (typeof BODIES)[PartId]][]) {
-        const hit = ray.intersectBox({ min, max } as Parameters<typeof ray.intersectBox>[0], min.clone());
-        const d = hit?.distanceTo(ray.origin) ?? Infinity;
+      for (const [id, { min, max, toLocal }] of Object.entries<Body>(latest.current.bodies ?? BODIES)) {
+        const seen = toLocal ? ray.clone().applyMatrix4(toLocal) : ray;
+        const hit = seen.intersectBox({ min, max } as Parameters<typeof ray.intersectBox>[0], min.clone());
+        const d = hit?.distanceTo(seen.origin) ?? Infinity;
         if (d < bestDistance) {
           best = id;
           bestDistance = d;
@@ -102,14 +122,14 @@ export function useTableGestures(options: Options) {
     };
 
     const start = (e: PointerEvent, at: ScreenPoint): Gesture => {
-      const { edges, shapes, onTapTerminal, onTapWire, onTapPart, onTapTable, cameraOnly, loose, locked, terminals = TERMINALS, pickRadius = PICK_RADIUS } = latest.current;
+      const { edges, shapes, onTapTerminal, onTapWire, onTapPart, onTapTable, onMovePart, cameraOnly, loose, locked, terminals = TERMINALS, pickRadius = PICK_RADIUS } = latest.current;
       const tap = { kind: "tap", id: e.pointerId, start: at, last: at, moved: false } as const;
       if (cameraOnly) return { ...tap, turns: true, tap: onTapTable };
       const grips = shapes.filter((s) => (loose ? s.id === loose.id : !locked?.has(s.id))).flatMap((shape) =>
         (loose ? (["to"] as const) : (["from", "to"] as const)).map((end) => ({ screen: project(shape[end].grip), id: shape.id, end })),
       );
       const ends = terminals.map((terminal) => ({ screen: project(terminal.position), terminal }));
-      const hit = nearest<(typeof grips)[number] | (typeof ends)[number]>([...ends, ...grips], [at], pickRadius);
+      const hit = nearest<(typeof grips)[number] | (typeof ends)[number]>([...ends, ...grips], [at], onMovePart && partUnder(at) ? ON_BODY_RADIUS : pickRadius);
       const wire = { kind: "wire", id: e.pointerId, start: at, time: e.timeStamp, touch: e.pointerType !== "mouse", moved: false, drag: null } as const;
       const lift = (id: string, end: WireEnd) => {
         if (loose) return { fixed: loose.fixed };
@@ -133,6 +153,7 @@ export function useTableGestures(options: Options) {
       if (hit && lifted) return { ...wire, ...lifted, tap: () => onTapWire(hit.id) };
 
       const part = loose ? null : partUnder(at);
+      if (part && onMovePart) return { kind: "part", id: e.pointerId, start: at, touch: e.pointerType !== "mouse", moved: false, part, tap: () => onTapPart(part) };
       let closest: { id: string; distance: number } | null = null;
       for (const shape of shapes) {
         const distance = distanceToPath(shape.curve.getPoints(24).map(project), at);
@@ -161,8 +182,14 @@ export function useTableGestures(options: Options) {
       return { fixed: g.fixed, moving: g.moving, free, target };
     };
 
+    /** Locul de pe masă al piesei trase; pe telefon stă puțin deasupra degetului, ca să se vadă. */
+    const carryPart = (g: Extract<Gesture, { kind: "part" }>, at: ScreenPoint): Vector3 | null => {
+      const travelled = Math.hypot(at.x - g.start.x, at.y - g.start.y);
+      return onPlane({ x: at.x, y: at.y - (g.touch ? Math.min(FINGER_OFFSET, travelled) : 0) }, TERMINAL_Y, latest.current.camera, size());
+    };
+
     const onDown = (e: PointerEvent) => {
-      if (e.pointerType === "mouse" && e.button !== 0) return;
+      const side = e.pointerType === "mouse" && e.button !== 0;
       // Alegem după vederea de acum, nu după ultimul cadru desenat: pe un telefon lent, cadrul poate fi în urmă.
       applyView(latest.current.camera, latest.current.view.current, size());
       const at = pointOf(e);
@@ -178,7 +205,7 @@ export function useTableGestures(options: Options) {
         // Evenimentele sintetice din teste nu au un pointer activ de capturat.
       }
       if (pointers.size === 1) {
-        gesture = start(e, at);
+        gesture = side ? { kind: "tap", id: e.pointerId, start: at, last: at, turns: true, pans: true, moved: false, tap: () => {} } : start(e, at);
       } else if (pointers.size === 2) {
         if (gesture?.kind === "wire" && gesture.moved && e.timeStamp - gesture.time > PINCH_GRACE_MS) return;
         cancel();
@@ -212,8 +239,15 @@ export function useTableGestures(options: Options) {
       if (gesture.kind === "wire") {
         gesture.drag = carry(gesture, at);
         onDrag(gesture.drag);
+      } else if (gesture.kind === "part") {
+        const to = carryPart(gesture, at);
+        if (to) latest.current.onMovePart?.(gesture.part, to);
       } else {
-        if (gesture.turns) onView(rotateView(view.current, at.x - gesture.last.x, at.y - gesture.last.y, size()));
+        if (gesture.turns) {
+          onView(gesture.pans
+            ? zoomView(view.current, gesture.last, at, 1, size())
+            : rotateView(view.current, at.x - gesture.last.x, at.y - gesture.last.y, size()));
+        }
         gesture.last = at;
       }
     };
@@ -240,6 +274,10 @@ export function useTableGestures(options: Options) {
         const drag = carry(ended, at);
         latest.current.onDrag(null);
         if (drag) latest.current.onDrop(drag);
+      } else if (ended.kind === "part") {
+        const to = carryPart(ended, at);
+        if (to) latest.current.onDropPart?.(ended.part, to);
+        else latest.current.onMovePart?.(ended.part, null);
       }
     };
 
@@ -251,7 +289,7 @@ export function useTableGestures(options: Options) {
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      if (gesture?.kind === "wire") return;
+      if (gesture?.kind === "wire" || gesture?.kind === "part") return;
       const at = pointOf(e);
       const step = e.deltaY * (e.deltaMode === 1 ? 33 : 1) * (e.ctrlKey ? 0.01 : 0.0014);
       const factor = Math.exp(Math.min(0.3, Math.max(-0.3, step)));

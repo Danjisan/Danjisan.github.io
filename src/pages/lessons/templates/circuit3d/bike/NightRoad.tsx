@@ -1,6 +1,7 @@
-import { useMemo, useRef } from "react";
-import { MathUtils, Mesh, Object3D, Vector3, type Color, type Group, type HemisphereLight, type MeshStandardMaterial, type SpotLight } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, MathUtils, Object3D, Vector3, type HemisphereLight, type MeshBasicMaterial, type SpotLight } from "three";
 import { useSwitched } from "../calm";
+import Hedgehog from "../camp/Hedgehog";
 import { FrameRig, NIGHT, Pine, Stars, seeded, type Frame } from "../camp/night";
 import type { Insets } from "../view";
 import Bike3D, { BUTTON_AT, GLASS_AT } from "./Bike3D";
@@ -17,52 +18,6 @@ const LAMP = "#ffd894";
 const onBike = (p: Vector3) => p.clone().add(BIKE).applyAxisAngle(new Vector3(0, 1, 0), HEADING);
 export const ROAD_BUTTON = onBike(BUTTON_AT);
 
-/** Pe întuneric e doar o umbră; culorile lui apar odată cu lumina. */
-function Hedgehog({ lit }: { lit: boolean }) {
-  const body = useRef<Group>(null);
-  const colors = useRef<{ material: MeshStandardMaterial; full: Color }[]>([]);
-  useSwitched(lit ? 1 : 0, (level) => {
-    if (colors.current.length === 0) {
-      body.current?.traverse((o) => {
-        if (o instanceof Mesh) colors.current.push({ material: o.material, full: o.material.color.clone() });
-      });
-    }
-    for (const { material, full } of colors.current) material.color.copy(full).multiplyScalar(0.12 + 0.88 * level);
-  });
-  const spikes = useMemo(() => {
-    const random = seeded(31);
-    return Array.from({ length: 70 }, () => {
-      // Pe jumătatea de sus și din spate a corpului
-      const around = random() * Math.PI * 2;
-      const down = Math.acos(1 - random() * 0.95);
-      const out = new Vector3(Math.sin(down) * Math.cos(around), Math.cos(down), Math.sin(down) * Math.sin(around));
-      if (out.x < -0.55) out.x *= -0.6;
-      const o = new Object3D();
-      o.position.set(out.x * 0.3, 0.2 + out.y * 0.23, out.z * 0.22);
-      o.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), out.clone().add(new Vector3(0.5, 0.15, 0)).normalize());
-      return { position: o.position, quaternion: o.quaternion };
-    });
-  }, []);
-  return (
-    <group ref={body}>
-      <mesh position={[0, 0.2, 0]} scale={[0.33, 0.22, 0.23]}><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color="#6b4b35" roughness={1} /></mesh>
-      {spikes.map((s, i) => (
-        <mesh key={i} {...s}><coneGeometry args={[0.02, 0.15, 5]} /><meshStandardMaterial color={i % 3 ? "#8a6a4c" : "#d9c19c"} roughness={0.9} /></mesh>
-      ))}
-      {/* Botul, spre stânga */}
-      <mesh position={[-0.33, 0.15, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.12, 0.26, 16]} /><meshStandardMaterial color="#d8b48c" roughness={1} /></mesh>
-      <mesh position={[-0.46, 0.15, 0]}><sphereGeometry args={[0.03, 12, 8]} /><meshStandardMaterial color="#1c1a1a" roughness={0.4} /></mesh>
-      {[1, -1].map((side) => (
-        <group key={side}>
-          <mesh position={[-0.33, 0.22, side * 0.075]}><sphereGeometry args={[0.022, 10, 8]} /><meshStandardMaterial color="#15120f" roughness={0.2} /></mesh>
-          <mesh position={[-0.24, 0.31, side * 0.1]}><sphereGeometry args={[0.045, 12, 8]} /><meshStandardMaterial color="#c79b74" roughness={1} /></mesh>
-          {[-0.16, 0.16].map((x) => <mesh key={x} position={[x, 0.03, side * 0.1]}><sphereGeometry args={[0.045, 10, 8]} /><meshStandardMaterial color="#c79b74" roughness={1} /></mesh>)}
-        </group>
-      ))}
-    </group>
-  );
-}
-
 const PINES: { at: [number, number, number]; size: number }[] = (() => {
   const random = seeded(17);
   return Array.from({ length: 18 }, (_, i) => {
@@ -72,12 +27,30 @@ const PINES: { at: [number, number, number]; size: number }[] = (() => {
   });
 })();
 
+/** Întunericul din fața bicicletei: [cât de departe, cât acoperă]. Ariciul stă unde e negru de tot. */
+const DARK: [number, number][] = [[-0.3, 0], [-1.3, 0.55], [-2.5, 1], [-70, 1]];
+
+function darkGeometry(): BufferGeometry {
+  const position = DARK.flatMap(([z]) => [-60, 0, z, 60, 0, z]);
+  const color = DARK.flatMap(([, alpha]) => [0, 0, 0, alpha, 0, 0, 0, alpha]);
+  const index = DARK.slice(1).flatMap((_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]);
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
+  geometry.setAttribute("color", new Float32BufferAttribute(color, 4));
+  geometry.setIndex(index);
+  return geometry;
+}
+
 export default function NightRoad({ insets, lit, onFrame }: { insets: Insets; lit: boolean; onFrame?: () => void }) {
   const beam = useRef<SpotLight>(null);
   const sky = useRef<HemisphereLight>(null);
+  const dark = useRef<MeshBasicMaterial>(null);
   const aim = useMemo(() => new Object3D(), []);
+  const shade = useMemo(darkGeometry, []);
+  useEffect(() => () => shade.dispose(), [shade]);
   useSwitched(lit ? 1 : 0, (level) => {
     if (beam.current) beam.current.intensity = 42 * level;
+    if (dark.current) dark.current.opacity = 1 - level;
     if (sky.current) sky.current.intensity = 1.1 + 0.1 * level;
   });
   return (
@@ -91,6 +64,7 @@ export default function NightRoad({ insets, lit, onFrame }: { insets: Insets; li
       <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[120, 120]} /><meshStandardMaterial color="#3a6a4c" roughness={1} /></mesh>
       <group rotation={[0, HEADING, 0]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, -22]}><planeGeometry args={[2.5, 110]} /><meshStandardMaterial color="#8b7a62" roughness={1} /></mesh>
+        <mesh geometry={shade} position={[0, 0.02, 0]}><meshBasicMaterial ref={dark} vertexColors transparent depthWrite={false} side={DoubleSide} /></mesh>
         {PINES.map((p) => <Pine key={p.at[2]} {...p} />)}
         <group position={[0.35, 0.01, -3.5]} rotation={[0, 0.3, 0]} scale={1.15}><Hedgehog lit={lit} /></group>
         <group position={BIKE}>

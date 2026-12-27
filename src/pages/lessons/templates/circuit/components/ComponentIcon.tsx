@@ -22,6 +22,7 @@ const LED_COLORS = {
   yellow: { dome: "#facc15", edge: "#fef08a", base: "#a16207", shine: "#fefce8" },
   green: { dome: "#22c55e", edge: "#86efac", base: "#15803d", shine: "#dcfce7" },
   blue: { dome: "#3b82f6", edge: "#93c5fd", base: "#1d4ed8", shine: "#dbeafe" },
+  white: { dome: "#f1f5f9", edge: "#ffffff", base: "#94a3b8", shine: "#ffffff" },
 } as const;
 
 /** Codul culorilor pentru rezistoare: cifra → culoare. */

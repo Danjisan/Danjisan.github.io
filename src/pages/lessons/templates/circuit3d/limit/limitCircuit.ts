@@ -5,6 +5,7 @@ import type { CircuitEdge, CircuitNode } from "../../circuit/types";
 import { initialNodes } from "../layout";
 import { LOOP_WIRES, type BoardRun } from "../lamp/lampCircuit";
 import { lanternNodes } from "../lantern/lanternLayout";
+import { ledLight } from "../pieces/ledSpec";
 
 /** Circuitele lecției 5, calculate de simulator: LED fără rezistor, cu rezistor și cu potențiometru. */
 
@@ -56,4 +57,11 @@ function withPot(nodes: CircuitNode[], amount: number): LimitRun {
 
 export const runDimmer = (amount: number) => withPot(NODES, amount);
 /** Lanterna lui Andrei, cu butonul rotund în circuit */
-export const runLanternDimmer = (on: boolean, amount: number): number => (on ? withPot(lanternNodes(true), amount).ledCurrent : 0);
+export function runLanternDimmer(on: boolean, amount: number): number {
+  if (!on) return 0;
+  return withPot(lanternNodes(true), amount).ledCurrent;
+}
+
+/** Cât luminează lanterna, 0…1 */
+export const lanternLight = (on: boolean, amount: number): number =>
+  ledLight(runLanternDimmer(on, amount), LED_MAX_A).level / ledLight(runLanternDimmer(true, 1), LED_MAX_A).level;

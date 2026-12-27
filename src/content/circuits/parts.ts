@@ -20,7 +20,7 @@ export interface PartDef<T extends ComponentType = ComponentType> {
   label?: string;
   electrical?: Partial<ComponentElectricalByType[T]>;
   /** Culoarea LED-ului, pentru desen */
-  color?: "red" | "green" | "yellow" | "blue";
+  color?: "red" | "green" | "yellow" | "blue" | "white";
   price: number;
   /** Id-ul mini-lecției care o deblochează în atelier; lipsă = disponibilă de la început */
   unlock?: { after: string };
@@ -62,6 +62,14 @@ export const PARTS: AnyPart[] = [
     type: "led",
     label: "LED albastru",
     color: "blue",
+    electrical: { forward_voltage_v: 3 },
+    price: 2,
+  },
+  {
+    id: "led-white",
+    type: "led",
+    label: "LED alb",
+    color: "white",
     electrical: { forward_voltage_v: 3 },
     price: 2,
   },

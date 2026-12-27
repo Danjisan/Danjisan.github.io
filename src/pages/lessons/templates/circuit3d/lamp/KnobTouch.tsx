@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type PointerEvent, type Ref } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref } from "react";
 import { MathUtils } from "three";
 import { TAP_SLOP } from "../picking";
 
@@ -19,8 +19,39 @@ interface Drag {
   amount: number;
 }
 
-export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wide = false, amount, onChange }: { ref: Ref<HTMLDivElement>; label?: string; /** Inelul cuprinde o piesă mai mare decât butonul */ wide?: boolean; amount: number; onChange: (amount: number) => void }) {
+/** Unde încape nivelul: deasupra degetului sau, sub textul de sus, lângă el */
+interface Spot {
+  side: "up" | "left" | "right";
+  /** Cât se dă în lateral, ca să nu iasă din ecran */
+  shift: number;
+}
+const LEVEL = { width: 104, height: 84 };
+
+function spotFor(box: DOMRect): Spot {
+  const roof = document.querySelector(".scene-lesson-top")?.getBoundingClientRect().bottom ?? 0;
+  const x = box.left + box.width / 2;
+  if (box.top - roof < LEVEL.height) return { side: x > window.innerWidth / 2 ? "left" : "right", shift: 0 };
+  const room = LEVEL.width / 2 + 6;
+  return { side: "up", shift: MathUtils.clamp(x, room, window.innerWidth - room) - x };
+}
+
+/** Cât e dat butonul, arătat lângă deget cât timp îl ții: altfel degetul îl acoperă. */
+function Level({ amount, spot }: { amount: number; spot: Spot }) {
+  return (
+    <span className="c3d-level" data-side={spot.side} style={{ "--shift": `${spot.shift}px` } as CSSProperties} aria-hidden="true">
+      <svg viewBox="0 0 44 44" fill="none" strokeLinecap="round" strokeWidth="5">
+        <path d="M9.3 34.7A18 18 0 1 1 34.7 34.7" stroke="#e4e0ec" pathLength="100" />
+        {amount > 0.005 && <path d="M9.3 34.7A18 18 0 1 1 34.7 34.7" stroke="#e2662c" pathLength="100" strokeDasharray={`${amount * 100} 200`} />}
+        <path d="M22 22V11" stroke="#1d1730" strokeWidth="4" transform={`rotate(${(amount - 0.5) * 270} 22 22)`} />
+      </svg>
+      {Math.round(amount * 100)}%
+    </span>
+  );
+}
+
+export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wide = false, amount, onChange, onTap }: { ref: Ref<HTMLDivElement>; label?: string; /** Inelul cuprinde o piesă mai mare decât butonul */ wide?: boolean; amount: number; onChange: (amount: number) => void; /** Atins, fără să fie învârtit */ onTap?: () => void }) {
   const drag = useRef<Drag | null>(null);
+  const [spot, setSpot] = useState<Spot | null>(null);
   const set = (next: number) => onChange(MathUtils.clamp(next, 0, 1));
 
   const down = (e: PointerEvent<HTMLDivElement>) => {
@@ -28,6 +59,7 @@ export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wi
     const at = { x: e.clientX, y: e.clientY };
     drag.current = { center: { x: box.left + box.width / 2, y: box.top + box.height / 2 }, start: at, last: at, mode: null, amount };
     e.currentTarget.setPointerCapture(e.pointerId);
+    setSpot(spotFor(box));
   };
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -49,6 +81,7 @@ export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wi
   };
   const end = () => {
     drag.current = null;
+    setSpot(null);
   };
   const key = (e: KeyboardEvent) => {
     const step = { ArrowRight: 0.1, ArrowUp: 0.1, ArrowLeft: -0.1, ArrowDown: -0.1, Home: -1, End: 1 }[e.key];
@@ -69,7 +102,10 @@ export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wi
       aria-valuenow={Math.round(amount * 100)}
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={end}
+      onPointerUp={() => {
+        if (drag.current && !drag.current.mode) onTap?.();
+        end();
+      }}
       onPointerCancel={end}
       onKeyDown={key}
     >
@@ -77,6 +113,7 @@ export default function KnobTouch({ ref, label = "Butonul rotund al lămpii", wi
         <path d="M17.3 66.7A35 35 0 1 1 66.7 66.7" />
         <path d="M27.5 67.5 17 67l.5-10.5M56.5 67.5 67 67l-.5-10.5" />
       </svg>
+      {spot && <Level amount={amount} spot={spot} />}
     </div>
   );
 }

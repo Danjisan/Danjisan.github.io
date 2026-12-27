@@ -5,6 +5,7 @@ import {
   CustomBlending,
   DoubleSide,
   DstColorFactor,
+  OneFactor,
   ShaderMaterial,
   ZeroFactor,
 } from "three";
@@ -32,7 +33,13 @@ interface ShellLook {
 }
 
 /** Culorile în care se vede LED-ul; numele sunt cele din catalog. */
-export type LedColor = "red" | "yellow";
+export type LedColor = "red" | "yellow" | "green" | "blue" | "white";
+
+/** Lumina unei lanterne: pata de pe perete și sticla aprinsă */
+export interface Beam {
+  light: string;
+  glass: string;
+}
 
 type Rgb = [number, number, number];
 
@@ -47,9 +54,14 @@ export const LED_COLORS: Record<LedColor, {
   die: string;
   metal: string;
   lamp: string;
+  /** Printr-o lanternă */
+  beam: Beam;
 }> = {
-  red: { deep: [0.5, 0.004, 0.006], lit: [1, 0.05, 0.03], hot: [1, 0.24, 0.14], pool: [1.25, 0.2, 0.14], halo: "#ff1c10", die: "#ff4a30", metal: "#ff1808", lamp: "#ff2a1a" },
-  yellow: { tint: "#d99a10", deep: [0.55, 0.22, 0.006], lit: [1, 0.55, 0.04], hot: [1, 0.84, 0.36], pool: [1.35, 1, 0.4], halo: "#ffb22a", die: "#ffe08a", metal: "#ffa51f", lamp: "#ffb43a" },
+  red: { deep: [0.5, 0.004, 0.006], lit: [1, 0.05, 0.03], hot: [1, 0.24, 0.14], pool: [1.25, 0.2, 0.14], halo: "#ff1c10", die: "#ff4a30", metal: "#ff1808", lamp: "#ff2a1a", beam: { light: "#ff2a18", glass: "#ff5a45" } },
+  yellow: { tint: "#d99a10", deep: [0.55, 0.22, 0.006], lit: [1, 0.55, 0.04], hot: [1, 0.84, 0.36], pool: [1.35, 1, 0.4], halo: "#ffb22a", die: "#ffe08a", metal: "#ffa51f", lamp: "#ffb43a", beam: { light: "#ffb43a", glass: "#ffd37a" } },
+  green: { tint: "#17a34a", deep: [0.004, 0.32, 0.05], lit: [0.06, 0.95, 0.22], hot: [0.62, 1, 0.66], pool: [0.45, 1.3, 0.5], halo: "#2dff6a", die: "#a6ffbc", metal: "#18ff50", lamp: "#38ff6e", beam: { light: "#38ff66", glass: "#8dffab" } },
+  blue: { tint: "#2a5fd8", deep: [0.006, 0.06, 0.5], lit: [0.08, 0.36, 1], hot: [0.6, 0.8, 1], pool: [0.45, 0.75, 1.5], halo: "#3a80ff", die: "#b4d2ff", metal: "#2468ff", lamp: "#3f80ff", beam: { light: "#3a78ff", glass: "#8ab6ff" } },
+  white: { tint: "#b4c0c9", deep: [0.8, 0.86, 0.95], lit: [1, 1, 1], hot: [1, 1, 1], pool: [3, 3.1, 3.4], halo: "#eaf4ff", die: "#ffffff", metal: "#e8f2ff", lamp: "#f2f7ff", beam: { light: "#f4f8ff", glass: "#ffffff" } },
 };
 
 const LOOKS: Record<LedVariant, ShellLook> = {
@@ -162,6 +174,8 @@ export function shellMaterial(variant: LedVariant, shape: LedShape, color: LedCo
 
 /** Pata de lumină de pe masă: înmulțește culoarea lemnului, deci fibra se vede și culoarea rămâne curată. */
 export function poolMaterial(steps: boolean, color: LedColor): ShaderMaterial {
+  // Înmulțirea se oprește la 1, deci doar colorează. Lumina albă trebuie să deschidă lemnul: se adaugă peste el.
+  const brightens = color === "white";
   return new ShaderMaterial({
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -175,7 +189,7 @@ export function poolMaterial(steps: boolean, color: LedColor): ShaderMaterial {
         float r = clamp(1.0 - length(vUv - 0.5) * 2.0, 0.0, 1.0);
         float a = ${steps ? "(step(0.02, r) + step(0.35, r) + step(0.62, r)) / 3.0" : "r * r * (3.0 - 2.0 * r)"};
         vec3 light = mix(uLight, vec3(1.45, 0.3, 0.12), uOver);
-        gl_FragColor = vec4(mix(vec3(1.0), light, a * uStrength), 1.0);
+        gl_FragColor = vec4(mix(vec3(1.0), light, a * uStrength)${brightens ? " - 1.0" : ""}, 1.0);
       }
     `,
     transparent: true,
@@ -184,7 +198,7 @@ export function poolMaterial(steps: boolean, color: LedColor): ShaderMaterial {
     blending: CustomBlending,
     blendEquation: AddEquation,
     blendSrc: DstColorFactor,
-    blendDst: ZeroFactor,
+    blendDst: brightens ? OneFactor : ZeroFactor,
     uniforms: { uLight: { value: LED_COLORS[color].pool }, uStrength: { value: 0 }, uOver: { value: 0 } },
   });
 }

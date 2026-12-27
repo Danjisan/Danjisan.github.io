@@ -13,7 +13,6 @@ export const TERMINAL_Y = 0.16;
 export type PartId = "bat" | "sw" | "res" | "led";
 
 export interface Terminal extends CircuitTerminalRef {
-  nodeId: PartId;
   position: Vector3;
   /** Direcția (unghi în planul mesei) în care iese capătul din piesă */
   outward: number;

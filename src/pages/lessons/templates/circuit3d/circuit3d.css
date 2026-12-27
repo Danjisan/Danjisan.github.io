@@ -91,7 +91,7 @@
   pointer-events: auto;
 }
 
-.c3d .c3d-delete {
+.c3d-delete.c3d-delete {
   position: absolute;
   top: 0;
   left: 0;
@@ -345,12 +345,52 @@
   cursor: grab;
 }
 
-.c3d-knob svg {
+.c3d-knob > svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
   filter: drop-shadow(0 0 2px rgba(29, 23, 48, 0.8));
+}
+
+/* Nivelul butonului ținut cu degetul: stă lângă deget, nu sub el. */
+.c3d-level {
+  position: absolute;
+  bottom: calc(100% + 30px);
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 104px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 26px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(29, 23, 48, 0.3);
+  color: #1d1730;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(calc(-50% + var(--shift, 0px)));
+  pointer-events: none;
+}
+
+.c3d-level svg {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.c3d-level[data-side="left"],
+.c3d-level[data-side="right"] {
+  bottom: 50%;
+  left: calc(100% + 30px);
+  transform: translateY(50%);
+}
+
+.c3d-level[data-side="left"] {
+  right: calc(100% + 30px);
+  left: auto;
 }
 
 .c3d-knob--wide {
@@ -390,4 +430,73 @@
   .c3d-tag-word {
     display: none;
   }
+}
+
+/* Iconița de rotire stă lângă piesa aleasă și nu se mută când piesa se rotește. */
+.c3d-spin.c3d-spin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1d1730;
+  box-shadow: 0 4px 14px rgba(29, 23, 48, 0.25);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.c3d-spin.c3d-spin:active {
+  background: #ffcb3d;
+}
+
+/* Provocările de la lanterna ta: pe un singur rând, sub bulă. */
+.c3d-dares {
+  display: flex;
+  gap: 5px;
+  max-width: 26rem;
+}
+
+.c3d-dares.c3d-dares button {
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 0 6px;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(29, 23, 48, 0.2);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.c3d-dares.c3d-dares button[data-done="true"] {
+  background: #ffe08a;
+}
+
+.c3d-dares.c3d-dares button[aria-pressed="true"] {
+  background: #1d1730;
+  color: #fff;
+}
+
+/* Pe ecran lat bula stă în stânga mesei: provocările rămân sub ea, fără să acopere piesele. */
+@media (min-width: 600px) {
+  .c3d-dares {
+    flex-wrap: wrap;
+    width: 240px;
+  }
+
+  .c3d-dares.c3d-dares button {
+    flex: 1 0 40%;
+  }
+}
+
+.c3d-build {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-height: 56px;
 }

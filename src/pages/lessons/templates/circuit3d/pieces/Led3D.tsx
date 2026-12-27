@@ -115,9 +115,11 @@ export interface Led3DProps {
   burned?: boolean;
   /** Cât ies picioarele îndoite, până la capete; lipsește = picioare drepte, ca atunci când îl ții în mână */
   reach?: number;
+  /** Luminează și lucrurile din jur; costă, deci lipsește unde sunt multe LED-uri odată */
+  glow?: boolean;
 }
 
-export default memo(function Led3D({ variant, color = "red", currentA, maxA, burned = false, reach }: Led3DProps) {
+export default memo(function Led3D({ variant, color = "red", currentA, maxA, burned = false, reach, glow = true }: Led3DProps) {
   const shape = LED_SHAPES[variant];
   const spread = SPREAD[variant];
   const drawn = variant === "C";
@@ -227,7 +229,7 @@ export default memo(function Led3D({ variant, color = "red", currentA, maxA, bur
             <meshBasicMaterial color="#4a0d14" side={BackSide} />
           </mesh>
         ))}
-        <pointLight ref={lamp} position={[0, shape.height + 0.12, 0.25]} color={LED_COLORS[color].lamp} intensity={0} distance={4} decay={1.6} />
+        <pointLight visible={glow} ref={lamp} position={[0, shape.height + 0.12, 0.25]} color={LED_COLORS[color].lamp} intensity={0} distance={4} decay={1.6} />
       </group>
     </group>
   );

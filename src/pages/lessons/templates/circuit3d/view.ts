@@ -33,6 +33,14 @@ export interface View {
 
 export const START_VIEW: View = { azimuth: 0, elevation: deg(55), zoom: 1, x: 0, z: 0.04 };
 
+/** Până unde ajunge centrul vederii și cât de departe se poate depărta */
+export interface Roam {
+  x: number;
+  minZ: number;
+  maxZ: number;
+  maxZoom: number;
+}
+
 /** Cât acoperă textul și butoanele, sus și jos (px) */
 export interface Insets {
   top: number;
@@ -44,6 +52,10 @@ export interface Size {
   height: number;
   /** Lipsește = cât lasă liber probele 1–3 */
   insets?: Insets;
+  /** Ce trebuie să încapă la zoom 1; lipsește = masa cu patru piese */
+  fit?: readonly Vector3[];
+  /** Cât se poate plimba și depărta camera; lipsește = cât la masa cu patru piese */
+  roam?: Roam;
 }
 
 export interface ScreenPoint {
@@ -67,7 +79,9 @@ function backDirection(view: View): Vector3 {
 const insetsOf = ({ insets }: Size): Insets => insets ?? { top: INSET_TOP, bottom: INSET_BOTTOM };
 
 /** Distanța de la care toate piesele încap în zona liberă, din unghiul dat. */
-export function fitDistance(view: Pick<View, "azimuth" | "elevation">, size: Size): number {
+export function fitDistance(seen: Pick<View, "azimuth" | "elevation">, size: Size): number {
+  // Masa liberă e lungă: privită din lateral ar cere altă distanță și s-ar îndepărta singură când o răsucești.
+  const view = size.fit ? { ...seen, azimuth: 0 } : seen;
   const back = backDirection({ ...START_VIEW, ...view });
   const right = new Vector3(Math.cos(view.azimuth), 0, -Math.sin(view.azimuth));
   const up = new Vector3().crossVectors(back, right);
@@ -77,7 +91,7 @@ export function fitDistance(view: Pick<View, "azimuth" | "elevation">, size: Siz
   const halfHeight = Math.max(80, (size.height - top - bottom) / 2);
   const center = new Vector3(START_VIEW.x, TERMINAL_Y, START_VIEW.z);
   let distance = 0;
-  for (const point of FIT_POINTS) {
+  for (const point of size.fit ?? FIT_POINTS) {
     const p = point.clone().sub(center);
     const spread = Math.max(Math.abs(p.dot(right)) / halfWidth, Math.abs(p.dot(up)) / halfHeight);
     distance = Math.max(distance, spread * focal + p.dot(back));
@@ -117,12 +131,13 @@ export function onPlane(at: ScreenPoint, y: number, camera: PerspectiveCamera, s
   return rayAt(at, camera, size).intersectPlane(new Plane(new Vector3(0, 1, 0), -y), new Vector3());
 }
 
-export function clampView(view: View): View {
-  const { target } = LIMITS;
+const HOME_ROAM: Roam = { ...LIMITS.target, maxZoom: LIMITS.maxZoom };
+
+export function clampView(view: View, target = HOME_ROAM): View {
   return {
     azimuth: MathUtils.clamp(view.azimuth, -LIMITS.azimuth, LIMITS.azimuth),
     elevation: MathUtils.clamp(view.elevation, LIMITS.minElevation, LIMITS.maxElevation),
-    zoom: MathUtils.clamp(view.zoom, LIMITS.minZoom, LIMITS.maxZoom),
+    zoom: MathUtils.clamp(view.zoom, LIMITS.minZoom, target.maxZoom),
     x: MathUtils.clamp(view.x, -target.x, target.x),
     z: MathUtils.clamp(view.z, target.minZ, target.maxZ),
   };
@@ -131,20 +146,20 @@ export function clampView(view: View): View {
 /** Rotirea cu un deget, cu aceeași viteză ca la OrbitControls (deci ca la fasole). */
 export function rotateView(view: View, dx: number, dy: number, size: Size): View {
   const perPixel = (2 * Math.PI) / size.height;
-  return clampView({ ...view, azimuth: view.azimuth - dx * perPixel, elevation: view.elevation + dy * perPixel });
+  return clampView({ ...view, azimuth: view.azimuth - dx * perPixel, elevation: view.elevation + dy * perPixel }, size.roam);
 }
 
 const scratch = new PerspectiveCamera();
 
 /** Apropiere și deplasare: locul de pe masă aflat sub `from` ajunge sub `to`. */
 export function zoomView(view: View, from: ScreenPoint, to: ScreenPoint, factor: number, size: Size): View {
-  const next = clampView({ ...view, zoom: view.zoom * factor });
+  const next = clampView({ ...view, zoom: view.zoom * factor }, size.roam);
   applyView(scratch, view, size);
   const before = onPlane(from, TERMINAL_Y, scratch, size);
   applyView(scratch, next, size);
   const after = onPlane(to, TERMINAL_Y, scratch, size);
   if (!before || !after) return next;
-  return clampView({ ...next, x: next.x + before.x - after.x, z: next.z + before.z - after.z });
+  return clampView({ ...next, x: next.x + before.x - after.x, z: next.z + before.z - after.z }, size.roam);
 }
 
 export function isSameView(a: View, b: View): boolean {
