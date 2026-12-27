@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useCoachMark } from "../templates/circuit/hooks/useCoachMark";
 
 /** Cât stă fără să atingă nimic până îi arătăm butonul: poate s-a blocat */
-const IDLE_MS = 45_000;
+const IDLE_MS = 10_000;
 /** Pe ecranul de final, după ce a apucat să vadă ce a câștigat */
 const END_MS = 2_500;
 const SHOWN_MS = 10_000;
