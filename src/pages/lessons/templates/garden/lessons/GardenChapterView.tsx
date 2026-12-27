@@ -3,6 +3,7 @@ import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types
 import type { GardenChapter } from "../../../../../content/garden/chapters/types";
 import { useChapterProgress } from "../../circuit/hooks/useChapterProgress";
 import { lessonStatuses, STATUS_WORD } from "../../circuit/lessonStatus";
+import { loadHome } from "../home/homeStorage";
 import GardenLessonPlayer from "./GardenLessonPlayer";
 
 // Animația vine separat: cine nu o deschide nu o descarcă
@@ -14,13 +15,17 @@ interface GardenChapterViewProps {
   lessonId: string;
   userId: string | null;
   onProgressChange?: () => void;
+  /** Duce la plantatul din „Grădina mea” */
+  onPlant?: () => void;
 }
 
 /** Harta capitolului din grădină: aceeași logică și același aspect ca la circuite. */
-export default function GardenChapterView({ chapter, lessonId, userId, onProgressChange }: GardenChapterViewProps) {
+export default function GardenChapterView({ chapter, lessonId, userId, onProgressChange, onPlant }: GardenChapterViewProps) {
   const { done, loading, markDone } = useChapterProgress(lessonId, userId, onProgressChange);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [intro, setIntro] = useState<"unseen" | "open" | "seen">("unseen");
+  // Cine are deja o plantă acasă a trecut prin intro
+  const [planted] = useState(() => loadHome() !== null);
+  const [intro, setIntro] = useState<"unseen" | "open" | "seen">(planted ? "seen" : "unseen");
 
   const statuses = useMemo(() => lessonStatuses(chapter.lessons.map((l) => l.id), done), [chapter.lessons, done]);
 
@@ -28,8 +33,9 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
   const earnedXp = chapter.lessons.reduce((s, l) => s + (done.has(l.id) ? XP_BY_DIFFICULTY[l.difficulty] : 0), 0);
   /** Lecția de făcut acum; după ce le-a terminat pe toate, prima */
   const nextIndex = Math.max(0, chapter.lessons.findIndex((l) => !done.has(l.id)));
+  const beginner = !loading && done.size === 0 && !planted;
   // Cine abia începe vede întâi intro-ul, o singură dată
-  const openLesson = (i: number) => (!loading && done.size === 0 && intro === "unseen" ? setIntro("open") : setOpenIndex(i));
+  const openLesson = (i: number) => (beginner && intro === "unseen" ? setIntro("open") : setOpenIndex(i));
   const open = openIndex !== null ? chapter.lessons[openIndex] : null;
 
   return (
@@ -93,6 +99,7 @@ export default function GardenChapterView({ chapter, lessonId, userId, onProgres
         <Suspense fallback={null}>
           <FasoleIntro
             onExit={() => setIntro("seen")}
+            onPlant={beginner ? onPlant : undefined}
             onStart={() => {
               setIntro("seen");
               setOpenIndex(nextIndex);

@@ -6,8 +6,11 @@ import HomeBean from "./HomeBean";
 import { loadHome } from "./homeStorage";
 
 /** Intrarea în „Grădina mea”: planta de acasă se deschide pe tot ecranul. */
-export default function HomeGarden() {
-  const [open, setOpen] = useState<"saved" | "new" | null>(null);
+export default function HomeGarden({ startOpen = false }: {
+  /** Vine din intro, gata să planteze */
+  startOpen?: boolean;
+}) {
+  const [open, setOpen] = useState<"saved" | "new" | null>(startOpen ? "saved" : null);
   const saved = open ? null : loadHome();
   const close = () => setOpen(null);
   return (

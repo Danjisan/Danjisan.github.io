@@ -6,5 +6,5 @@ export default function GardenProbe() {
   const navigate = useNavigate();
   const still = new URLSearchParams(window.location.search).get("t");
   const leave = () => navigate("/lectii");
-  return <FasoleIntro still={still === null ? undefined : Number(still)} onStart={leave} onExit={leave} />;
+  return <FasoleIntro still={still === null ? undefined : Number(still)} onStart={leave} onPlant={leave} onExit={leave} />;
 }

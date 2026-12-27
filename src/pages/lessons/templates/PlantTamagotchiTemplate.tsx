@@ -65,6 +65,8 @@ const GARDEN_MODES: { id: GardenMode; label: string; beta?: true }[] = [
  */
 export default function PlantTamagotchiTemplate(props: TemplateProps) {
   const [mode, setMode] = useState<GardenMode>("lessons");
+  /** A ales în intro să planteze direct */
+  const [planting, setPlanting] = useState(false);
   const [oldGarden, setOldGarden] = useState(false);
   return (
     <div className="garden-modes-shell">
@@ -75,7 +77,10 @@ export default function PlantTamagotchiTemplate(props: TemplateProps) {
             type="button"
             className="bean-lab-chip"
             aria-pressed={mode === m.id}
-            onClick={() => setMode(m.id)}
+            onClick={() => {
+              setPlanting(false);
+              setMode(m.id);
+            }}
           >
             {m.label}
             {m.beta && <span className="garden-beta">beta</span>}
@@ -88,12 +93,16 @@ export default function PlantTamagotchiTemplate(props: TemplateProps) {
           lessonId={props.lesson.id}
           userId={props.userId ?? null}
           onProgressChange={props.onProgressChange}
+          onPlant={() => {
+            setPlanting(true);
+            setMode("garden");
+          }}
         />
       )}
       {mode === "lab" && <BeanLab />}
       {mode === "garden" && (
         <>
-          <HomeGarden />
+          <HomeGarden startOpen={planting} />
           <button type="button" className="bean-lab-chip" aria-expanded={oldGarden} onClick={() => setOldGarden(!oldGarden)}>
             Grădina veche, cu cont
           </button>

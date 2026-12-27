@@ -14,11 +14,14 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 /**
  * Intro-ul capitolului: un bob devine grădină, în 25 de secunde.
+ * La final, sau după „Sari peste”, cine e la început alege: plantează direct ori învață întâi.
  * Cine a cerut mai puțină mișcare vede direct ultimul cadru, iar animația pornește doar dacă o cere.
  */
-export default function FasoleIntro({ onStart, onExit, still }: {
+export default function FasoleIntro({ onStart, onPlant, onExit, still }: {
   /** Deschide prima lecție */
   onStart: () => void;
+  /** Deschide plantatul în „Grădina mea”; fără el, intro-ul duce direct la lecție */
+  onPlant?: () => void;
   onExit: () => void;
   /** Oprește animația la o secundă anume, pentru potrivit cadrele */
   still?: number;
@@ -28,6 +31,9 @@ export default function FasoleIntro({ onStart, onExit, still }: {
   const day = useRef(1);
   const [frame, setFrame] = useState(0);
   const [ended, setEnded] = useState(false);
+  /** A sărit peste: întrebarea apare imediat, chiar dacă grădina încă se încarcă */
+  const [skipped, setSkipped] = useState(false);
+  const asking = onPlant !== undefined && (ended || skipped);
 
   // Scris direct în pagină, ca numărătoarea zilelor să nu redeseneze toată scena
   const showDay = useCallback((d: number) => {
@@ -40,6 +46,12 @@ export default function FasoleIntro({ onStart, onExit, still }: {
   }, []);
   const seek = (time: number) => {
     clock.current.time = time;
+    setSkipped(false);
+  };
+  const skip = () => {
+    if (!onPlant) return onStart();
+    seek(INTRO_END);
+    setSkipped(true);
   };
 
   return (
@@ -64,17 +76,32 @@ export default function FasoleIntro({ onStart, onExit, still }: {
           </Suspense>
         )}
         top={
-          <SceneBubble>
-            {INTRO_FRAMES[frame].text.map((line) => (
-              <span key={line} style={{ display: "block", textWrap: "balance" }}>
-                {line}
-              </span>
-            ))}
-            {ended && <strong style={{ display: "block" }}>Trage de imagine și uită-te în jur.</strong>}
-          </SceneBubble>
+          asking ? (
+            <SceneBubble key="question" question>
+              <strong>Cum vrei să începi?</strong>
+            </SceneBubble>
+          ) : (
+            <SceneBubble key="story">
+              {INTRO_FRAMES[frame].text.map((line) => (
+                <span key={line} style={{ display: "block", textWrap: "balance" }}>
+                  {line}
+                </span>
+              ))}
+              {ended && <strong style={{ display: "block" }}>Trage de imagine și uită-te în jur.</strong>}
+            </SceneBubble>
+          )
         }
         bottom={
-          ended ? (
+          asking ? (
+            <div className="scene-replies" role="group" aria-label="Cum vrei să începi?">
+              <button type="button" className="scene-reply" onClick={onPlant}>
+                Plantez o fasole acum
+              </button>
+              <button type="button" className="scene-reply" onClick={onStart}>
+                Învăț întâi despre ea
+              </button>
+            </div>
+          ) : ended ? (
             <div className="scene-row">
               <button type="button" className="scene-quiet" onClick={() => seek(0)}>
                 Vezi din nou
@@ -83,7 +110,7 @@ export default function FasoleIntro({ onStart, onExit, still }: {
             </div>
           ) : (
             <div className="scene-row">
-              <button type="button" className="scene-quiet" style={{ marginLeft: "auto" }} onClick={onStart}>
+              <button type="button" className="scene-quiet" style={{ marginLeft: "auto" }} onClick={skip}>
                 Sari peste
               </button>
             </div>
