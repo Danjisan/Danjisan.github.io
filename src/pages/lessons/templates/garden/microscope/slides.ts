@@ -91,15 +91,15 @@ function seedState(input: SlideInput): SeedState {
   };
 }
 
-/** Cât se poate muta centrul imaginii: [stânga-dreapta, în sus, în jos]. Unde desenul are o formă anume, mai puțin. */
+/** Cât se poate muta centrul imaginii: [stânga-dreapta, în sus, în jos]. Până la 140 e desen (`REACH`); la frunză, floare și nodozitate se poate ieși puțin și pe lângă ele. */
 const ROOM: Record<MicroZone, Record<Magnification, [number, number, number]>> = {
-  seed: { 100: [70, 70, 70], 400: [70, 70, 70] },
-  root: { 100: [45, 70, 15], 400: [70, 70, 70] },
-  nodule: { 100: [30, 30, 30], 400: [70, 70, 70] },
-  leaf: { 100: [70, 15, 15], 400: [70, 45, 40] },
-  stomata: { 100: [70, 70, 70], 400: [70, 70, 70] },
-  flower: { 100: [70, 15, 15], 400: [65, 15, 70] },
-  pod: { 100: [70, 70, 70], 400: [70, 70, 70] },
+  seed: { 100: [140, 140, 140], 400: [140, 140, 140] },
+  root: { 100: [140, 140, 140], 400: [140, 140, 140] },
+  nodule: { 100: [70, 70, 70], 400: [140, 140, 140] },
+  leaf: { 100: [140, 60, 60], 400: [140, 90, 110] },
+  stomata: { 100: [140, 140, 140], 400: [140, 140, 140] },
+  flower: { 100: [140, 60, 60], 400: [140, 60, 140] },
+  pod: { 100: [140, 140, 140], 400: [140, 140, 140] },
 };
 
 /** Centrul cerut, ținut între marginile desenului. */

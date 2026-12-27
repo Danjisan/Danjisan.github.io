@@ -838,11 +838,10 @@
 /* Peste marginea de jos a lentilei */
 .scene-lens-row {
   position: relative;
-  margin-top: -50px;
+  margin-top: -38px;
   padding: 0 12px 6px;
   display: grid;
-  grid-auto-flow: dense;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   justify-items: center;
   pointer-events: none;
@@ -857,17 +856,21 @@
   white-space: nowrap;
 }
 
-/* Rămâne în dreapta și când lipsește mărirea dintre nume */
-.scene-lens-name.is-right {
-  grid-column: 3;
-}
-
+/* În colțul din dreapta jos al lentilei, unde cercul lasă loc: mijlocul imaginii rămâne liber */
 .scene-mag {
-  grid-column: 2;
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
   display: flex;
+  flex-direction: column;
   border-radius: 22px;
   background: var(--ink);
   box-shadow: 0 0 0 2px #fff;
+}
+
+/* Deasupra numelui plantei din dreapta */
+.scene-mag.is-raised {
+  bottom: 46px;
 }
 
 .scene-lesson .scene-mag button {
@@ -1290,6 +1293,11 @@
   .scene-lesson .scene-lens-back {
     top: 107px;
     right: 0;
+  }
+
+  /* Lângă săgeata de întoarcere, nu sub ea: pe înălțime nu încap amândouă */
+  .scene-mag {
+    right: 56px;
   }
 
   .scene-replies {

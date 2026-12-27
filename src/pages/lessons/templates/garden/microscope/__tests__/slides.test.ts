@@ -109,9 +109,18 @@ describe("microscopul — imaginile", () => {
       for (const mag of [100, 400] as const) {
         const xs = slideShapes(zone, mag, GOOD).flatMap((s) => (s.kind === "ellipse" ? [s.cx - s.rx, s.cx + s.rx] : s.points.map((p) => p[0])));
         const [side] = clampCentre(zone, mag, [999, 0]);
+        expect(side).toBeGreaterThanOrEqual(70);
         if (zone === "nodule" && mag === 100) continue; // nodozitatea întreagă are loc în lentilă
         expect(Math.max(...xs)).toBeGreaterThan(side + 95);
         expect(Math.min(...xs)).toBeLessThan(-side - 95);
+      }
+    }
+    // Pe verticală, unde țesutul sau pământul continuă dincolo de lentilă
+    for (const zone of ["seed", "root", "stomata", "pod"] as const) {
+      for (const mag of [100, 400] as const) {
+        const ys = slideShapes(zone, mag, GOOD).flatMap((s) => (s.kind === "ellipse" ? [s.cy - s.ry, s.cy + s.ry] : s.points.map((p) => p[1])));
+        expect(Math.min(...ys)).toBeLessThan(clampCentre(zone, mag, [0, -999])[1] - 95);
+        expect(Math.max(...ys)).toBeGreaterThan(clampCentre(zone, mag, [0, 999])[1] + 95);
       }
     }
     expect(clampCentre("seed", 100, [10, -5])).toEqual([10, -5]);

@@ -8,7 +8,7 @@ const SICK_WALL = "#7c6040";
 const NUCLEUS = "#8f7bb0";
 const WATER = "#9fd0ee";
 
-const MAX_HAIRS = 46;
+const MAX_HAIRS = 64;
 /** Celulele prinse în diviziune, din cele vreo 20 care se văd la ×400 */
 const MAX_DIVIDING = 9;
 
@@ -37,10 +37,15 @@ function rootTip(plant: number, vigor: number, moisture: number): Shape[] {
   if (moisture > 0.78) {
     shapes.push(band(-REACH, REACH, "#c4e2f3"));
   }
-  for (let k = 0; k < 60; k++) {
-    // Pe două coloane de fiecare parte: una lângă rădăcină, una mai departe
-    const cx = (k % 2 === 0 ? -1 : 1) * ((k % 4 < 2 ? 62 : 104) + r() * 36);
-    const cy = -REACH + (k / 60) * 310 + r() * 10;
+  const grains: Point[] = [];
+  // Patru coloane de fiecare parte a rădăcinii, apoi pământul de sub vârf
+  for (let k = 0; k < 192; k++) {
+    grains.push([(k % 2 === 0 ? -1 : 1) * (62 + 46 * (Math.floor(k / 2) % 4) + r() * 36), -REACH + (k / 192) * 2 * REACH + r() * 10]);
+  }
+  for (let k = 0; k < 18; k++) {
+    grains.push([((k % 3) - 1) * 40 + (r() - 0.5) * 16, 120 + Math.floor(k / 3) * 22 + r() * 10]);
+  }
+  for (const [k, [cx, cy]] of grains.entries()) {
     const size = 8 + r() * 9;
     const film = 4.5 * wet;
     if (wet > 0.1) {
@@ -58,7 +63,7 @@ function rootTip(plant: number, vigor: number, moisture: number): Shape[] {
   const hairs = rootHairs(vigor);
   for (let k = 0; k < MAX_HAIRS; k++) {
     const side = k % 2 === 0 ? -1 : 1;
-    const y = -170 + Math.floor(k / 2) * 7.4 + r() * 3;
+    const y = -237 + Math.floor(k / 2) * 7.4 + r() * 3;
     // Cei de lângă vârf abia au pornit
     const length = (14 + 34 * clamp01((8 - y) / 60)) * (0.8 + 0.4 * r());
     const bend = (r() - 0.5) * 16;
@@ -130,8 +135,8 @@ function rootDivision(plant: number, vigor: number): Shape[] {
   const size = 34;
   // Alte celule prinse în diviziune la fiecare plantă
   let seen = Math.floor(r() * 21);
-  for (let row = -5; row <= 5; row++) {
-    for (let col = -5; col <= 5; col++) {
+  for (let row = -7; row <= 7; row++) {
+    for (let col = -7; col <= 7; col++) {
       const cx = col * size + (row % 2) * 6;
       const cy = row * size;
       const j = () => (r() - 0.5) * 3;

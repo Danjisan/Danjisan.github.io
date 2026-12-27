@@ -42,7 +42,7 @@ export function leaf100(plant: number, chlorophyll: number): Shape[] {
     x += w;
   }
   for (let row = 0; row < 4; row++) {
-    for (let col = -10; col <= 10; col++) {
+    for (let col = -15; col <= 15; col++) {
       const cx = col * 17 + (row % 2) * 8.5 + (r() - 0.5) * 4;
       const cy = 2 + row * 13 + (r() - 0.5) * 3;
       const rx = 6 + r() * 2;
@@ -71,7 +71,7 @@ export function leaf100(plant: number, chlorophyll: number): Shape[] {
     shapes.push({ kind: "poly", points: box(r, x + 0.8, 52, w - 1.6, 10, 0.6), fill: EPIDERMIS, stroke: WALL, width: 0.8 });
     x += w;
   }
-  for (const x of [-116, 8, 96]) for (const side of [-1, 1]) {
+  for (const x of [-208, -116, 8, 96, 190]) for (const side of [-1, 1]) {
     shapes.push({ kind: "ellipse", cx: x + side * 3.6, cy: 55, rx: 3.4, ry: 2.4, rot: 0, fill: "#d3e2b6", stroke: WALL, width: 0.6 });
   }
   return shapes;
@@ -92,9 +92,12 @@ export function leaf400(plant: number, chlorophyll: number, water: number): Shap
   const shrink = 1 - 0.34 * clamp01((0.85 - water) / 0.75);
 
   // Deasupra e pielița transparentă, dedesubt celulele rotunde, cu aer între ele
-  for (let i = -3; i <= 3; i++) {
+  for (let i = -4; i <= 4; i++) {
     shapes.push({ kind: "poly", points: box(r, i * 70 - 34, -152, 68, 54, 2), fill: EPIDERMIS, stroke: WALL, width: 2.2 });
-    const [cx, cy] = [i * 60 + (r() - 0.5) * 8, 124 + (r() - 0.5) * 8];
+  }
+  for (let n = 0; n < 27; n++) {
+    const row = Math.floor(n / 9);
+    const [cx, cy] = [((n % 9) - 4) * 60 + (row % 2) * 30 + (r() - 0.5) * 8, 124 + row * 48 + (r() - 0.5) * 8];
     shapes.push({ kind: "ellipse", cx, cy, rx: 26, ry: 22, rot: r() * 40, fill: CELL, stroke: WALL, width: 2.2 });
     for (let k = 0; k < 8; k++) {
       const a = (2 * Math.PI * (k + r() * 0.5)) / 8;
@@ -102,7 +105,7 @@ export function leaf400(plant: number, chlorophyll: number, water: number): Shap
       shapes.push({ kind: "ellipse", cx: cx + Math.cos(a) * 18, cy: cy + Math.sin(a) * 14, rx: 6, ry: 4, rot: (a * 180) / Math.PI + 90, fill, stroke, width: 0.7 });
     }
   }
-  for (let i = -3; i <= 3; i++) {
+  for (let i = -5; i <= 5; i++) {
     const x0 = i * 56 - 25;
     const w = 50;
     const mid = x0 + w / 2;

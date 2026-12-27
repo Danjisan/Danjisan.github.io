@@ -42,7 +42,7 @@ function pollenOnStigma(plant: number, quality: number): Shape[] {
   const r = random(`pollen-400-${plant}`);
   const shapes: Shape[] = [];
   const surface = (x: number) => 7 * Math.sin(x / 30);
-  for (let row = 5; row >= 0; row--) {
+  for (let row = 8; row >= 0; row--) {
     for (let x = -REACH + (row % 2) * 9; x < REACH; x += 18) {
       const top = 28 + row * 26 + surface(x);
       shapes.push({ kind: "poly", points: box(r, x + 1, top, 16, 26, 1), fill: "#e4efc6", stroke: "#93ad6d", width: 1.2 });
@@ -51,8 +51,8 @@ function pollenOnStigma(plant: number, quality: number): Shape[] {
   }
   const alive = sproutedPollen(quality);
   const first = Math.floor(r() * GRAINS);
-  for (let k = 0; k < 17; k++) {
-    const x = -160 + k * 20 + (r() - 0.5) * 7;
+  for (let k = 0; k < 25; k++) {
+    const x = -240 + k * 20 + (r() - 0.5) * 7;
     const y = 8 + surface(x) - (k % 3 === 1 ? 22 : 0) - r() * 4;
     const length = 45 + r() * 50;
     const lean = (r() - 0.5) * 26;
@@ -80,7 +80,7 @@ function ovary(plant: number, quality: number): Shape[] {
   }
   const fertilised = fertilisedOvules(quality);
   const first = Math.floor(r() * 3);
-  [-124, -62, 0, 62, 124].forEach((place, k) => {
+  [-248, -186, -124, -62, 0, 62, 124, 186, 248].forEach((place, k) => {
     const x = place + (r() - 0.5) * 14;
     const good = (k + first) % 3 < fertilised;
     const size = (good ? 1 : 0.78) * (0.93 + 0.12 * r());
@@ -92,7 +92,7 @@ function ovary(plant: number, quality: number): Shape[] {
     shapes.push(layer(25, 27, good ? "#cfe59b" : "#e5e3c4", edge, 1.4), layer(19, 21, "none", inner, 1), layer(10, 13, good ? "#f4f8dc" : "#efeeda", inner, 0.9));
     if (!good) return;
     // Tubul de polen vine pe lângă perete și intră în ovul
-    shapes.push({ kind: "line", points: [[-REACH, -42 + k * 1.5], [x - 34, -40 + k * 1.5], [x - 27, -14], [x - 20, 10], [x - 8, 12]], stroke: TUBE, width: 1.8 });
+    shapes.push({ kind: "line", points: [[-REACH - 60, -43 + k], [x - 34, -41 + k], [x - 27, -14], [x - 20, 10], [x - 8, 12]], stroke: TUBE, width: 1.8 });
     shapes.push({ kind: "ellipse", cx: x - 4, cy: 10, rx: 3.6, ry: 3.6, rot: 0, fill: mix("#6f9a3a", "#4d7c2a", quality) });
   });
   return shapes;

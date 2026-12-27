@@ -81,7 +81,7 @@ export function seedSlide(plant: number, mag: Magnification, { starch, wet, dige
   }
   // Bacteriile care strică sămânța
   const b = random(`rot-${mag}-${plant}`);
-  const bacteria = rot > 0.03 ? Math.round((mag === 100 ? 480 : 270) * rot) : 0;
+  const bacteria = rot > 0.03 ? Math.round((mag === 100 ? 900 : 510) * rot) : 0;
   for (let k = 0; k < bacteria; k++) {
     const [length, width] = mag === 100 ? [1.8, 0.8] : [6.5, 2.6];
     shapes.push(rod((2 * b() - 1) * REACH, (2 * b() - 1) * REACH, length, b() * Math.PI, "#5d6b33", width));

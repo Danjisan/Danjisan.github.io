@@ -7,7 +7,7 @@ export type Magnification = 100 | 400;
 export type Point = [number, number];
 
 /** Până unde se desenează în fiecare parte: lentila arată 100, restul se descoperă când tragi de imagine. */
-export const REACH = 175;
+export const REACH = 240;
 
 export type Shape =
   | { kind: "poly"; points: Point[]; fill: string; stroke?: string; width?: number }

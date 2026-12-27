@@ -31,11 +31,8 @@ export default function SceneLens({ zone, views, onClose, zoom = zone !== "root"
             <SceneIcon name="back" />
           </button>
         )}
-      </div>
-      <div className="scene-lens-row">
-        {views[1] && <strong className="scene-lens-name">{views[0].label}</strong>}
         {zoom && (
-          <div className="scene-mag" role="group" aria-label="Mărire">
+          <div className={`scene-mag${views[1] ? " is-raised" : ""}`} role="group" aria-label="Mărire">
             {MAGNIFICATIONS.map((m) => (
               <button key={m} type="button" aria-pressed={mag === m} onClick={() => setMag(m)}>
                 ×{m}
@@ -43,8 +40,13 @@ export default function SceneLens({ zone, views, onClose, zoom = zone !== "root"
             ))}
           </div>
         )}
-        {views[1] && <strong className="scene-lens-name is-right">{views[1].label}</strong>}
       </div>
+      {views[1] && (
+        <div className="scene-lens-row">
+          <strong className="scene-lens-name">{views[0].label}</strong>
+          <strong className="scene-lens-name">{views[1].label}</strong>
+        </div>
+      )}
     </>
   );
 }
