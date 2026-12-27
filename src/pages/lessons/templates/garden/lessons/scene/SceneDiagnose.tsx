@@ -140,11 +140,7 @@ export default function SceneDiagnose({ step, nav, onCompleted, onNext }: SceneS
       );
     if (panel === "causes") {
       if (lastGuess && !causes.includes(lastGuess))
-        return (
-          <>
-            <strong>Nu pare asta.</strong> {CAUSES[lastGuess].check}
-          </>
-        );
+        return CAUSES[lastGuess].check;
       if (lastGuess) return <>Da, asta e una dintre cauze. <strong>Care e a doua?</strong></>;
       return (
         <strong>
@@ -268,6 +264,7 @@ export default function SceneDiagnose({ step, nav, onCompleted, onNext }: SceneS
   const text = bookOpen ? null : bubble();
   /** Bula întreabă care e cauza; după o încercare greșită explică */
   const asking = panel === "causes" && !found && (!lastGuess || causes.includes(lastGuess));
+  const answer = lastGuess && !ended && (found || panel === "causes") && { text: CAUSES[lastGuess].label, correct: causes.includes(lastGuess) };
   return (
     <SceneShell
       nav={nav}
@@ -297,7 +294,7 @@ export default function SceneDiagnose({ step, nav, onCompleted, onNext }: SceneS
           </>
         )
       }
-      top={running ? <SceneDay day={day} /> : bookAside ? book : text && <SceneBubble question={asking}>{text}</SceneBubble>}
+      top={running ? <SceneDay day={day} /> : bookAside ? book : text && <SceneBubble question={asking} answer={answer || undefined}>{text}</SceneBubble>}
       bottom={bottom()}
     />
   );

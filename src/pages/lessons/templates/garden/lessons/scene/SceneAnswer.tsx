@@ -1,12 +1,20 @@
 import SceneIcon from "./SceneIcon";
 
-/** Răspunsul ales rămâne pe ecran cât citești explicația. */
-export default function SceneAnswer({ text, correct }: { text: string; correct: boolean }) {
+/** Răspunsul ales de elev */
+export interface GivenAnswer {
+  text: string;
+  correct: boolean;
+}
+
+/** Verdictul, în capul bulei: rămâne cât citești explicația și lasă scena la vedere. */
+export default function SceneAnswer({ text, correct }: GivenAnswer) {
   return (
-    <p className={`scene-answer${correct ? "" : " is-wrong"}`}>
-      <span className="scene-sr">Răspunsul tău{correct ? ", corect" : ", greșit"}:</span>
-      {text}
-      <SceneIcon name={correct ? "check" : "close"} />
-    </p>
+    <div className={`scene-answer${correct ? "" : " is-wrong"}`}>
+      <span className="scene-answer-mark">
+        <SceneIcon name={correct ? "check" : "close"} />
+      </span>
+      <span className="scene-answer-word">{correct ? "Corect!" : "Nu e corect"}</span>
+      <span className="scene-answer-given">Ai răspuns: „{text.replace(/\.$/, "")}”</span>
+    </div>
   );
 }

@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import type { MiniLessonPlayerProps } from "../../circuit/components/MiniLessonPlayer";
-import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
@@ -220,7 +219,7 @@ export default function LimitLesson({ lesson, alreadyDone, onFinish, onExit, onN
             </button>
           )
         }
-        top={<SceneBubble question={phase === "ask"}>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask"} answer={phase === "burn" && burned && chosen !== null && OPTIONS[chosen]}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "ask" && (
@@ -232,7 +231,6 @@ export default function LimitLesson({ lesson, alreadyDone, onFinish, onExit, onN
                 }}
               />
             )}
-            {phase === "burn" && burned && chosen !== null && <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />}
             {phase === "burn" && burned && <SceneNext onClick={() => open(1)} />}
             {phase === "fix" && held && <SceneNext onClick={() => open(2)} />}
             {phase === "pot" && turned && <SceneNext label="Deschide-l" onClick={() => travel("inside")} />}

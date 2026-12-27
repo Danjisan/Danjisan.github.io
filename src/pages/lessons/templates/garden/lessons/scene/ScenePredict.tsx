@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import type { PredictStep } from "../../../../../../content/garden/chapters/types";
 import { dayToHour } from "../labSetup";
 import { useStepLab } from "../useStepLab";
-import SceneAnswer from "./SceneAnswer";
 import SceneBubble from "./SceneBubble";
 import SceneDay from "./SceneDay";
 import SceneLens, { LensCloser } from "./SceneLens";
@@ -74,14 +73,14 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
         running ? (
           <SceneDay day={day} />
         ) : (
-          <SceneBubble question={chosen === null}>
+          <SceneBubble question={chosen === null} answer={!whyOpen && option && { text: option.text, correct: option.correct === true }}>
             {whyOpen && scene.why ? (
               <>
                 {scene.why.text} <strong>{scene.why.strong}</strong>
               </>
             ) : option ? (
               <>
-                <strong>{option.correct ? "Exact!" : "Nu chiar."}</strong> {scene.explain}{" "}
+                {scene.explain}{" "}
                 {scene.why && <strong>{scene.why.invite}</strong>}
               </>
             ) : (
@@ -106,16 +105,13 @@ export default function ScenePredict({ step, nav, onCompleted, onNext }: SceneSt
           )}
           {running && <SceneTime lab={lab} from={step.lab.day} to={step.run_to_day} />}
           {whyOpen && <SceneNext onClick={onNext} />}
-          {done && !whyOpen && option && (
-            <>
-              <SceneAnswer text={option.text} correct={option.correct === true} />
-              <div className="scene-row">
-                <button type="button" className="scene-quiet" onClick={replay}>
-                  Vezi din nou
-                </button>
-                <SceneNext onClick={onNext} />
-              </div>
-            </>
+          {done && !whyOpen && (
+            <div className="scene-row">
+              <button type="button" className="scene-quiet" onClick={replay}>
+                Vezi din nou
+              </button>
+              <SceneNext onClick={onNext} />
+            </div>
           )}
         </>
       }

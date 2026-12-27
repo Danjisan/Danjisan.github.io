@@ -5,7 +5,6 @@ import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import type { MiniLessonPlayerProps } from "../../circuit/components/MiniLessonPlayer";
 import type { CircuitTerminalRef } from "../../circuit/types";
-import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
@@ -282,7 +281,7 @@ export default function LanternLesson({ lesson, alreadyDone, onFinish, onExit, o
             </button>
           )
         }
-        top={<SceneBubble question={phase === "ask" && still}>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask" && still} answer={pulling && loose !== null && !closedAgain && !wrong && chosen !== null && OPTIONS[chosen]}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "closed" && tried && <SceneNext label="Deschide lanterna" onClick={() => enter("cut")} />}
@@ -303,7 +302,6 @@ export default function LanternLesson({ lesson, alreadyDone, onFinish, onExit, o
                 }}
               />
             )}
-            {pulling && loose && !closedAgain && chosen !== null && <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />}
             {pulling && closedAgain && !loose && <SceneNext label="Strânge lanterna" onClick={() => open(2)} />}
             {phase === "lit" && <SceneNext onClick={() => open(STEPS)} />}
             {phase === "camp" && (

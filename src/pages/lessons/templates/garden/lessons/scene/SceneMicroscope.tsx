@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { MicroscopeStep } from "../../../../../../content/garden/chapters/types";
 import { useStepLab } from "../useStepLab";
-import SceneAnswer from "./SceneAnswer";
 import SceneBubble from "./SceneBubble";
 import SceneLens from "./SceneLens";
 import SceneNext from "./SceneNext";
@@ -46,11 +45,9 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
         )
       }
       top={
-        <SceneBubble question={open && !option}>
+        <SceneBubble question={open && !option} answer={option && { text: option.text, correct: option.correct === true }}>
           {option ? (
-            <>
-              <strong>{option.correct ? "Exact!" : "Nu chiar."}</strong> {scene.explain}
-            </>
+            scene.explain
           ) : open ? (
             <>
               {scene.lead} <strong>{scene.ask}</strong>
@@ -62,12 +59,9 @@ export default function SceneMicroscope({ step, nav, onCompleted, onNext }: Scen
       }
       bottom={
         option ? (
-          <>
-            <SceneAnswer text={option.text} correct={option.correct === true} />
-            <div className="scene-row">
-              <SceneNext onClick={onNext} />
-            </div>
-          </>
+          <div className="scene-row">
+            <SceneNext onClick={onNext} />
+          </div>
         ) : (
           open && <SceneReplies options={step.options} onChoose={setChosen} />
         )

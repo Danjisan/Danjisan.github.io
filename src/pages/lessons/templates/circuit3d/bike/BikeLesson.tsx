@@ -3,7 +3,6 @@ import { createPortal } from "react-dom";
 import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import type { MiniLessonPlayerProps } from "../../circuit/components/MiniLessonPlayer";
-import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
@@ -177,7 +176,7 @@ export default function BikeLesson({ lesson, alreadyDone, onFinish, onExit, onNe
             </button>
           )
         }
-        top={<SceneBubble question={phase === "ask"}>{TEXT[phase]}</SceneBubble>}
+        top={<SceneBubble question={phase === "ask"} answer={phase === "try" && !held && seen && reversed && chosen !== null && OPTIONS[chosen]}>{TEXT[phase]}</SceneBubble>}
         bottom={
           <>
             {phase === "ask" && (
@@ -195,7 +194,6 @@ export default function BikeLesson({ lesson, alreadyDone, onFinish, onExit, onNe
               </div>
             )}
             {phase === "meet" && turned && <SceneNext onClick={() => open(1)} />}
-            {phase === "try" && !held && seen && reversed && chosen !== null && <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />}
             {phase === "try" && !held && seen && <SceneNext onClick={() => open(2)} />}
             {phase === "night" && tried && <SceneNext label="Vezi circuitul" onClick={() => travel("fix")} />}
             {phase === "fix" && !held && !reversed && <SceneNext label="Înapoi la bicicletă" onClick={() => travel("ride")} />}

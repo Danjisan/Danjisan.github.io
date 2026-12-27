@@ -4,7 +4,6 @@ import { XP_BY_DIFFICULTY } from "../../../../../content/circuits/chapters/types
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import type { MiniLessonPlayerProps } from "../../circuit/components/MiniLessonPlayer";
 import type { CircuitEdge, CircuitTerminalRef } from "../../circuit/types";
-import SceneAnswer from "../../garden/lessons/scene/SceneAnswer";
 import SceneBubble from "../../garden/lessons/scene/SceneBubble";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
 import SceneNext from "../../garden/lessons/scene/SceneNext";
@@ -108,7 +107,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
     if (step === 1) {
       return chosen === null
         ? <>Lipsește firul dintre LED și baterie. <strong>Se aprinde LED-ul?</strong></>
-        : <><strong>{OPTIONS[chosen].correct ? "Exact!" : "Nu chiar."}</strong> Electronii nu au pe unde să ajungă de la − la LED, așa că nu pornesc deloc. <strong>Nici prin firele legate nu curge nimic.</strong></>;
+        : <>Electronii nu au pe unde să ajungă de la − la LED, așa că nu pornesc deloc. <strong>Nici prin firele legate nu curge nimic.</strong></>;
     }
     if (works && ahead) return <><strong>Așa e, circuitul nu era închis!</strong> Curentul nu avea pe unde să treacă. Acum l-ai închis tu, iar <strong>LED-ul luminează.</strong></>;
     if (works) return <>LED-ul luminează: drumul e complet. <strong>Electronii curg în același timp prin toate firele.</strong></>;
@@ -148,7 +147,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
             </button>
           )
         }
-        top={<SceneBubble question={asking}>{text()}</SceneBubble>}
+        top={<SceneBubble question={asking} answer={step === 1 && chosen !== null && OPTIONS[chosen]}>{text()}</SceneBubble>}
         bottom={
           <>
             {step === 0 && meet === "table" && <SceneNext label="Ia-o în mână" onClick={take} />}
@@ -163,10 +162,7 @@ export default function BatteryLesson({ lesson, alreadyDone, onFinish, onExit, o
             )}
             {asking && <SceneReplies options={OPTIONS} onChoose={setChosen} />}
             {step === 1 && chosen !== null && (
-              <>
-                <SceneAnswer text={OPTIONS[chosen].text} correct={OPTIONS[chosen].correct} />
-                <SceneNext label="Repară" onClick={() => open(2)} />
-              </>
+              <SceneNext label="Repară" onClick={() => open(2)} />
             )}
             {step === 2 && mine && !works && (
               <div className="scene-row">
