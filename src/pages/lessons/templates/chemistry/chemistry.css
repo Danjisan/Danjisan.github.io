@@ -1,0 +1,476 @@
+/* Laboratorul de chimie. Bula, progresul și butoanele vin din scene-lesson.css. */
+.chem {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+
+/* În lecții cadrul e o cutie pe ecranele mari; aici e tot ecranul */
+.chem .scene-lesson {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border-radius: 0;
+  background: #3f626d;
+}
+
+.chem .scene-bubble p {
+  color: var(--ink);
+}
+
+.chem-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Pericol: marginea ecranului se înroșește, textul rămâne pe alb */
+.chem-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 5px #c2321d, inset 0 0 60px 4px rgba(194, 50, 29, 0.6);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+
+.chem[data-danger="true"] .chem-stage::after {
+  opacity: 1;
+}
+
+/* Zonele de peste obiecte: nu se văd, doar pulsează când e nevoie */
+.chem-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 26px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.chem-spot:active {
+  cursor: grabbing;
+}
+
+.chem-spot:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+.chem-spot.is-hinted::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: inherit;
+  animation: chem-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes chem-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+.chem .chem-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 3px 11px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chem-level.is-hinted span {
+  display: inline-block;
+  animation: chem-lift 1.2s ease-in-out infinite;
+}
+
+@keyframes chem-lift {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.chem-readings {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 15px;
+}
+
+.chem-readings span {
+  padding: 4px 11px;
+  border-radius: 14px;
+  background: rgba(16, 34, 42, 0.78);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.chem-readings strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.chem-time {
+  width: 100%;
+  max-width: 560px;
+  height: 40px;
+  margin: 0 auto;
+  accent-color: #d61f7d;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.chem .chem-fps {
+  top: 50%;
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chem-spot.is-hinted::before,
+  .chem-level.is-hinted span {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+.chem .scene-lesson .scene-next {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ── La nivel de atomi ── */
+.chem[data-atoms="true"] .chem-stage {
+  background: linear-gradient(#24505f, #123444 45%, #0b2536);
+}
+
+.chem-lab {
+  position: absolute;
+  inset: 0;
+}
+
+/* Paharul, la aceeași clipă */
+.chem-lab.is-small {
+  inset: auto auto 0 12px;
+  width: 66px;
+  height: 66px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.chem-counts {
+  flex-wrap: wrap;
+}
+
+.chem-counts span[hidden] {
+  display: none;
+}
+
+/* Culorile sunt ale atomilor din scenă */
+.chem-counts span::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--atom);
+}
+
+.chem-counts .is-sodium { --atom: #a9a6bd; }
+.chem-counts .is-water { --atom: #e5483d; }
+.chem-counts .is-ion { --atom: #8f5cf2; }
+.chem-counts .is-hydroxide { --atom: #ff8a3c; }
+.chem-counts .is-hydrogen { --atom: #eef4f8; }
+
+.chem-scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+}
+
+.chem-scrub .scene-round {
+  flex: none;
+}
+
+.chem-scrub .chem-time {
+  max-width: none;
+}
+
+.chem .scene-row {
+  flex: none;
+}
+
+.chem .scene-quiet {
+  flex: none;
+  white-space: nowrap;
+}
+
+.chem-counts .is-electron { --atom: #6cc4ff; }
+.chem-counts .is-yellow { --atom: #ffcb2e; }
+.chem-counts .is-green { --atom: #6ee7a0; }
+
+.chem-counts .is-nucleus::before {
+  width: 15px;
+  height: 15px;
+  border: 3px solid #fff;
+  background: #b9b3d6;
+  vertical-align: -2px;
+}
+
+/* Schema ca în manual */
+.chem-scheme {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chem-scheme .is-sodium { --atom: #b9b3d6; --on-atom: #241f3a; }
+.chem-scheme .is-water { --atom: #e5483d; --on-atom: #fff; }
+.chem-scheme .is-hydrogen { --atom: #eef4f8; --on-atom: #31424d; }
+
+.chem-shell {
+  fill: rgba(255, 255, 255, 0.05);
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 0.06;
+}
+
+.chem-nucleus {
+  fill: var(--atom);
+}
+
+.chem-charge,
+.chem-name {
+  text-anchor: middle;
+}
+
+.chem-charge {
+  fill: var(--on-atom);
+  font-weight: 700;
+}
+
+.chem-name {
+  fill: #fff;
+  font-size: 1.2px;
+  font-weight: 500;
+}
+
+.chem-name-shells {
+  fill: #b7dcec;
+  font-size: 0.85px;
+  font-weight: 400;
+}
+
+.chem-electron { fill: #6cc4ff; }
+.chem-electron.is-from-sodium { fill: #ffcb2e; }
+.chem-electron.is-from-hydrogen { fill: #6ee7a0; }
+.chem-electron-glow { fill: rgba(255, 203, 46, 0.3); }
+
+.chem-gap {
+  fill: none;
+  stroke: #ffcb2e;
+  stroke-width: 0.07;
+  stroke-dasharray: 0.16 0.16;
+}
+
+.chem-gap.is-hydrogen { stroke: #6ee7a0; }
+.chem-gap.is-own { stroke: #6cc4ff; }
+
+/* Focul: treapta electronului și lumina */
+.chem-step {
+  fill: none;
+  stroke: rgba(255, 203, 46, 0.8);
+  stroke-width: 0.06;
+  stroke-dasharray: 0.3 0.3;
+}
+
+.chem-ray {
+  fill: none;
+  stroke: #ffdc5e;
+  stroke-width: 0.17;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Sarcina ionilor și atracția dintre ei */
+.chem-ion circle {
+  stroke: #12313f;
+  stroke-width: 0.08;
+}
+
+.chem-ion.is-plus circle { fill: #ff7d9c; }
+.chem-ion.is-minus circle { fill: #a9c4ff; }
+
+.chem-ion text {
+  fill: #241f3a;
+  font-size: 0.85px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.chem-pull,
+.chem-rising {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chem-pull {
+  stroke-width: 0.11;
+}
+
+/* Schemă / 3D la mijloc, zoom în dreapta */
+.chem-view {
+  position: absolute;
+  right: 12px;
+  left: 90px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.chem-switch {
+  display: flex;
+  padding: 3px;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.scene-lesson .chem-switch button {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 21px;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.scene-lesson .chem-switch button[aria-pressed="true"] {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Povestea are rândul ei, deasupra; dedesubt, felul de a o vedea și zoomul */
+.chem-switch.is-tales {
+  margin-right: 40px;
+}
+
+/* Pe ecranele late e loc: paharul mare, butoanele unul sub altul */
+.chem-zoom {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.chem .is-legend {
+  gap: 4px;
+  font-size: 13px;
+}
+
+.chem .is-legend span {
+  padding: 4px 8px;
+}
+
+@media (min-width: 640px) {
+  .chem-lab.is-small {
+    width: 108px;
+    height: 108px;
+  }
+
+  .chem-view {
+    left: 132px;
+  }
+
+  .chem-view {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chem-zoom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+  }
+}
+
+.chem-zoom .scene-round {
+  width: 42px;
+  height: 42px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.chem-zoom [hidden] {
+  display: none;
+}
+
+/* Telefon culcat: bula stă în stânga, deci paharul trece în dreapta, iar numărătoarea se strânge */
+@media (max-height: 500px) {
+  .chem-lab.is-small {
+    top: 60px;
+    right: 12px;
+    bottom: auto !important;
+    left: auto;
+  }
+
+  .chem-counts {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 4px;
+    font-size: 13px;
+  }
+
+  .chem-counts span {
+    padding: 2px 8px;
+  }
+
+  .scene-lesson .chem-switch button {
+    min-height: 28px;
+    font-size: 14px;
+  }
+
+  .chem-view {
+    left: 12px;
+    gap: 2px;
+  }
+
+  /* Legenda pe două rânduri, ca să rămână loc pentru cursorul de timp */
+  .chem .is-legend {
+    grid-template-columns: repeat(2, auto);
+  }
+}
