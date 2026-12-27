@@ -18,6 +18,25 @@
   background: var(--reply);
 }
 
+/* Timpul stă după o măsurătoare: de aici pornește iar */
+.scene-lesson .home-play.is-waiting {
+  box-shadow: 0 0 0 3px var(--ink);
+  animation: home-play-waiting 1.2s ease-in-out infinite;
+}
+
+@keyframes home-play-waiting {
+  50% {
+    box-shadow: 0 0 0 3px var(--ink), 0 0 0 11px color-mix(in srgb, var(--reply) 75%, transparent);
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-lesson .home-play.is-waiting {
+    animation: none;
+  }
+}
+
 .scene-lesson .home-play:disabled {
   background: #e4e1ea;
   cursor: default;

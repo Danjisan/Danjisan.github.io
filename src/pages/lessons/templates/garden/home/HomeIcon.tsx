@@ -58,8 +58,18 @@ const DRAWINGS = {
   ),
   finger: (
     <>
-      <path d="M19 30V8a5 5 0 0 1 10 0v22" fill="#f0c19c" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-      <path d="M4 30h40v13H4Z" fill="#7c573a" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" />
+      {/* Pământul, cu gropița în care intră arătătorul */}
+      <path d="M3 33h9c2 0 2 9 6.5 9s4.5-9 6.5-9h20v13H3Z" fill="#7c573a" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+      {/* Pumnul cu arătătorul întins în jos */}
+      <path
+        d="M14 9h19c4 0 6 3 6 7v5a3.5 3.5 0 0 1-6 2.5 3.5 3.5 0 0 1-5.5 1 3.5 3.5 0 0 1-5 0V35a4 4 0 0 1-8 0V22l-5-4c-3-3 0-6 3-5Z"
+        fill="#f0c19c"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path d="M22.5 24.5V18M28 24.5V18M33.5 23V17" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M13 2h21v7H13Z" fill="#7cc4f5" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
     </>
   ),
 };

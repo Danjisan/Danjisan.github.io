@@ -88,6 +88,8 @@ export default function HomePlant({ saved, onReplant, onExit }: {
   /** Ce s-a întâmplat după ultima ta acțiune; ține cât stă timpul pe loc */
   const [note, setNote] = useState<{ hour: number; text: string } | null>(null);
   const [tool, setTool] = useState<{ hour: number; id: Tool } | null>(null);
+  /** Ai măsurat ceva, iar timpul stă până apeși pe pornire: butonul ei iese în evidență */
+  const [waiting, setWaiting] = useState(false);
   const [menu, setMenu] = useState<Menu | null>(null);
   /** Ce parte a plantei e sub microscop */
   const [zone, setZone] = useState<MicroZone | null>(null);
@@ -128,12 +130,14 @@ export default function HomePlant({ saved, onReplant, onExit }: {
     setAlert(next);
     clock.setStopAt(next?.hour ?? LAST_HOUR);
     clock.setPlaying(true);
+    setWaiting(false);
     setMenu(null);
   };
 
   const drag = (to: number) => {
     touchScrub();
     clock.setPlaying(false);
+    setWaiting(false);
     setMenu(null);
     if (dragStop.current === undefined) {
       // Prin ce ai trăit deja tragi fără opriri; după moarte nu mai e nimic de văzut.
@@ -216,9 +220,14 @@ export default function HomePlant({ saved, onReplant, onExit }: {
     setGame({ ...game, actions: game.actions.filter((a) => a.at <= hour), harvest: crop });
   };
 
-  const pickTool = (id: Tool) => setTool(tool?.hour === hour && tool.id === id ? null : { hour, id });
+  // Când timpul fuge, o oră ține sub o secundă: îl oprim, ca să ai când citi ce ai măsurat.
+  const pickTool = (id: Tool) => {
+    clock.setPlaying(false);
+    setWaiting(true);
+    setTool(tool?.hour === hour && tool.id === id ? null : { hour, id });
+  };
 
-  // La viteză mică o oră ține 20 de minute, deci nota și citirea rămân cât vezi aceeași plantă.
+  // Nota și citirea rămân cât vezi aceeași plantă.
   const shownTool = tool?.hour === hour ? tool.id : null;
   const reading = (): TagLine[] => {
     if (hand.item === "water") return [{ text: `${poured} ml` }];
@@ -371,7 +380,7 @@ export default function HomePlant({ saved, onReplant, onExit }: {
               <div className="home-time">
                 <button
                   type="button"
-                  className="scene-round home-play"
+                  className={`scene-round home-play${waiting && !playing && !over ? " is-waiting" : ""}`}
                   aria-label={playing ? "Oprește timpul" : "Pornește timpul"}
                   disabled={over}
                   onClick={() => (playing ? clock.setPlaying(false) : play())}
