@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DirectionalLight, Matrix4, Vector3 } from "three";
 
 export interface Area {
   min: Vector3;
   max: Vector3;
-  /** La câte cadre se refac umbrele: se mișcă doar vântul, iar refăcute mereu costă cât desenul întreg */
-  shadowEvery: number;
 }
 
 /** De unde vine lumina: mereu din același loc, oricât de repede trece timpul. */
@@ -45,17 +43,13 @@ export default function SunLight({ area }: { area: () => Area }) {
     l.shadow.mapSize.setScalar(2048);
     l.shadow.normalBias = 0.006;
     l.shadow.bias = -0.0004;
-    l.shadow.autoUpdate = false;
     return l;
   }, []);
   const covered = useMemo<{ area: Area | null }>(() => ({ area: null }), []);
-  const tick = useRef(0);
   useEffect(() => () => light.dispose(), [light]);
   useFrame(() => {
     const now = area();
-    if (tick.current++ % now.shadowEvery === 0) light.shadow.needsUpdate = true;
     if (covered.area === now) return;
-    light.shadow.needsUpdate = true;
     covered.area = now;
     cover(light, now);
   });
