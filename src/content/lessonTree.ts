@@ -197,32 +197,13 @@ export function collectSlugs(nodes: TreeNode[], out: Set<string> = new Set()): S
   return out;
 }
 
+/** Pagina principală a Lumii Lecțiilor. Aici duce orice ieșire dintr-o lecție, nu în capitol. */
+export const LESSONS_WORLD_URL = "/lectii";
+
 export function subjectUrl(subjectId: string): string {
   return `/lectii?m=${subjectId}`;
 }
 
 export function chapterUrl(subjectId: string, chapterIds: string[]): string {
   return `/lectii/capitol/${[subjectId, ...chapterIds].join("/")}`;
-}
-
-/** Unde te întorci din lecție: capitolul care o conține, altfel materia (după `category`), altfel /lectii. */
-export function lessonBackUrl(slug: string, category?: string | null): string {
-  for (const subject of SUBJECTS) {
-    const ids = findChapterIds(subject.children, slug);
-    if (ids) return ids.length ? chapterUrl(subject.id, ids) : subjectUrl(subject.id);
-  }
-  const bySubject = SUBJECTS.find((s) => s.category === category);
-  return bySubject ? subjectUrl(bySubject.id) : "/lectii";
-}
-
-function findChapterIds(nodes: TreeNode[], slug: string): string[] | null {
-  for (const n of nodes) {
-    if (n.kind === "lesson") {
-      if (n.slug === slug) return [];
-    } else {
-      const inner = findChapterIds(n.children, slug);
-      if (inner) return [n.id, ...inner];
-    }
-  }
-  return null;
 }

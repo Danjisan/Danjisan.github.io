@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
-import { lessonBackUrl, withTreeTexts } from "../../content/lessonTree";
+import { LESSONS_WORLD_URL, withTreeTexts } from "../../content/lessonTree";
 import "../../styles/lesson-notes.css";
 import NotesButton from "./notes/NotesButton";
 import { NotesLessonContext } from "./notes/useLessonNotes";
@@ -10,11 +10,6 @@ import BacteriaViewerTemplate from "./templates/BacteriaViewerTemplate";
 import CircuitElectricTemplate from "./templates/CircuitElectricTemplate";
 import PlantTamagotchiTemplate from "./templates/PlantTamagotchiTemplate";
 import ChemistrySimTemplate from "./templates/ChemistrySimTemplate";
-
-/** Ținut în history state: pagina de unde ai intrat direct în lecție, ca „←” să te ducă înapoi acolo. */
-export interface LessonNavState {
-  backTo?: string;
-}
 
 interface Lesson {
   id: string;
@@ -32,8 +27,6 @@ export default function LessonPage() {
   const { slug } = useParams<{ slug: string }>();
   const { user, refreshProfile } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
-  const backTo = (location.state as LessonNavState | null)?.backTo;
 
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -93,7 +86,7 @@ export default function LessonPage() {
   if (loading) return <section className="page"><p>Se încarcă…</p></section>;
   if (!lesson) return (
     <section className="page">
-      <p>Lecția nu a fost găsită. <button className="btn-secondary" onClick={() => navigate("/lectii")}>Înapoi</button></p>
+      <p>Lecția nu a fost găsită. <button className="btn-secondary" onClick={() => navigate(LESSONS_WORLD_URL)}>Înapoi</button></p>
     </section>
   );
 
@@ -115,7 +108,7 @@ export default function LessonPage() {
   return (
     <section className="page lesson-page">
       <div className="lesson-page-nav">
-        <button className="btn-back" onClick={() => navigate(backTo ?? lessonBackUrl(lesson.slug, lesson.category))}>
+        <button className="btn-back" onClick={() => navigate(LESSONS_WORLD_URL)}>
           ← Lumea Lectiilor
         </button>
         <div className="lesson-page-completion">

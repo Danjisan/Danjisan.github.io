@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import {
   EXPERIENCES,
+  LESSONS_WORLD_URL,
   SUBJECTS,
   chapterUrl,
   collectSlugs,
@@ -39,8 +40,6 @@ type LessonState = "available" | "locked" | "completed";
 interface WorldNavState {
   fromHome?: boolean;
 }
-
-const HOME_URL = "/lectii";
 
 const DIFFICULTY_LABELS = ["", "Începător", "Elementar", "Mediu", "Avansat", "Expert"];
 
@@ -109,7 +108,7 @@ export default function LessonsWorldPage() {
   const fromHome = (location.state as WorldNavState | null)?.fromHome === true;
 
   if (inChapter && (!subject || !chapterPath || chapterPath.length === 0)) {
-    return <Navigate to={subject ? subjectUrl(subject.id) : HOME_URL} replace />;
+    return <Navigate to={subject ? subjectUrl(subject.id) : LESSONS_WORLD_URL} replace />;
   }
 
   const currentChapter = chapterPath?.at(-1);
@@ -273,7 +272,7 @@ export default function LessonsWorldPage() {
     if (chapterPath && chapterPath.length > 1) {
       return chapterUrl(subject!.id, chapterPath.slice(0, -1).map((c) => c.id));
     }
-    return fromHome ? HOME_URL : subjectUrl(subject!.id);
+    return fromHome ? LESSONS_WORLD_URL : subjectUrl(subject!.id);
   }
 
   return (
@@ -282,7 +281,7 @@ export default function LessonsWorldPage() {
         <div className="lessons-title-row">
           <h1>Lumea Lectiilor</h1>
           <Link
-            to={HOME_URL}
+            to={LESSONS_WORLD_URL}
             className={`world-home-btn ${isHome ? "active" : ""}`}
             aria-label="Toate materiile"
             aria-current={isHome ? "page" : undefined}
@@ -296,7 +295,7 @@ export default function LessonsWorldPage() {
 
       {!currentChapter && experiences.length > 0 && (
         <>
-          <ExperienceLinks experiences={experiences} backTo={location.pathname + location.search} />
+          <ExperienceLinks experiences={experiences} />
           <h2 className="world-section-title">Pe materii</h2>
         </>
       )}

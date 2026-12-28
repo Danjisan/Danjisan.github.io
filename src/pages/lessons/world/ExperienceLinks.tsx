@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import type { Experience } from "../../../content/lessonTree";
-import type { LessonNavState } from "../LessonPage";
 
 const STAGE_LABELS: Record<Experience["stage"], string> = {
   available: "Disponibil",
@@ -9,18 +8,15 @@ const STAGE_LABELS: Record<Experience["stage"], string> = {
 
 interface ExperienceLinksProps {
   experiences: (Experience & { completed: boolean })[];
-  /** Unde duce „←” din lecție */
-  backTo: string;
 }
 
 /** Butoane mari, un singur click până în experiență. */
-export default function ExperienceLinks({ experiences, backTo }: ExperienceLinksProps) {
-  const state: LessonNavState = { backTo };
+export default function ExperienceLinks({ experiences }: ExperienceLinksProps) {
   return (
     <ul className="experience-links" aria-label="Intră direct">
       {experiences.map((e) => (
         <li key={e.slug}>
-          <Link className="experience-link" to={`/lectii/${e.slug}`} state={state}>
+          <Link className="experience-link" to={`/lectii/${e.slug}`}>
             {/* Decorativă: titlul și rândul de sub ea spun același lucru */}
             <img className="experience-link-preview" src={e.preview} alt="" width={960} height={480} />
             <span className="experience-link-text">
