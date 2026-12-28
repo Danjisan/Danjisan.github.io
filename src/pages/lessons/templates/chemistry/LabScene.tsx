@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SceneCanvas from "../../../../components/media/SceneCanvas";
 import { Environment, Lightformer } from "@react-three/drei";
 import { BackSide, CanvasTexture, MathUtils, SRGBColorSpace, Vector3, type MeshBasicMaterial, type PerspectiveCamera, type Quaternion } from "three";
 import { prefersReducedMotion } from "../circuit3d/calm";
@@ -245,7 +246,7 @@ export default function LabScene({ view, orbit, setup, cut, turn, time, playing,
   children?: ReactNode;
 }) {
   return (
-    <Canvas camera={{ fov: FOV, near: 0.5, far: 260 }} dpr={[1, 2]} shadows="percentage" frameloop={fps ? "always" : "demand"}>
+    <SceneCanvas camera={{ fov: FOV, near: 0.5, far: 260 }} shadows="percentage" frameloop={fps ? "always" : "demand"}>
       <Rig view={view} orbit={orbit} insets={insets} setup={setup} time={time} playing={playing} reacting={reacting} onTick={onTick} />
       <Reflections />
       {fps && <FpsMeter output={fps} />}
@@ -264,6 +265,6 @@ export default function LabScene({ view, orbit, setup, cut, turn, time, playing,
       </group>
       {children}
       <Ready onReady={onReady} />
-    </Canvas>
+    </SceneCanvas>
   );
 }

@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { Html } from "@react-three/drei";
 import { Box3, Color, Plane, Vector3, type DirectionalLight, type HemisphereLight } from "three";
 import SceneIcon from "../lessons/scene/SceneIcon";
@@ -428,9 +429,8 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
   return (
     <div className="lab-scene" onPointerDown={dismissHint}>
       {/* `isolation`: etichetele din scenă (Html) rămân sub butoane și sub lentilă. */}
-      <Canvas
+      <SceneCanvas
         camera={{ position: [0.3, 0.3, 1.4], fov: FOV, near: 0.005, far: 20 }}
-        dpr={[1, 2]}
         style={{ isolation: "isolate" }}
         onPointerMissed={(e) => {
           if (e.type === "click") secondTap(e);
@@ -526,7 +526,7 @@ export default function LabScene({ pots, focus: requested, onFocus, daylight, mi
           tallInset={immersive?.bubbleAside ? STAKE_TALL : 0}
           onTakeOver={takeOver}
         />
-      </Canvas>
+      </SceneCanvas>
       {immersive ? (
         (manual || closeUp !== null || focus !== "all") && (
           <button type="button" className="scene-reframe" aria-label="Vezi toate plantele" style={{ top: immersive.insets.top }} onClick={() => pick("all")}>

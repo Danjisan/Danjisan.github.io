@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
-import { Canvas, invalidate } from "@react-three/fiber";
+import { invalidate } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { PerspectiveCamera, Vector3 } from "three";
 import type { CircuitTerminalRef } from "../../circuit/types";
 import Camp, { RADU_PAINT, type CampLight } from "../camp/Camp";
@@ -168,7 +169,7 @@ export default function OwnStage({ camera: table, insets: target, place, step, b
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {search && <NightSearch insets={target} beam={light.beam} level={light.level} aim={aim} onFind={onFind} />}
           {place === "camp" && <Camp insets={target} lit={ALL_LIT} andrei={ANDREI_DIM} own={light.beam} />}
@@ -198,7 +199,7 @@ export default function OwnStage({ camera: table, insets: target, place, step, b
               <Evening dark={evening} beam={light.beam} level={evening ? light.level : 0} />
             </>
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {search && <SearchTouch aim={aim} />}
       {table3d && signs && (

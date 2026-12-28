@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { PerspectiveCamera, Vector3 } from "three";
 import Camp, { type CampLight } from "../camp/Camp";
 import BoardParts from "../lamp/BoardParts";
@@ -108,7 +108,7 @@ export default function LimitStage({ camera: table, insets: target, place, on, r
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {place === "camp" ? (
             <Camp insets={target} lit={LIT} andrei={light} />
@@ -147,7 +147,7 @@ export default function LimitStage({ camera: table, insets: target, place, on, r
                 : <Switch3D variant="B" on={on} reach={SIDE_REACH} />}
             </BoardParts>
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {place === "burn" && targets.map((id) => (
         <button key={id} ref={tagRef(id)} type="button" className="c3d-press" aria-label={TARGETS[id].label} aria-pressed={id === "switch" ? on : undefined} onClick={() => onTap(id)} />

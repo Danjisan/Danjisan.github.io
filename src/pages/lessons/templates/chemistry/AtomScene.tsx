@@ -1,5 +1,6 @@
 import { useEffect, useMemo, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SceneCanvas from "../../../../components/media/SceneCanvas";
 import { MathUtils, Vector3, type PerspectiveCamera } from "three";
 import Atoms3D from "./Atoms3D";
 import Burst3D from "./Burst3D";
@@ -69,11 +70,11 @@ export default function AtomScene({ tale, setup, time, orbit, lens, insets, play
   onTick: (dt: number) => void;
 }) {
   return (
-    <Canvas camera={{ fov: FOV, near: 0.5, far: 300 }} dpr={[1, 2]} frameloop="demand">
+    <SceneCanvas camera={{ fov: FOV, near: 0.5, far: 300 }} frameloop="demand">
       <Rig tale={tale} setup={setup} time={time} orbit={orbit} lens={lens} insets={insets} playing={playing} onTick={onTick} />
       <hemisphereLight args={["#ffffff", "#4c7482", 2.2]} />
       <directionalLight position={[-6, 10, 12]} intensity={2.2} />
       {tale === "burst" ? <Burst3D time={time} /> : tale === "fire" ? <Fire3D time={time} /> : <Atoms3D setup={setup} time={time} />}
-    </Canvas>
+    </SceneCanvas>
   );
 }

@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "./SceneCanvas";
 import {
   Bounds,
   Center,
@@ -49,7 +49,7 @@ export default function ModelViewer3D({ src, settings }: ModelViewer3DProps) {
   );
 
   return (
-    <Canvas camera={{ position: cameraPosition, fov }} dpr={[1, 2]}>
+    <SceneCanvas camera={{ position: cameraPosition, fov }}>
       <ambientLight intensity={0.8} />
       <directionalLight position={[5, 6, 4]} intensity={1.4} />
       <directionalLight position={[-4, 2, -5]} intensity={0.5} />
@@ -76,6 +76,6 @@ export default function ModelViewer3D({ src, settings }: ModelViewer3DProps) {
         minDistance={minDistance}
         maxDistance={maxDistance}
       />
-    </Canvas>
+    </SceneCanvas>
   );
 }

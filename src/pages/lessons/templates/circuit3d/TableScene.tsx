@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SceneCanvas from "../../../../components/media/SceneCanvas";
 import type { Mesh, MeshBasicMaterial, PerspectiveCamera, Vector3 } from "three";
 import type { CircuitTerminalRef } from "../circuit/types";
 import Parts3D from "./Parts3D";
@@ -69,7 +70,7 @@ export default function TableScene({ camera, view, wires, selectedId, rings, tar
   const startKey = start && terminalKey(start);
 
   return (
-    <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={fps ? "always" : "demand"}>
+    <SceneCanvas camera={camera} shadows="percentage" frameloop={fps ? "always" : "demand"}>
       <color attach="background" args={[WOOD]} />
       <CameraRig view={view} onFrame={onFrame} />
       {fps && <FpsMeter output={fps} />}
@@ -84,6 +85,6 @@ export default function TableScene({ camera, view, wires, selectedId, rings, tar
         const mode = key === targetKey ? "target" : key === startKey ? "start" : rings.has(key) ? "open" : null;
         return mode && <Ring key={key} at={t.position} mode={mode} />;
       })}
-    </Canvas>
+    </SceneCanvas>
   );
 }

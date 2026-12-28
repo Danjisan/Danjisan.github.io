@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { PerspectiveCamera, type Vector3 } from "three";
 import type { CircuitTerminalRef } from "../../circuit/types";
 import Camp, { type CampLight } from "../camp/Camp";
@@ -148,7 +148,7 @@ export default function LanternStage({
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {camp ? (
             <Camp insets={target} lit={ANDREI} />
@@ -183,7 +183,7 @@ export default function LanternStage({
               {rings.map(({ t, mode }) => <Ring key={terminalKey(t)} at={t.position} mode={mode} />)}
             </>
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {callouts.map(({ id, label, side }) => (
         <span key={`${step}${id}`} ref={tagRef(id)} className={`c3d-callout c3d-callout--${side}`}>

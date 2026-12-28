@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { PerspectiveCamera, Vector3 } from "three";
 import Camp, { type CampLight } from "../camp/Camp";
 import { SIDE_REACH, SWITCH_AT } from "../layout";
@@ -126,7 +126,7 @@ export default function LampStage({ camera: table, insets: target, place, object
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {place === "camp" && <Camp insets={target} lit={LIT} />}
           {place === "tent" && (
@@ -149,7 +149,7 @@ export default function LampStage({ camera: table, insets: target, place, object
               )}
             </>
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {place === "gap" && GAP_IDS.map((id) => (
         <button

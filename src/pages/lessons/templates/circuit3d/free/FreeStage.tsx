@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, invalidate } from "@react-three/fiber";
+import { invalidate } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { Trash2 } from "lucide-react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import type { CircuitTerminalRef } from "../../circuit/types";
@@ -194,7 +195,7 @@ export default function FreeStage({ camera: table, insets: target, board, mark }
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           <color attach="background" args={[WOOD]} />
           <LessonRig view={view} target={target} insets={insets} fit={FIT} onFrame={placeTags} />
@@ -230,7 +231,7 @@ export default function FreeStage({ camera: table, insets: target, board, mark }
             return mode && <Ring key={terminalKey(t)} at={t.position} mode={mode} />;
           })}
           {mark && !from && <Ring at={mark.position} mode="open" />}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {pots.map((pot) => (
         <KnobTouch

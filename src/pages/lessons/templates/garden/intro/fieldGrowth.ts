@@ -118,6 +118,14 @@ export function growPlant(seed: number): PlantTrack {
 const from = new Quaternion();
 const to = new Quaternion();
 
+/** Doar mărimea piesei la momentul `t`: zero cât încă n-a apărut sau după ce a dispărut */
+export function sizeAt({ values }: PieceTrack, frames: number, t: number): number {
+  const at = Math.min(1, Math.max(0, t)) * (frames - 1);
+  const f = Math.min(frames - 2, Math.floor(at));
+  const a = f * PIECE_STRIDE + 7;
+  return values[a] + (values[a + PIECE_STRIDE] - values[a]) * (at - f);
+}
+
 /** Piesa la momentul `t` (0 = sămânță, 1 = ultima zi), între două cadre-cheie. */
 export function pieceAt(
   { values }: PieceTrack,

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { DoubleSide, MathUtils, Plane, Raycaster, Vector2, Vector3, type Mesh, type PerspectiveCamera } from "three";
 import OpeningPod, { POD_LENGTH, beanPlaces } from "../intro/OpeningPod";
 import { useBean } from "../intro/PlantingSpot";
@@ -195,7 +196,7 @@ export default function ShellingScene({ insets, pod, count, auto, opened, taken,
   onChoose?: (index: number) => void;
 }) {
   return (
-    <Canvas camera={{ position: [0, 0.1, 0.6], fov: 30, near: 0.01, far: 10 }} dpr={[1, 2]}>
+    <SceneCanvas camera={{ position: [0, 0.1, 0.6], fov: 30, near: 0.01, far: 10 }}>
       <color attach="background" args={["#d9e3ec"]} />
       <hemisphereLight args={["#ffffff", "#b3a58c", 1.4]} />
       <directionalLight position={[0.8, 1.6, 1.2]} intensity={1.8} />
@@ -216,6 +217,6 @@ export default function ShellingScene({ insets, pod, count, auto, opened, taken,
       {bowl.map((bean, i) => (
         <FallingBean key={i} bean={bean} index={i} chosen={chosen === i} onChoose={onChoose && (() => onChoose(i))} />
       ))}
-    </Canvas>
+    </SceneCanvas>
   );
 }

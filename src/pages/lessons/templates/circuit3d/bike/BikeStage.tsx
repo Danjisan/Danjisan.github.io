@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { Canvas, invalidate } from "@react-three/fiber";
+import { invalidate } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import Camp, { type CampLight } from "../camp/Camp";
 import { LED_AT, SIDE_REACH } from "../layout";
@@ -147,7 +148,7 @@ export default function BikeStage({ camera: table, insets: target, place, on, re
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           {showFps && <FpsMeter output={fps} />}
           {place === "camp" && <Camp insets={target} lit={LIT} />}
           {place === "road" && <NightRoad insets={target} lit={run.ledCurrent > 0} onFrame={placeTags} />}
@@ -166,7 +167,7 @@ export default function BikeStage({ camera: table, insets: target, place, on, re
               </BoardParts>
             </>
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {place === "road" && (
         <button ref={tagRef("press")} type="button" className={`c3d-press${guide ? "" : " c3d-press--quiet"}`} aria-label="Butonul farului" aria-pressed={on} onClick={onPress} />

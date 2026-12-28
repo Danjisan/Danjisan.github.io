@@ -16,6 +16,8 @@ export interface Blade {
   teeth?: number;
   /** Unde e frunza cea mai lată: sub 1 = spre codiță, peste 1 = spre vârf */
   belly?: number;
+  /** Fir subțire, văzut doar de departe: jumătate din triunghiuri */
+  thin?: boolean;
   base: string;
   tip: string;
   steps?: number;
@@ -24,9 +26,9 @@ export interface Blade {
 
 /** O frunză pornită din origine, de-a lungul lui X, cu fața în sus. */
 export function blade({
-  length, width, curl = 0.6, fold = 0.25, ruffle = 0, teeth = 0, belly = 0.8, base, tip, steps = 8, phase = 0,
+  length, width, curl = 0.6, fold = 0.25, ruffle = 0, teeth = 0, belly = 0.8, base, tip, steps = 8, phase = 0, thin = false,
 }: Blade): BufferGeometry {
-  const lanes = ruffle ? [-1, -0.7, -0.35, 0, 0.35, 0.7, 1] : [-1, -0.5, 0, 0.5, 1];
+  const lanes = thin ? [-1, 0, 1] : ruffle ? [-1, -0.7, -0.35, 0, 0.35, 0.7, 1] : [-1, -0.5, 0, 0.5, 1];
   const position: number[] = [];
   const color: number[] = [];
   const index: number[] = [];

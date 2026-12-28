@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Canvas, invalidate, useFrame, useThree } from "@react-three/fiber";
+import { invalidate, useFrame, useThree } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3, type Group } from "three";
 import { FpsMeter, StageLights, Table, WOOD } from "../TableStage";
 import { START_VIEW, applyView, toScreen, type ScreenPoint, type Size, type View } from "../view";
@@ -182,7 +183,7 @@ export default function PieceCompare({ spec, status, handStatus, renderTable, re
     <main className="c3d">
       <h1 className="c3d-hidden">{spec.title}</h1>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           <color attach="background" args={[WOOD]} />
           <Rig spec={spec} held={held !== null} moved={tableMoved} view={view} handZoom={handZoom} turn={turn} hand={hand} onFrame={placeTags} />
           {showFps && <FpsMeter output={fpsOutput} />}
@@ -195,7 +196,7 @@ export default function PieceCompare({ spec, status, handStatus, renderTable, re
           ) : (
             IDS.map((id) => <group key={id} position={spec.places[id]}>{renderTable(id)}</group>)
           )}
-        </Canvas>
+        </SceneCanvas>
       </div>
 
       <p className="c3d-status" role="status">

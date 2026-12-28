@@ -66,8 +66,8 @@ const CAMERA: CameraKey[] = [
 const END_GAZE = CAMERA[CAMERA.length - 1].gaze;
 
 /** Umbre clare pe fasole cât camera e lângă ea; apoi pe toată curtea */
-const FIELD_AREA: Area = { min: v(-1.1, -0.06, -2.7), max: v(1.1, 0.62, 0.35) };
-const YARD_AREA: Area = { min: v(BENCH_AT.x - 0.5, -0.06, -2.7), max: v(1.1, 0.62, 2.2) };
+const FIELD_AREA: Area = { min: v(-1.1, -0.06, -2.7), max: v(1.1, 0.62, 0.35), shadowEvery: 2 };
+const YARD_AREA: Area = { min: v(BENCH_AT.x - 0.5, -0.06, -2.7), max: v(1.1, 0.62, 2.2), shadowEvery: 4 };
 
 export interface IntroClock {
   /** Secunde de la început; negativ cât se încălzește placa grafică */

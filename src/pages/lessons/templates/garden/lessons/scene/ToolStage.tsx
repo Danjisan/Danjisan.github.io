@@ -1,5 +1,6 @@
 import { useMemo, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
+import SceneCanvas from "../../../../../../components/media/SceneCanvas";
 import { OrbitControls } from "@react-three/drei";
 import type { Group } from "three";
 import type { ToolId } from "../../../../../../content/garden/chapters/types";
@@ -34,7 +35,7 @@ function PopIn({ still, children }: { still: boolean; children: React.ReactNode 
 export default function ToolStage({ tool }: { tool: ToolId }) {
   const still = useMemo(prefersReducedMotion, []);
   return (
-    <Canvas camera={{ position: [0, 0.9, 5.4], fov: 32 }} dpr={[1, 2]} frameloop={still ? "demand" : "always"}>
+    <SceneCanvas camera={{ position: [0, 0.9, 5.4], fov: 32 }} frameloop={still ? "demand" : "always"}>
       <hemisphereLight args={["#ffffff", "#8a93b8", 1.7]} />
       <directionalLight position={[3, 5, 4]} intensity={2.4} />
       <directionalLight position={[-4, 2, -3]} intensity={1.2} color="#ffe2a0" />
@@ -42,6 +43,6 @@ export default function ToolStage({ tool }: { tool: ToolId }) {
         <ToolModel tool={tool} />
       </PopIn>
       <OrbitControls enablePan={false} enableZoom={false} autoRotate={!still} autoRotateSpeed={2.4} minPolarAngle={0.7} maxPolarAngle={1.75} />
-    </Canvas>
+    </SceneCanvas>
   );
 }

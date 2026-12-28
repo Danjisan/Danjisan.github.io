@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import CircuitEditorFrame from "../../circuit/components/CircuitEditorFrame";
 import SceneBubble from "../lessons/scene/SceneBubble";
 import SceneShell from "../lessons/scene/SceneShell";
@@ -72,11 +72,11 @@ export default function FasoleIntro({ onStart, onPlant, onExit, planted = false,
         phase="intro"
         stage={() => (
           <Suspense fallback={<p className="scene-lesson-loading">Se pregătește grădina…</p>}>
-            <Canvas shadows="percentage" camera={{ fov: 46, near: 0.03, far: 60 }} dpr={[1, 2]}>
+            <SceneCanvas shadows="percentage" camera={{ fov: 46, near: 0.03, far: 60 }}>
               <Suspense fallback={null}>
                 <IntroScene clock={clock} free={ended} running={still === undefined} onFrame={setFrame} onDay={showDay} onEnd={setEnded} />
               </Suspense>
-            </Canvas>
+            </SceneCanvas>
           </Suspense>
         )}
         top={

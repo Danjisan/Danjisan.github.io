@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Canvas, invalidate } from "@react-three/fiber";
+import { invalidate } from "@react-three/fiber";
+import SceneCanvas from "../../../../../components/media/SceneCanvas";
 import { MathUtils, PerspectiveCamera, Quaternion, Vector3, type Group } from "three";
 import type { CircuitEdge, CircuitTerminalRef } from "../../circuit/types";
 import { Ring } from "../TableScene";
@@ -162,7 +163,7 @@ export default function LessonStage({ camera: table, insets: target, alone, held
   return (
     <>
       <div ref={surface} className="c3d-surface">
-        <Canvas camera={camera} dpr={[1, 2]} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
+        <SceneCanvas camera={camera} shadows="percentage" frameloop={showFps ? "always" : "demand"}>
           <color attach="background" args={[WOOD]} />
           <LessonRig view={view} target={target} insets={insets} onFrame={placeTags} />
           {showFps && <FpsMeter output={fps} />}
@@ -212,7 +213,7 @@ export default function LessonStage({ camera: table, insets: target, alone, held
                   : null;
             return mode && <Ring key={terminalKey(t)} at={t.position} mode={mode} />;
           })}
-        </Canvas>
+        </SceneCanvas>
       </div>
       {held && (
         <div

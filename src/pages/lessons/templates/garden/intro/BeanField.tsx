@@ -21,7 +21,7 @@ import { vary } from "../engine/variation";
 import { PARTS_URL } from "../lab/labModels";
 import type { PartName } from "../lab/plantShape";
 import { COLUMN_GAP, ROW_GAP, soilHeight, type FieldLayout } from "./soil";
-import { TUBE_POINTS, TUBE_STRIDE, growPlant, pieceAt, type PlantTrack } from "./fieldGrowth";
+import { TUBE_POINTS, TUBE_STRIDE, growPlant, pieceAt, sizeAt, type PlantTrack } from "./fieldGrowth";
 
 /**
  * O grădină de fasole care crește. Câteva plante sunt calculate, iar restul sunt copii ale lor, rotite
@@ -148,7 +148,7 @@ export function simplePod(): BufferGeometry {
 
 /** Floare de fasole simplă, cu gura spre X: petala mare ridicată în spate, două aripi și luntrița în față. */
 function simpleFlower(): BufferGeometry {
-  const petal = (sx: number, sy: number, sz: number) => new SphereGeometry(1, 7, 5).scale(sx, sy, sz);
+  const petal = (sx: number, sy: number, sz: number) => new SphereGeometry(1, 6, 4).scale(sx, sy, sz);
   return mergeGeometries([
     petal(0.08, 0.42, 0.42).rotateZ(0.35).translate(0.35, 0.3, 0),
     petal(0.3, 0.2, 0.07).rotateY(0.45).translate(0.6, 0.02, -0.14),
@@ -170,11 +170,20 @@ const PARTS: FieldPart[] = ["part_leaf", "part_leaflet", "part_leaflet_left", "p
 const PETAL = new Color("#cf97dd");
 
 function buildField(spots: PlantSpot[], nodes: Record<PartName, Mesh>) {
+  const placed = Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<FieldPart, number>;
   // Doar felurile de plante care chiar apar
   const variants = SEEDS.flatMap((seed, v) => {
     if (!spots.some((s) => s.variant === v)) return [];
     const track = trackOf(seed);
-    return { track, late: LATE[v], drawn: -1, spots: spots.flatMap((s, i) => (s.variant === v ? [i] : [])), tubes: tubeGeometry(track) };
+    const own = spots.flatMap((s, i) => (s.variant === v ? [i] : []));
+    const pieces = track.pieces.map((p) => {
+      const part = p.part as FieldPart;
+      // Fiecare frunză are și ea nuanța ei, aceeași oricâte altele se văd
+      const nuance = 0.9 + 0.2 * ((p.values.length + placed[part] * 0.37) % 1);
+      placed[part] += own.length;
+      return { track: p, part, nuance, shown: false };
+    });
+    return { track, pieces, late: LATE[v], drawn: -1, spots: own, tubes: tubeGeometry(track) };
   });
   const stemMaterial = new MeshLambertMaterial({ vertexColors: true });
   const stems = variants.map(({ tubes, spots: own }) => {
@@ -196,7 +205,8 @@ function buildField(spots: PlantSpot[], nodes: Record<PartName, Mesh>) {
           : { emissive: part === "part_pod" ? "#2c4a18" : "#4a2a55", emissiveIntensity: 0.5 },
       );
       const mesh: InstancedMesh = new InstancedMesh(geometry, material, Math.max(1, count));
-      mesh.count = count;
+      // Culorile există de la început, ca materialul să se pregătească o singură dată
+      mesh.setColorAt(0, PETAL);
       return [part, mesh];
     }),
   ) as Record<FieldPart, InstancedMesh>;
@@ -242,7 +252,17 @@ export default function BeanField({ spots, growth }: { spots: PlantSpot[]; growt
   useFrame(({ clock }) => {
     const t = Math.min(1, Math.max(0, growth()));
     const time = clock.elapsedTime;
-    const recolor = tick.current++ % COLOR_EVERY === 0;
+    let recolor = tick.current++ % COLOR_EVERY === 0;
+    const ages = field.variants.map(({ late }) => Math.max(0, (t - late) / (1 - late)));
+    // Se desenează doar ce a crescut deja. Când apare sau dispare o piesă, celelalte își schimbă locul în listă,
+    // deci și culorile trebuie trimise din nou.
+    field.variants.forEach(({ track, pieces }, v) => {
+      for (const p of pieces) {
+        const shown = sizeAt(p.track, track.frames, ages[v]) > 0;
+        if (shown !== p.shown) recolor = true;
+        p.shown = shown;
+      }
+    });
     const matrices = spots.map((s) => {
       // Un vânt ușor, ca plantele să nu pară lipite
       lean.set(0.02 * Math.sin(time * 1.1 + s.phase), s.turn, 0.025 * Math.sin(time * 0.9 + s.phase * 2));
@@ -251,20 +271,19 @@ export default function BeanField({ spots, growth }: { spots: PlantSpot[]; growt
     const next = Object.fromEntries(PARTS.map((p) => [p, 0])) as Record<FieldPart, number>;
 
     field.variants.forEach((variant, v) => {
-      const { track, late, spots: own, tubes } = variant;
-      const age = Math.max(0, (t - late) / (1 - late));
+      const { track, pieces, spots: own, tubes } = variant;
+      const age = ages[v];
       // După ce a crescut, tulpina doar se leagănă
       if (variant.drawn !== age) growTubes(tubes, track, (variant.drawn = age));
       const top = Math.max(0.05, topAt(track, age));
       own.forEach((s, i) => field.stems[v].setMatrixAt(i, matrices[s]));
       field.stems[v].instanceMatrix.needsUpdate = true;
-      for (const p of track.pieces) {
-        const part = p.part as FieldPart;
+      for (const { track: p, part, nuance, shown } of pieces) {
+        if (!shown) continue;
         const mesh = field.pieces[part];
         const size = pieceAt(p, track.frames, age, piece);
         const low = Math.min(1, Math.max(0, piece.position.y / top));
-        // Fiecare frunză are și ea nuanța ei
-        const dim = (LOW_LIGHT + (1 - LOW_LIGHT) * low) * (0.9 + 0.2 * ((p.values.length + next[part] * 0.37) % 1));
+        const dim = (LOW_LIGHT + (1 - LOW_LIGHT) * low) * nuance;
         pieceMatrix.compose(piece.position, piece.quaternion, scale.setScalar(size));
         for (const s of own) {
           const i = next[part]++;
@@ -273,7 +292,9 @@ export default function BeanField({ spots, growth }: { spots: PlantSpot[]; growt
         }
       }
     });
-    for (const mesh of Object.values(field.pieces)) {
+    for (const part of PARTS) {
+      const mesh = field.pieces[part];
+      mesh.count = next[part];
       mesh.instanceMatrix.needsUpdate = true;
       if (recolor && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }

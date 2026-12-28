@@ -77,7 +77,7 @@ export function carrot(): BufferGeometry {
         // O crenguță pufoasă: trei fire subțiri, ca un evantai
         for (const [turn, scale] of [[-0.5, 0.7], [0, 1], [0.5, 0.7]]) {
           frond.push(
-            blade({ length: size * scale, width: size * 0.24, curl: 0.5, fold: 0.2, base: "#3e8a30", tip: "#6db447", steps: 2 })
+            blade({ length: size * scale, width: size * 0.24, curl: 0.5, fold: 0.2, base: "#3e8a30", tip: "#6db447", steps: 2, thin: true })
               .rotateZ(0.45)
               .rotateY(side * (1.05 + turn))
               .translate(p.x, p.y, p.z),
