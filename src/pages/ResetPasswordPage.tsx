@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { describeAuthError, isSamePassword } from "../lib/authErrors";
 import {
   MIN_PASSWORD_LENGTH,
   validateNewPassword,
@@ -32,6 +33,8 @@ export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [signOutFailed, setSignOutFailed] = useState(false);
+  const [samePassword, setSamePassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -91,6 +94,8 @@ export default function ResetPasswordPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSamePassword(false);
+    setSignOutFailed(false);
 
     const validationError = validateNewPassword(password, confirm);
     if (validationError) {
@@ -105,11 +110,8 @@ export default function ResetPasswordPage() {
 
     if (updateError) {
       setLoading(false);
-      setError(
-        updateError.message.toLowerCase().includes("session")
-          ? "Linkul a expirat sau e invalid. Cere unul nou."
-          : "Nu am putut salva parola. Încearcă din nou.",
-      );
+      setSamePassword(isSamePassword(updateError));
+      setError(describeAuthError(updateError, "new-password"));
       return;
     }
 
@@ -117,6 +119,23 @@ export default function ResetPasswordPage() {
     await supabase.auth.signOut({ scope: "global" });
     setLoading(false);
     navigate("/login?reset=1", { replace: true });
+  }
+
+  /**
+   * Parola nu s-a schimbat, deci închidem doar sesiunea de resetare de aici;
+   * altfel omul ar ajunge la login fiind deja autentificat.
+   */
+  async function handleGoToLogin() {
+    setLoading(true);
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: "local",
+    });
+    setLoading(false);
+    if (signOutError) {
+      setSignOutFailed(true);
+      return;
+    }
+    navigate("/login", { replace: true });
   }
 
   if (gate === "checking") {
@@ -184,6 +203,22 @@ export default function ResetPasswordPage() {
             />
           </label>
           {error && <p className="auth-error">{error}</p>}
+          {samePassword && (
+            <button
+              type="button"
+              className="auth-link-button auth-link-button-tall"
+              onClick={() => void handleGoToLogin()}
+              disabled={loading}
+            >
+              Mergi la login
+            </button>
+          )}
+          {signOutFailed && (
+            <p className="auth-error">
+              Nu am putut deschide pagina de login. Verifică internetul și
+              încearcă din nou.
+            </p>
+          )}
           <button type="submit" className="auth-submit" disabled={loading}>
             {loading ? "Se salvează…" : "Salvează parola"}
           </button>

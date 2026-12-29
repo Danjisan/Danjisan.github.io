@@ -121,7 +121,7 @@ Banner de cookies: nu e necesar cât timp nu există analytics și video-ul nu p
   - [x] Site key în `.env.local` și în secretul GitHub `VITE_TURNSTILE_SITE_KEY`; deploy; widget-ul apare pe site live (2026-11-16, `bb00dc2`)
   - [x] Abia apoi: Supabase → Authentication → Attack Protection → CAPTCHA pornit, provider Turnstile, secret key (2026-11-16)
   - [x] Testat pe site live, cu CAPTCHA pornit: login (2026-11-16)
-  - [ ] Testat „Am uitat parola” cu CAPTCHA pornit — amânat până la următorul utilizator de test
+  - [x] Testat „Am uitat parola” cu CAPTCHA pornit, pe site live: mailul a ajuns, parola a fost resetată (2026-12-29)
 
 ## Tehnic (fără urgență)
 

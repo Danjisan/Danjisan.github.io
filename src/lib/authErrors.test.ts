@@ -4,6 +4,7 @@ import {
   isAlreadyRegistered,
   isCaptchaFailed,
   isEmailNotConfirmed,
+  isSamePassword,
 } from "./authErrors";
 
 describe("authErrors", () => {
@@ -52,6 +53,50 @@ describe("authErrors", () => {
     expect(
       describeAuthError({ name: "AuthRetryableFetchError" }, "login"),
     ).toMatch(/conecta/);
+  });
+
+  it("la resetare: parola identică cu cea veche nu e luată drept parolă slabă", () => {
+    const supabaseMessage =
+      "New password should be different from the old password.";
+    expect(isSamePassword({ code: "same_password" })).toBe(true);
+    expect(isSamePassword({ message: supabaseMessage })).toBe(true);
+    expect(isSamePassword({ code: "weak_password" })).toBe(false);
+    for (const error of [{ code: "same_password" }, { message: supabaseMessage }]) {
+      expect(describeAuthError(error, "new-password")).toBe(
+        "Parola nouă trebuie să fie diferită de cea veche. Dacă ți-ai amintit-o, poți intra direct cu ea.",
+      );
+    }
+  });
+
+  it("la resetare: spune motivul pentru celelalte refuzuri", () => {
+    const describeReset = (error: Parameters<typeof describeAuthError>[0]) =>
+      describeAuthError(error, "new-password");
+    expect(describeReset({ code: "weak_password" })).toMatch(/prea slabă/);
+    expect(describeReset({ status: 429 })).toMatch(/Prea multe/);
+    expect(describeReset({ name: "AuthRetryableFetchError" })).toMatch(/conecta/);
+    for (const error of [
+      { message: "Auth session missing!" },
+      { code: "session_expired" },
+      { code: "session_not_found" },
+      { code: "bad_jwt" },
+    ]) {
+      expect(describeReset(error)).toBe(
+        "Linkul a expirat sau e invalid. Cere unul nou.",
+      );
+    }
+    expect(describeReset({ message: "Something odd" })).toBe(
+      "Nu am putut salva parola. Încearcă din nou.",
+    );
+  });
+
+  it("la cererea linkului: erorile se văd, cu text neutru", () => {
+    expect(describeAuthError({ code: "captcha_failed" }, "resend")).toMatch(/anti-robot/);
+    expect(
+      describeAuthError({ name: "AuthRetryableFetchError" }, "resend"),
+    ).toMatch(/conecta/);
+    expect(describeAuthError({ code: "user_not_found" }, "resend")).toBe(
+      describeAuthError({ message: "Something odd" }, "resend"),
+    );
   });
 
   it("are un mesaj implicit în română", () => {

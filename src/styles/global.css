@@ -1761,6 +1761,15 @@ button.roadmap-mark:focus-visible {
   cursor: pointer;
 }
 
+/* Buton-link de sine stătător: zonă tactilă de 44px pe telefon. */
+.auth-link-button-tall {
+  min-height: 44px;
+}
+
+.auth-address {
+  overflow-wrap: anywhere;
+}
+
 .auth-link-button:hover:not(:disabled) {
   text-decoration: underline;
 }
