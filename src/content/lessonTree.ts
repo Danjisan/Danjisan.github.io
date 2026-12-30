@@ -116,6 +116,13 @@ export const SUBJECTS: Subject[] = [
           },
           {
             kind: "lesson",
+            slug: "dinamometrul",
+            icon: "dynamometer",
+            title: "Construiește un dinamometru",
+            description: "Pui numere pe un resort care nu are niciunul, apoi cântărești un corp cu instrumentul făcut de tine.",
+          },
+          {
+            kind: "lesson",
             slug: "masa-si-greutatea",
             icon: "scales",
             title: "Masă și greutate",
@@ -205,6 +212,13 @@ export const EXPERIENCES: Experience[] = [
     title: "Masă și greutate",
     tagline: "Același corp, pe Pământ, pe Lună și pe Marte",
     preview: "/experiences/greutate.webp",
+    stage: "testing",
+  },
+  {
+    slug: "dinamometrul",
+    title: "Construiește un dinamometru",
+    tagline: "Dintr-un resort fără numere, un instrument",
+    preview: "/experiences/dinamometru.webp",
     stage: "testing",
   },
 ];

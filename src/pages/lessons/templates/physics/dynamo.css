@@ -1,0 +1,55 @@
+/* „Construiește un dinamometru”; restul vine din baza comună. Mărimile sunt în unitățile scenei. */
+
+.dynamo-table {
+  position: absolute;
+  top: 296px;
+  left: 0;
+  width: 340px;
+  height: 58px;
+}
+
+.dynamo-table.measure-live tr > :first-child {
+  width: 112px;
+  font-size: 12.5px;
+}
+
+.dynamo-mark {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.dynamo-draft {
+  stroke: #1f5fa8;
+  stroke-width: 2.4;
+}
+
+.scene-lesson .dynamo-handle {
+  position: absolute;
+  left: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 74px;
+  height: 50px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.dynamo-handle span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 17px;
+  background: #1f5fa8;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dynamo-handle:focus-visible span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
