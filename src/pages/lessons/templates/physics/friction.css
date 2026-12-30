@@ -1,0 +1,61 @@
+/* „Frecarea”; restul vine din baza comună. Mărimile sunt în unitățile scenei. */
+
+.scene-lesson .friction-surfaces {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.friction-table {
+  position: absolute;
+  top: 290px;
+  left: 0;
+  width: 340px;
+  height: 60px;
+}
+
+.friction-table.measure-live tr > :first-child {
+  width: 76px;
+}
+
+.friction-table.measure-live th {
+  font-size: 12px;
+}
+
+.scene-lesson .friction-turn {
+  position: absolute;
+  top: 404px;
+  left: 166px;
+  height: 46px;
+  border-radius: 23px;
+}
+
+.scene-lesson .friction-grab {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  background: none;
+  touch-action: none;
+  cursor: grab;
+}
+
+/* Se vede cum se întoarce */
+.friction-body {
+  transition: transform 0.45s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .friction-body {
+    transition: none;
+  }
+}
+
+.friction-arrow {
+  fill: none;
+  stroke: #b3321f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

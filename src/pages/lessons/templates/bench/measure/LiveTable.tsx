@@ -6,6 +6,8 @@ export interface LiveColumn {
   cells: Record<string, string | undefined>;
   /** Căsuța în care scrie acum */
   open?: string | null;
+  /** Ce e acum pe masă */
+  here?: boolean;
   /** Căsuța de verificat */
   off?: string;
 }
@@ -22,7 +24,7 @@ export default function LiveTable({ className, label, corner, rows, columns }: {
   return (
     <table className={`measure-live ${className}`} aria-label={label}>
       <thead>
-        <tr><th scope="col">{corner}</th>{columns.map(({ id, head }) => <th key={id} scope="col">{head}</th>)}</tr>
+        <tr><th scope="col">{corner}</th>{columns.map(({ id, head, here }) => <th key={id} scope="col" className={here ? "is-here" : undefined}>{head}</th>)}</tr>
       </thead>
       <tbody>
         {rows.map(([key, name]) => (

@@ -128,6 +128,13 @@ export const SUBJECTS: Subject[] = [
             title: "Masă și greutate",
             description: "Pui același corp pe balanță și pe dinamometru, pe Pământ, pe Lună și pe Marte, și afli ce se schimbă și ce rămâne la fel.",
           },
+          {
+            kind: "lesson",
+            slug: "frecarea",
+            icon: "friction",
+            title: "Frecarea",
+            description: "Tragi același corp pe lemn, gheață și cauciuc și afli ce schimbă frecarea și ce nu.",
+          },
         ],
       },
     ],
@@ -219,6 +226,13 @@ export const EXPERIENCES: Experience[] = [
     title: "Construiește un dinamometru",
     tagline: "Dintr-un resort fără numere, un instrument",
     preview: "/experiences/dinamometru.webp",
+    stage: "testing",
+  },
+  {
+    slug: "frecarea",
+    title: "Frecarea",
+    tagline: "Același corp, pe lemn, pe gheață și pe cauciuc",
+    preview: "/experiences/frecare.webp",
     stage: "testing",
   },
 ];

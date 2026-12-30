@@ -16,6 +16,7 @@ export type WorldIconId =
   | "cylinder"
   | "scales"
   | "dynamometer"
+  | "friction"
   | "home"
   | "generic";
 
@@ -28,6 +29,7 @@ const TEMPLATE_ICONS: Record<string, WorldIconId> = {
   density_lab: "cylinder",
   weight_lab: "scales",
   dynamo_lab: "dynamometer",
+  friction_lab: "friction",
 };
 
 export function iconForTemplate(templateType: string): WorldIconId {
@@ -57,6 +59,12 @@ function renderGlyph(id: WorldIconId) {
         <>
           <path d="M10 5h20M20 5v3l7 3-14 4 14 4-14 4 7 2v3" {...stroke} />
           <rect x="12.5" y="28" width="15" height="8" rx="2" />
+        </>
+      );
+    case "friction":
+      return (
+        <>
+          <path d="M4 30h32M8 15h14v15H8zM22 22h12M29 17l5 5-5 5M8 35l4-3M17 35l4-3M26 35l4-3" {...stroke} />
         </>
       );
     case "dynamometer":

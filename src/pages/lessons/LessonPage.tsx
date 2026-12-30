@@ -14,6 +14,7 @@ import SpringLabTemplate from "./templates/SpringLabTemplate";
 import DensityLabTemplate from "./templates/DensityLabTemplate";
 import WeightLabTemplate from "./templates/WeightLabTemplate";
 import DynamoLabTemplate from "./templates/DynamoLabTemplate";
+import FrictionLabTemplate from "./templates/FrictionLabTemplate";
 
 interface Lesson {
   id: string;
@@ -149,7 +150,8 @@ export default function LessonPage() {
         {lesson.template_type === "density_lab" && <DensityLabTemplate {...templateProps} />}
         {lesson.template_type === "weight_lab" && <WeightLabTemplate {...templateProps} />}
         {lesson.template_type === "dynamo_lab" && <DynamoLabTemplate {...templateProps} />}
-        {!["bacteria_viewer","circuit_electric","plant_tamagotchi","chemistry_sim","spring_lab","density_lab","weight_lab","dynamo_lab"].includes(lesson.template_type) && (
+        {lesson.template_type === "friction_lab" && <FrictionLabTemplate {...templateProps} />}
+        {!["bacteria_viewer","circuit_electric","plant_tamagotchi","chemistry_sim","spring_lab","density_lab","weight_lab","dynamo_lab","friction_lab"].includes(lesson.template_type) && (
           <p>Template necunoscut: <code>{lesson.template_type}</code></p>
         )}
       </div>

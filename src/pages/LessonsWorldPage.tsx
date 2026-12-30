@@ -52,6 +52,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   density_lab: "Laborator virtual",
   weight_lab: "Laborator virtual",
   dynamo_lab: "Laborator virtual",
+  friction_lab: "Laborator virtual",
 };
 
 function DifficultyDots({ level }: { level: number }) {
