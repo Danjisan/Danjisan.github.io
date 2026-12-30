@@ -12,6 +12,7 @@ export type WorldIconId =
   | "battery"
   | "flask"
   | "molecule"
+  | "spring"
   | "home"
   | "generic";
 
@@ -20,6 +21,7 @@ const TEMPLATE_ICONS: Record<string, WorldIconId> = {
   plant_tamagotchi: "sprout",
   circuit_electric: "bolt",
   chemistry_sim: "molecule",
+  spring_lab: "spring",
 };
 
 export function iconForTemplate(templateType: string): WorldIconId {
@@ -44,6 +46,13 @@ export default function WorldIcon({ id }: { id: WorldIconId }) {
 
 function renderGlyph(id: WorldIconId) {
   switch (id) {
+    case "spring":
+      return (
+        <>
+          <path d="M10 5h20M20 5v3l7 3-14 4 14 4-14 4 7 2v3" {...stroke} />
+          <rect x="12.5" y="28" width="15" height="8" rx="2" />
+        </>
+      );
     case "microbe":
       // Coccus, bacil, streptococ, stafilococ
       return (

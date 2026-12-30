@@ -84,6 +84,22 @@ export const SUBJECTS: Subject[] = [
           { kind: "lesson", slug: "primul-circuit", icon: "bulb" },
         ],
       },
+      {
+        kind: "chapter",
+        id: "forte",
+        title: "Forțe",
+        description: "Mase, greutăți și resorturi: măsori, notezi în tabel și cauți regula pe grafic.",
+        icon: "spring",
+        children: [
+          {
+            kind: "lesson",
+            slug: "resortul",
+            icon: "spring",
+            title: "Cât cântărește pachetul?",
+            description: "Agăți mase de un resort, citești rigla prin lupă și faci graficul, apoi afli cât cântărește un pachet, fără cântar.",
+          },
+        ],
+      },
     ],
   },
   {
@@ -145,6 +161,13 @@ export const EXPERIENCES: Experience[] = [
     title: "Sodiu și apă",
     tagline: "Vezi de ce arde și explodează, până la atomi",
     preview: "/experiences/sodiu.webp",
+    stage: "testing",
+  },
+  {
+    slug: "resortul",
+    title: "Cât cântărește pachetul?",
+    tagline: "Află fără cântar, doar cu un resort",
+    preview: "/experiences/resort.webp",
     stage: "testing",
   },
 ];

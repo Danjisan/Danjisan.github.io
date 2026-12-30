@@ -10,6 +10,7 @@ import BacteriaViewerTemplate from "./templates/BacteriaViewerTemplate";
 import CircuitElectricTemplate from "./templates/CircuitElectricTemplate";
 import PlantTamagotchiTemplate from "./templates/PlantTamagotchiTemplate";
 import ChemistrySimTemplate from "./templates/ChemistrySimTemplate";
+import SpringLabTemplate from "./templates/SpringLabTemplate";
 
 interface Lesson {
   id: string;
@@ -141,7 +142,8 @@ export default function LessonPage() {
         {lesson.template_type === "circuit_electric" && <CircuitElectricTemplate {...templateProps} />}
         {lesson.template_type === "plant_tamagotchi" && <PlantTamagotchiTemplate {...templateProps} />}
         {lesson.template_type === "chemistry_sim" && <ChemistrySimTemplate {...templateProps} />}
-        {!["bacteria_viewer","circuit_electric","plant_tamagotchi","chemistry_sim"].includes(lesson.template_type) && (
+        {lesson.template_type === "spring_lab" && <SpringLabTemplate {...templateProps} />}
+        {!["bacteria_viewer","circuit_electric","plant_tamagotchi","chemistry_sim","spring_lab"].includes(lesson.template_type) && (
           <p>Template necunoscut: <code>{lesson.template_type}</code></p>
         )}
       </div>

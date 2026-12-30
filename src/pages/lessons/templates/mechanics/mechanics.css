@@ -1,0 +1,424 @@
+/* Masa de lucru cu resortul: desen plat, văzut din față. Cadrul, bula și butoanele vin din scene-lesson.css. */
+
+.mech {
+  background: #cddce4;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mech-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.mech-question {
+  padding: 0 4px;
+  font-size: 16px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.mech-graph {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  margin: 0 auto;
+  padding: 6px 6px 2px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: var(--lift);
+}
+
+.mech-constant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scene-lesson .mech-constant-check {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: var(--reply);
+  font-weight: 700;
+}
+
+.scene-lesson .mech-constant input {
+  box-sizing: border-box;
+  width: 96px;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid #767c8a;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.mech-notes {
+  position: absolute;
+  bottom: 168px;
+  left: 6px;
+  right: 6px;
+  width: calc(100% - 12px);
+  max-width: 440px;
+  height: 58px;
+  margin: 0 auto;
+  border-collapse: collapse;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  table-layout: fixed;
+}
+
+.mech-notes :is(th, td) {
+  padding: 0;
+  border: 1px solid #c3c9d3;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+
+.mech-notes td {
+  font-weight: 700;
+}
+
+.mech-notes tr > :first-child {
+  width: 84px;
+  font-size: 12.5px;
+}
+
+.mech-notes td.is-open {
+  background: #fff3cc;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.mech-notes td.is-off {
+  background: #ffd9d2;
+}
+
+.mech-tray {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  height: 92px;
+  padding-bottom: 10px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--lift);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.mech-tray span {
+  flex: 1 1 0;
+}
+
+/* ── Ce se ia cu mâna ── */
+
+.scene-lesson .mech-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.3s ease-out;
+}
+
+.scene-lesson .mech-piece.is-hung,
+.scene-lesson .mech-piece.is-held {
+  transition: none;
+}
+
+.scene-lesson .mech-piece.is-held {
+  z-index: 2;
+  cursor: grabbing;
+}
+
+.scene-lesson .mech-ruler {
+  transform-origin: 50% 100%;
+}
+
+.scene-lesson .mech-ruler.is-placed {
+  pointer-events: none;
+}
+
+.mech-ruler svg {
+  display: block;
+}
+
+/* Rigla sprijinită e subțire: se apucă și de lângă ea */
+.mech-ruler::after {
+  content: "";
+  position: absolute;
+  inset: 0 -14px;
+}
+
+/* Masele agățate sunt mici și una sub alta: zona de atins crește mai mult în lături */
+.mech-mass::after {
+  content: "";
+  position: absolute;
+  inset: -2px -14px;
+}
+
+/* ── Desenul ── */
+
+.mech-table {
+  fill: #a9774a;
+}
+
+.mech-table-edge {
+  fill: #c79466;
+}
+
+.mech-iron {
+  fill: #566375;
+}
+
+.mech-iron-dark {
+  fill: #2f3947;
+}
+
+.mech-iron-light {
+  fill: #8b98a9;
+}
+
+.mech-wire,
+.mech-wire-edge,
+.mech-hook {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mech-wire-edge {
+  stroke: #5a6675;
+  stroke-width: 5.2;
+}
+
+.mech-wire {
+  stroke: #c3ccd6;
+  stroke-width: 2;
+}
+
+.mech-hook {
+  stroke: #3b4654;
+  stroke-width: 3;
+}
+
+.mech-parcel {
+  fill: #c98f58;
+  stroke: #5f3b16;
+  stroke-width: 1.5;
+}
+
+.mech-parcel-tape {
+  stroke: #f0d3ad;
+  stroke-width: 6;
+}
+
+.mech-hook-target {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke: #fff;
+  stroke-width: 4;
+}
+
+.mech-ruler-target {
+  fill: rgba(255, 255, 255, 0.35);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+
+.mech-brass {
+  fill: #d9a441;
+  stroke: #7a5310;
+  stroke-width: 1.5;
+}
+
+.mech-brass-light {
+  fill: #f3d58f;
+}
+
+.mech-mass-number,
+.mech-ruler-number,
+.mech-lens-number {
+  fill: var(--ink);
+  font-weight: 800;
+}
+
+.mech-ruler-number {
+  font-size: 14px;
+}
+
+.mech-lens-number {
+  font-size: 21px;
+}
+
+.mech-wood {
+  fill: #f6dc8f;
+  stroke: #8a6a1e;
+  stroke-width: 1.5;
+}
+
+.mech-tick-mm {
+  stroke: #6b5a2c;
+  stroke-width: 0.6;
+}
+
+.mech-tick-cm {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+
+.mech-lens-mm {
+  stroke: #4d4120;
+  stroke-width: 1.6;
+}
+
+.mech-lens-cm {
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+
+.mech-needle {
+  stroke: #b3321f;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.mech-needle-dot {
+  fill: #b3321f;
+}
+
+.mech-mark {
+  --mark: #1d1730;
+}
+
+.mech-mark.is-stretch {
+  --mark: #1f5fa8;
+}
+
+.mech-mark path {
+  fill: none;
+  stroke: var(--mark);
+  stroke-width: 2.6;
+}
+
+.mech-mark .mech-mark-empty {
+  stroke-width: 1.8;
+  stroke-dasharray: 4 4;
+}
+
+.mech-mark rect {
+  fill: var(--mark);
+}
+
+.mech-mark text {
+  fill: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.mech-lens-back {
+  fill: #dfe8ee;
+}
+
+.mech-lens-beam,
+.mech-lens-spot {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.mech-lens-rim {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.mech-lens-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-lesson .mech-piece {
+    transition: none;
+  }
+}
+
+/* Fișa încape pe o pagină și cu o concluzie lungă */
+@media print {
+  .scene-lesson.mech .measure-graph {
+    max-width: 74mm;
+  }
+
+  .scene-lesson .mech-constant input {
+    height: 28px;
+  }
+
+  .mech-constant-check,
+  .mech-constant + div {
+    display: none;
+  }
+}
+
+/* Ochii sunt jos, la taste: rândul de jos clipește o dată în culoarea verdictului, iar bula rămâne colorată */
+.mech[data-tone="good"] {
+  --tone: #2c8a3a;
+  --tint: #dcf5df;
+}
+
+.mech[data-tone="bad"] {
+  --tone: #c63d28;
+  --tint: #ffe1db;
+}
+
+.mech[data-tone="note"] {
+  --tone: #d99a00;
+  --tint: #fff0c2;
+}
+
+.mech[data-tone] .scene-bubble,
+.mech[data-tone] .scene-bubble::before {
+  background: var(--tint);
+}
+
+.mech[data-tone] .scene-bubble p {
+  background: none;
+}
+
+.mech[data-tone] .measure-foot {
+  border-top: 5px solid var(--tone);
+  padding-top: 1px;
+  animation: mech-tone 0.8s ease-out;
+}
+
+@keyframes mech-tone {
+  from {
+    background: var(--tone);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mech[data-tone] .measure-foot {
+    animation: none;
+  }
+}
