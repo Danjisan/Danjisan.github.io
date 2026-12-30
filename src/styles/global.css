@@ -2347,14 +2347,35 @@ button.roadmap-mark:focus-visible {
   grid-template-columns: 1fr;
   gap: 1.5rem;
   padding: 1.5rem 1rem;
-  max-width: 900px;
+  width: 100%;
+  max-width: 720px;
   margin: 0 auto;
+  --surface: var(--bg-soft);
+  --text-muted: var(--text-dim);
 }
 
-@media (min-width: 700px) {
-  .lobby-layout {
-    grid-template-columns: 1fr 320px;
-  }
+.lobby-layout button,
+.lobby-gate-actions button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lobby-layout .btn-primary,
+.lobby-gate-actions .btn-primary {
+  border-color: transparent;
+  background: linear-gradient(100deg, var(--accent-strong), var(--accent));
+  color: #14081f;
+}
+
+.lobby-layout .form-error {
+  margin: 0;
 }
 
 .lobby-header {
@@ -2362,7 +2383,6 @@ button.roadmap-mark:focus-visible {
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.25rem;
 }
 
 .lobby-header h1 {
@@ -2392,7 +2412,6 @@ button.roadmap-mark:focus-visible {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.25rem;
-  margin-bottom: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -2411,11 +2430,11 @@ button.roadmap-mark:focus-visible {
   color: var(--text-muted);
 }
 
-.lobby-create-form input {
-  background: var(--bg);
+.lobby-create-form select {
+  background-color: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 8px 36px 8px 12px;
   color: var(--text);
   font-size: 1rem;
 }
@@ -2479,230 +2498,18 @@ button.roadmap-mark:focus-visible {
 .role-elev     { background: #2e1a4a; color: #c4a8ff; }
 .role-anonim   { background: #2a2a2a; color: #aaa; }
 
-/* Lobby chat */
-.lobby-chat {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  height: min(450px, 60vh);
-}
-
-.lobby-chat-title {
-  margin: 0 0 0.75rem;
-  color: var(--accent);
-  font-size: 1rem;
-}
-
-.lobby-chat-messages {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-right: 4px;
-}
-
-.chat-message {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.chat-author {
-  font-size: 0.78rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--text-muted);
-}
-
-.chat-text {
-  font-size: 0.9rem;
-  color: var(--text);
-  word-break: break-word;
-}
-
-.lobby-chat-form {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-}
-
-.lobby-chat-form input {
-  flex: 1;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: var(--text);
-  font-size: 0.9rem;
-}
-
 .btn-sm {
   padding: 6px 14px;
   font-size: 0.85rem;
 }
 
-.lobby-online-btn {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+.lobby-online-count {
   color: var(--text-muted);
   font-size: 0.82rem;
-  cursor: pointer;
-  transition: border-color 0.15s, color 0.15s;
 }
 
-.lobby-online-btn:hover {
+.lobby-session-card--mine {
   border-color: var(--accent);
-  color: var(--accent);
-}
-
-.lobby-alone-notice {
-  background: #1a2e1a;
-  border: 1px solid #3a5a3a;
-  border-radius: 10px;
-  padding: 8px 14px;
-  font-size: 0.85rem;
-  color: #8affca;
-  margin-bottom: 1rem;
-  cursor: pointer;
-}
-
-.chat-empty {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-style: italic;
-  text-align: center;
-  padding: 1rem 0;
-}
-
-/* ── Online users drawer ──────────────────────────────────── */
-
-.online-drawer-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 200;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.online-drawer {
-  background: var(--bg);
-  border-left: 1px solid var(--border);
-  width: min(320px, 90vw);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  animation: slideInRight 0.2s ease;
-}
-
-@keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
-
-.online-drawer-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-  font-size: 0.95rem;
-}
-
-.online-drawer-close {
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  font-size: 1.5rem;
-  cursor: pointer;
-  line-height: 1;
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-
-.online-drawer-close:hover {
-  background: var(--surface);
-  color: var(--text);
-}
-
-.online-drawer-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0.75rem;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.online-user-row {
-  border-radius: 10px;
-  padding: 8px 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.online-user-row.anon {
-  padding: 6px 10px;
-  opacity: 0.65;
-}
-
-.ou-name-anon {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
-
-.ou-top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.ou-name {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.ou-in-quiz {
-  font-size: 0.7rem;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #1a2e4a;
-  color: #8ac4ff;
-  font-weight: 600;
-}
-
-.ou-bottom {
-  display: flex;
-  gap: 8px;
-  margin-top: 3px;
-  align-items: center;
-}
-
-.ou-school {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 160px;
-}
-
-.ou-xp {
-  font-size: 0.75rem;
-  color: var(--accent);
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ── Game ─────────────────────────────────────────────────── */
@@ -2714,6 +2521,8 @@ button.roadmap-mark:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  --surface: var(--bg-soft);
+  --text-muted: var(--text-dim);
 }
 
 .game-scoreboard {
@@ -2745,8 +2554,8 @@ button.roadmap-mark:focus-visible {
   color: var(--text-muted);
 }
 
-.game-error,
 .game-disconnect {
+  margin: 0;
   background: #3a1a1a;
   color: #ff8a8a;
   border-radius: 8px;
@@ -2780,21 +2589,6 @@ button.roadmap-mark:focus-visible {
   line-height: 1;
 }
 
-.game-players-list {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.game-player-chip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 4px 14px;
-  font-size: 0.9rem;
-}
-
 .game-question-wrap {
   display: flex;
   flex-direction: column;
@@ -2811,7 +2605,6 @@ button.roadmap-mark:focus-visible {
   height: 8px;
   background: var(--border);
   border-radius: 999px;
-  overflow: hidden;
 }
 
 .game-timer-bar {
@@ -2937,18 +2730,24 @@ button.roadmap-mark:focus-visible {
   font-weight: 600;
 }
 
-.round-scores {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.85rem;
-  color: var(--text-muted);
+.round-verdict {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.2rem;
+  font-weight: 700;
 }
 
-.round-next-hint {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  font-style: italic;
-  margin: 0;
+.game-leave {
+  align-self: center;
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-dim);
+  font: inherit;
+  cursor: pointer;
 }
 
 /* Game over */
@@ -2957,11 +2756,12 @@ button.roadmap-mark:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  padding: 2rem 1rem;
+  gap: 1.25rem;
+  padding: 1.25rem 0;
 }
 
 .game-over-title {
+  margin: 0;
   font-size: 2rem;
   font-weight: 800;
   color: var(--accent);
@@ -2977,7 +2777,9 @@ button.roadmap-mark:focus-visible {
 
 .game-over-player {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2992,6 +2794,7 @@ button.roadmap-mark:focus-visible {
 }
 
 .game-over-xp {
+  margin: 0;
   font-size: 1rem;
   font-weight: 700;
   color: var(--accent);
@@ -2999,6 +2802,73 @@ button.roadmap-mark:focus-visible {
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 6px 20px;
+}
+
+.game-over-player span:first-child {
+  text-align: left;
+}
+
+.game-over-player small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.game-over-player span:last-child {
+  white-space: nowrap;
+}
+
+.game-over-reward {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.game-over-note {
+  margin: 0;
+  max-width: 24rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.game-review {
+  width: 100%;
+  max-width: 30rem;
+  text-align: left;
+}
+
+.game-review summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.game-review ol {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0.5rem 0 0;
+  padding-left: 1.4rem;
+}
+
+.game-review p {
+  margin: 0;
+  max-width: none;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.game-review .is-correct {
+  color: #4cff8a;
+}
+
+.game-review .is-wrong {
+  color: #ff8a8a;
 }
 
 .game-over-actions {

@@ -45,7 +45,7 @@ Platforma combină un **compendiu educațional** (lecții multi-format, laborato
 │   Supabase             │   WebSocket Server         │
 │   - Auth + roluri      │   Node.js + Socket.io      │
 │   - PostgreSQL (DB)    │   Sesiuni Triviador live    │
-│   - Row Level Security │   Lobby, chat, game state  │
+│   - Row Level Security │   Lobby, game state        │
 │   - Storage (assets)   │   Hosted: Railway           │
 │   - EU region (GDPR)   │                            │
 │   Hosted: Supabase     │                            │
@@ -70,8 +70,8 @@ Platforma combină un **compendiu educațional** (lecții multi-format, laborato
 | Rol | Drepturi principale |
 |---|---|
 | **Admin** | Acces total |
-| **Profesor** | Aparține unei școli; scrie întrebări în DB; creează/configurează challenge-uri; chat în lobby; poate moddera sesiuni cu elevi |
-| **Părinte** | Nedefinit complet; chat posibil în anumite contexte; low priority M1 |
+| **Profesor** | Aparține unei școli; scrie întrebări în DB; creează/configurează challenge-uri; poate moddera sesiuni cu elevi |
+| **Părinte** | Nedefinit complet; low priority M1 |
 | **Elev** | User standard; aparține unei școli; are profesor asociat; acces la toate funcțiile de bază |
 | **Anonim** | Poate crea și joina sesiuni Triviador; drepturi minime |
 
@@ -92,7 +92,7 @@ Competiție de cunoștințe în timp real.
 **M1 — 1v1:**
 - Lobby vizibil tuturor: sesiuni disponibile, tipul userului afișat
 - Oricine poate crea sau joina o sesiune
-- Chat în lobby: Admini + Profesori mereu; Părinți și Elevi în anumite contexte (cu adult verified)
+- Fără chat de niciun fel (decizia echipei din 2026-11-17)
 - Sesiune 1v1 configurabilă: timer per întrebare (on/off + durată), număr de întrebări, categorie
 - Răspunsuri semi-simultane: serverul trimite întrebarea la amândoi simultan; când primul răspunde, celălalt primește un interval de grație; serverul reține răspuns + timestamp pentru fiecare
 - Scorare: corectitudine + viteză (mai rapid = mai multe puncte); răspuns greșit sau timeout = 0 puncte, fără penalizare; nu există „pass"
@@ -220,6 +220,8 @@ Agregare din `session_answers`: total puncte per user, rankuri pe școală / reg
 
 ## WebSocket server — state machine (sesiune 1v1)
 
+> Descrierea prototipului vechi. Varianta actuală: `colabme-server/live` (regulile în `src/logic/duel.ts`, mesajele în `src/protocol.ts`).
+
 ### Stări
 ```
 WAITING        → sesiunea e în lobby, așteaptă al doilea jucător
@@ -240,7 +242,6 @@ ABANDONED      → un jucător s-a deconectat; restul continuă; scor comparat l
 | `session:create` | config { timer_sec, question_count, category } |
 | `session:join` | session_id |
 | `session:answer` | question_id, answer |
-| `lobby:chat` | text |
 | `session:leave` | — |
 
 **Server → Client**
@@ -253,7 +254,6 @@ ABANDONED      → un jucător s-a deconectat; restul continuă; scor comparat l
 | `session:round_result` | grație expirată / ambii răspuns | răspuns corect, puncte rundă, scoruri totale |
 | `session:game_over` | toate întrebările epuizate | scoruri finale, winner_id |
 | `session:player_disconnected` | deconectare | player_id, scor acumulat |
-| `lobby:chat_message` | cineva trimite în chat | user info, text, role |
 
 ### Formula de scorare
 ```
@@ -356,7 +356,7 @@ Ordinea de implementare (fiecare pas are propriile task-uri, detaliate când aju
 
 - [ ] Recitire `/privacy`, `/cookies`, `/termeni` pe colabme.eu
 - [ ] Verificare date în `src/content/legalOrg.ts` (denumire, CUI, adresă, emailuri)
-- [ ] Confirmare termene retenție (24 luni inactiv, chat ~90 zile) — ajustați dacă e nevoie
+- [ ] Confirmare termene retenție (24 luni inactiv) — ajustați dacă e nevoie
 - [ ] Confirmare text minori (16 ani / tutore) cu realitatea operațională
 - [x] DPA Supabase descărcat și păstrat (2026-11-16)
 - [ ] Test: Vezi datele mele / Descarcă JSON / Șterge contul (pe un cont de test)

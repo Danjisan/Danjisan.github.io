@@ -1,6 +1,8 @@
 # Arhitectura live: Cloudflare Durable Objects + Supabase
 
 > Propunere din 2026-11-16. Status: **de discutat**. Decizia și research-ul din spate: [`realtime-research.md`](realtime-research.md).
+>
+> **2026-12-30:** fără chat și fără mesaje de niciun fel; secțiunea „Mesaje” și `quick_message` nu se mai fac. Lobby-ul și meciul sunt scrise (pașii 1–3), nepublicate; meciul trimite starea întreagă la fiecare schimbare, nu evenimente separate. Zonele, harta și provocările: [`online-world-plan.md`](online-world-plan.md).
 
 ## Imaginea de ansamblu
 

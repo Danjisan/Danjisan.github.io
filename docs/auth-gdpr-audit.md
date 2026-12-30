@@ -99,7 +99,7 @@ Ce e în regulă: (a) gol; (b) gol; (c) doar date cu adevărat publice (ex. list
 
 - [ ] Secțiune despre transferuri în afara UE (GitHub, Supabase Inc., Google, Cloudflare — Data Privacy Framework / clauze contractuale standard)
 - [ ] Temeiuri legale precise per scop: art. 6(1)(b) contract, art. 6(1)(f) interes legitim
-- [ ] Serverul WebSocket / chatul din lobby: numit host-ul real și unde e găzduit
+- [x] Serverul live (Lumea Online): Cloudflare Workers, numit în secțiunile 2 și 4 (2026-12-30); chatul a fost scos
 - [x] Furnizorul SMTP (Brevo) adăugat la procesatori (secțiunea 4), plus mențiunea despre urmărirea deschiderilor / click-urilor (secțiunile 2, 3, 6)
 - [ ] Cerut la suportul Brevo dezactivarea / anonimizarea urmăririi deschiderilor și click-urilor (emailuri către minori)
 - [ ] Minori: acord parental verificabil (confirmare pe emailul părintelui sau cont creat de profesor) în loc de doar bifă

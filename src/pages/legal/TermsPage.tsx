@@ -35,7 +35,7 @@ export default function TermsPage() {
           platformă; abuzul poate duce la suspendarea contului.
         </li>
         <li>
-          Informațiile pe care le introduci (inclusiv în chat) trebuie să fie
+          Informațiile pe care le introduci trebuie să fie
           legale, respectuoase și adecvate unui mediu școlar.
         </li>
         <li>
@@ -67,8 +67,8 @@ export default function TermsPage() {
 
       <h2>5. Conținutul utilizatorilor</h2>
       <p>
-        Întrebările create de profesori, mesajele din lobby și alte contribuții
-        rămân asociate contului. Ne acorzi o licență neexclusivă de a le
+        Întrebările create de profesori și alte contribuții rămân
+        asociate contului. Ne acorzi o licență neexclusivă de a le
         afișa și stoca pe platformă pentru funcționarea serviciului. Ne
         rezervăm dreptul de a modera sau elimina conținut care încalcă legea
         sau aceste reguli.

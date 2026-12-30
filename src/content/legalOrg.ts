@@ -42,7 +42,7 @@ export const LEGAL_ORG = {
   siteUrl: "https://colabme.eu",
 
   /** Data ultimei actualizări a textelor */
-  policiesUpdatedAt: "2026-12-27",
+  policiesUpdatedAt: "2026-12-30",
 } as const;
 
 export type LegalOrgKey = keyof typeof LEGAL_ORG;
