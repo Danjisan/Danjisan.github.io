@@ -1,0 +1,39 @@
+/* Acoperă tot ecranul, ca în poză să nu intre nimic din site. */
+.shot {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  background: #120e1f;
+}
+
+.shot button {
+  visibility: hidden;
+}
+
+.shot-lens {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+}
+
+.shot-lens p {
+  margin: 0;
+  color: #fff3d1;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.shot-lens strong {
+  display: block;
+  color: #4ade80;
+  font-size: 17px;
+}
+
+.shot-lens .micro-lens-glass {
+  width: 288px;
+}

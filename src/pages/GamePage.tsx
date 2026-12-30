@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { countyByCode } from "../content/romania/counties";
 import { useAuth } from "../hooks/useAuth";
 import { LIVE_URL, type LiveStatus } from "../lib/live/client";
-import type { MatchPlayer, MatchView } from "../lib/live/protocol";
+import type { MatchPlayer, MatchView, QuizImage } from "../lib/live/protocol";
 import { useMatch, type TimedMatch } from "../lib/live/useMatch";
 
 export default function GamePage() {
@@ -30,6 +30,7 @@ const CANCEL_TEXT: Record<NonNullable<MatchView["cancelReason"]>, string> = {
 
 function Game({ matchId, userId }: { matchId: string; userId: string }) {
   const { status, match, sendAnswer, leave } = useMatch(matchId, userId);
+  usePreload(match?.preload);
 
   const stopped = STATUS_TEXT[status];
   if (stopped && match?.phase !== "over") return <Notice text={stopped} withLobbyLink />;
@@ -75,6 +76,19 @@ function Game({ matchId, userId }: { matchId: string; userId: string }) {
       </button>
     </div>
   );
+}
+
+/** Încarcă din timp pozele care urmează, ca un telefon lent să nu piardă din cronometru. */
+function usePreload(sources: string[] = []) {
+  const key = sources.join();
+  useEffect(() => {
+    for (const src of key.split(",").filter(Boolean)) new Image().src = src;
+  }, [key]);
+}
+
+/** Pozele au toate 960 × 600: locul lor e păstrat și până se încarcă. */
+function Picture({ image }: { image: QuizImage }) {
+  return <img className="game-picture" src={image.src} alt={image.alt} width={960} height={600} />;
 }
 
 function Notice({ text, withLobbyLink = false }: { text: string; withLobbyLink?: boolean }) {
@@ -138,17 +152,17 @@ function Question({ match, canAnswer, onAnswer }: {
 
   return (
     <div className="game-question-wrap">
-      <div className="game-progress">
-        Întrebarea {question.index + 1} / {question.total}
+      <div className="game-status">
+        <span className={notice ? "game-notice" : undefined} role="status">
+          {notice ?? `Întrebarea ${question.index + 1} / ${question.total}`}
+        </span>
+        <span>{Math.ceil(msLeft / 1000)}s</span>
       </div>
       <div className="game-timer">
         <div className="game-timer-bar" style={{ width: `${(msLeft / (match.msTotal || 1)) * 100}%` }} />
-        <span className="game-timer-label">{Math.ceil(msLeft / 1000)}s</span>
       </div>
+      {question.image && <Picture image={question.image} />}
       <p className="game-question-text">{question.text}</p>
-      <div className="game-grace-slot" aria-live="polite">
-        <p className={`game-grace-notice ${notice ? "is-visible" : ""}`}>{notice}</p>
-      </div>
       <div className="game-options">
         {question.options.map((option) => (
           <button
@@ -174,6 +188,7 @@ function RoundResult({ match }: { match: MatchView }) {
   return (
     <div className="game-round-result" role="status">
       <p className="round-verdict">{verdict}</p>
+      {result.image && <Picture image={result.image} />}
       <p className="round-correct-label">Răspuns corect:</p>
       <p className="round-correct-answer">{result.correctAnswer}</p>
       {result.explanation && <p className="round-explanation">{result.explanation}</p>}
@@ -276,7 +291,7 @@ function Review({ final }: { final: Final }) {
     <details className="game-review">
       <summary>Vezi răspunsurile</summary>
       <ol>
-        {final.review.map(({ text, correctAnswer, myAnswer }, i) => {
+        {final.review.map(({ text, correctAnswer, myAnswer, lesson }, i) => {
           const correct = myAnswer === correctAnswer;
           return (
             <li key={i}>
@@ -285,6 +300,7 @@ function Review({ final }: { final: Final }) {
                 {correct ? `✓ ${correctAnswer}` : `✗ ${myAnswer ?? "Nu ai răspuns"}`}
               </p>
               {!correct && <p className="is-correct">Corect: {correctAnswer}</p>}
+              {lesson && <Link to={lesson.path}>Vezi lecția „{lesson.title}”</Link>}
             </li>
           );
         })}

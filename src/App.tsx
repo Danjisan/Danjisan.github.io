@@ -41,6 +41,11 @@ const MapProba = import.meta.env.DEV
   ? lazy(() => import("./pages/online/map/MapProbaPage"))
   : null;
 
+// Scenele din care se fac pozele pentru quiz (tools/quiz/shots.mjs)
+const Shots = import.meta.env.DEV
+  ? lazy(() => import("./pages/online/shots/ShotPage"))
+  : null;
+
 // Probele „Primul circuit” în 3D, tot doar la `npm run dev`.
 const ProbaRoutes = import.meta.env.DEV
   ? lazy(() => import("./pages/lessons/templates/circuit3d/ProbaRoutes"))
@@ -96,6 +101,16 @@ export default function App() {
               element={
                 <Suspense fallback={null}>
                   <MapProba />
+                </Suspense>
+              }
+            />
+          ) : null}
+          {Shots ? (
+            <Route
+              path="/proba/poze/:name"
+              element={
+                <Suspense fallback={null}>
+                  <Shots />
                 </Suspense>
               }
             />

@@ -96,3 +96,13 @@ Acum: `schools` are 5 rânduri de test și un câmp text `region`. Lipsesc local
 - [ ] Media pe jucător activ sau totalul?
 - [ ] Meciurile din aceeași școală: fără puncte pe hartă?
 - [ ] Toată țara de la început sau întâi câteva județe?
+
+## Întrebări din lecții, cu și fără poze (2026-12-30)
+
+- O întrebare poate avea două poze, 960 × 600: înainte (la întrebare) și după (lângă răspunsul corect), plus legătura spre lecție, la final.
+- Pozele se fac din scenele lecțiilor: `src/pages/online/shots/` (doar în dezvoltare, `/proba/poze/<nume>`) și `node tools/quiz/shots.mjs [nume]`, cu `npm run dev` pornit. Ajung în `public/quiz/`.
+- Textele și răspunsurile stau doar în `colabme-server` (coloana `questions.media`), fiindcă repo-ul acesta e public.
+- Clientul le încarcă din timp (`preload`), ca un telefon lent să nu piardă din cronometru. Rezultatul cu poză ține 6 secunde, nu 3.
+- Publicare: întâi site-ul (merge și cu serverul vechi), apoi migrațiile, la urmă și imediat serverul de meciuri (el cere coloana `media`).
+- O lecție nouă poate veni cu 3–5 întrebări de felul acesta când se publică.
+- Amestecul dintr-un meci: cam 30% cu poze, restul doar cu text, și cel mult jumătate din pozele unei categorii.

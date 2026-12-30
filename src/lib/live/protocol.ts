@@ -48,9 +48,17 @@ export interface MatchPlayer {
   score: number;
 }
 
+/** O poză dintr-o lecție. `src` e o cale de pe site, ex. „/quiz/stomate-1.webp”. */
+export interface QuizImage {
+  src: string;
+  alt: string;
+}
+
 /** O întrebare jucată, pentru lista de la final. */
 export interface ReviewItem {
   text: string;
+  /** Lecția din care vine întrebarea */
+  lesson: { path: string; title: string } | null;
   correctAnswer: string;
   myAnswer: string | null;
 }
@@ -71,11 +79,15 @@ export interface MatchView {
   /** Cât mai ține faza curentă și cât ținea de la început, în milisecunde. */
   msLeft: number | null;
   msTotal: number | null;
-  question: { index: number; total: number; text: string; options: string[] } | null;
+  question: { index: number; total: number; text: string; options: string[]; image: QuizImage | null } | null;
+  /** Pozele care urmează, ca să fie deja încărcate când pornește timpul. */
+  preload: string[];
   myAnswer: string | null;
   result: {
     correctAnswer: string;
     explanation: string | null;
+    /** Ce s-a întâmplat: poza de după răspuns */
+    image: QuizImage | null;
     myPoints: number;
     opponentPoints: number;
   } | null;
