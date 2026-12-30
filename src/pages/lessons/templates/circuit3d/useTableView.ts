@@ -19,8 +19,9 @@ export function useTableView(initial: View = START_VIEW) {
     invalidate();
   }, []);
 
-  const goTo = useCallback((to: View, ms: number) => {
-    home.current = to;
+  /** `aside`: doar o apropiere; „Îndreaptă vederea” duce tot unde ducea. */
+  const goTo = useCallback((to: View, ms: number, aside = false) => {
+    if (!aside) home.current = to;
     cancelAnimationFrame(frame.current);
     const start = view.current;
     const began = performance.now();
@@ -29,7 +30,7 @@ export function useTableView(initial: View = START_VIEW) {
       view.current = mixView(start, to, t * t * (3 - 2 * t));
       invalidate();
       if (t < 1) frame.current = requestAnimationFrame(step);
-      else setTurned(false);
+      else setTurned(!isSameView(to, home.current));
     };
     frame.current = requestAnimationFrame(step);
   }, []);

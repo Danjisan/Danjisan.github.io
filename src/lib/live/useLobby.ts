@@ -40,6 +40,7 @@ export function useLobby(userId: string) {
       setSessionGone(false);
       room.current?.send({ t: "create_session", config });
     },
+    renew: () => room.current?.renew(),
     cancelSession: () => room.current?.send({ t: "cancel_session" }),
     joinSession: (id: string) => {
       setSessionGone(false);

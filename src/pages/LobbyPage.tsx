@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { countyByCode } from "../content/romania/counties";
 import { useAuth } from "../hooks/useAuth";
 import { LIVE_URL } from "../lib/live/client";
 import {
@@ -10,6 +11,9 @@ import {
   type UserRole,
 } from "../lib/live/protocol";
 import { useLobby } from "../lib/live/useLobby";
+import { supabase } from "../lib/supabase";
+
+const LobbyMap = lazy(() => import("./online/LobbyMap"));
 
 const HOST_LABELS: Record<UserRole, string> = {
   admin: "Un admin",
@@ -44,7 +48,7 @@ function LobbyInProgress() {
 }
 
 function LobbyGate() {
-  const { user, loading } = useAuth();
+  const { user, profile, loading, refreshProfile } = useAuth();
 
   if (loading) {
     return (
@@ -53,7 +57,7 @@ function LobbyGate() {
       </section>
     );
   }
-  if (user) return <Lobby userId={user.id} />;
+  if (user) return <Lobby userId={user.id} home={profile?.county_code ?? null} onProfile={refreshProfile} />;
 
   return (
     <section className="page lobby-gate">
@@ -82,15 +86,37 @@ function LobbyGate() {
   );
 }
 
-function Lobby({ userId }: { userId: string }) {
-  const { status, lobby, matchId, sessionGone, createSession, cancelSession, joinSession } =
+function Lobby({ userId, home, onProfile }: {
+  userId: string;
+  home: string | null;
+  onProfile: () => Promise<void>;
+}) {
+  const { status, lobby, matchId, sessionGone, createSession, cancelSession, joinSession, renew } =
     useLobby(userId);
   const [createOpen, setCreateOpen] = useState(false);
+  const [county, setCounty] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const open = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const { mine, host } of lobby?.sessions ?? []) {
+      if (!mine && host.county) counts[host.county] = (counts[host.county] ?? 0) + 1;
+    }
+    return counts;
+  }, [lobby]);
+
+  async function saveHome(code: string) {
+    const { error } = await supabase.from("user_profiles").update({ county_code: code }).eq("id", userId);
+    if (error) return false;
+    await onProfile();
+    renew();
+    return true;
+  }
 
   if (matchId) return <Navigate to={`/joc/${matchId}`} />;
 
   const mine = lobby?.sessions.find((s) => s.mine);
-  const others = lobby?.sessions.filter((s) => !s.mine) ?? [];
+  const others = lobby?.sessions.filter((s) => !s.mine && (!county || s.host.county === county)) ?? [];
+  const countyName = countyByCode(county)?.name;
 
   return (
     <div className="lobby-layout">
@@ -133,25 +159,40 @@ function Lobby({ userId }: { userId: string }) {
         />
       )}
 
+      {mine && (
+        <div className="lobby-session-card lobby-session-card--mine">
+          <div className="lobby-session-info">
+            <span className="lobby-host">Aștepți un adversar…</span>
+            <SessionConfig config={mine.config} />
+          </div>
+          <button className="btn-secondary btn-sm" onClick={cancelSession}>
+            Renunță
+          </button>
+        </div>
+      )}
+
+      <Suspense fallback={<div className="lobby-map-loading" />}>
+        <LobbyMap userId={userId} home={home} open={open} selected={county} onSelect={setCounty} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
+      </Suspense>
+
       {lobby && (
-        <div className="lobby-sessions">
-          {mine && (
-            <div className="lobby-session-card lobby-session-card--mine">
-              <div className="lobby-session-info">
-                <span className="lobby-host">Aștepți un adversar…</span>
-                <SessionConfig config={mine.config} />
-              </div>
-              <button className="btn-secondary btn-sm" onClick={cancelSession}>
-                Renunță
+        <div className="lobby-sessions" ref={list}>
+          <div className="lobby-sessions-head">
+            <h2>{countyName ? `Quizuri deschise: ${countyName}` : "Quizuri deschise"}</h2>
+            {county && (
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setCounty(null)}>
+                Toată țara
               </button>
-            </div>
-          )}
+            )}
+          </div>
           {others.map((s) => (
             <SessionCard key={s.id} session={s} onJoin={() => joinSession(s.id)} />
           ))}
           {others.length === 0 && (
             <p className="lobby-empty">
-              {mine
+              {countyName
+                ? "Niciun quiz deschis din județul ales."
+                : mine
                 ? "Sesiunea ta se vede în lobby cât timp pagina rămâne deschisă."
                 : "Nu e nicio sesiune deschisă. Pornește tu una!"}
             </p>
@@ -163,12 +204,13 @@ function Lobby({ userId }: { userId: string }) {
 }
 
 function SessionCard({ session, onJoin }: { session: OpenSession; onJoin: () => void }) {
-  const { role, school } = session.host;
+  const { role, school, county } = session.host;
+  const place = [school, countyByCode(county)?.name].filter(Boolean).join(", ");
   return (
     <div className="lobby-session-card">
       <div className="lobby-session-info">
         <span className="lobby-host">{HOST_LABELS[role]}</span>
-        {school && <span className="lobby-config">{school}</span>}
+        {place && <span className="lobby-config">{place}</span>}
         <SessionConfig config={session.config} />
       </div>
       <button className="btn-primary btn-sm" onClick={onJoin}>

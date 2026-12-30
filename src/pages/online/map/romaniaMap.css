@@ -1,0 +1,290 @@
+.ro-map {
+  position: relative;
+  height: 18rem;
+  margin-inline: calc(-1rem - 20px);
+}
+
+/* Un deget mută harta, două o și apropie. Pagina se derulează de lângă hartă. */
+/* Absolută, ca lățimea canvasului să nu țină pagina lată când se rotește telefonul */
+.ro-map-surface {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ro-map-surface:active {
+  cursor: grabbing;
+}
+
+/* Aproape de un județ, vecinii ies din cadru: marginile se topesc în fundal. */
+.ro-map-surface[data-near] {
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+  mask-composite: intersect;
+}
+
+.ro-map-surface[data-over] {
+  cursor: pointer;
+}
+
+.lobby-layout .ro-map-back {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px 0 10px;
+  background: var(--bg-soft);
+}
+
+.lobby-layout .ro-map-reset {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: var(--bg-soft);
+}
+
+@media (min-width: 640px) {
+  .ro-map {
+    height: min(27rem, 62vh);
+    margin-inline: 0;
+  }
+}
+
+.ro-map-pin {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #1a1206;
+  pointer-events: none;
+}
+
+.ro-map-pin > * {
+  box-sizing: border-box;
+  height: 18px;
+  min-width: 18px;
+  border-radius: 999px;
+  background: var(--gold);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.ro-map-pin > svg {
+  padding: 3px;
+}
+
+/* Numele stă deasupra punctului, centrat pe el. */
+.ro-map-school {
+  pointer-events: none;
+}
+
+.ro-map-school span {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  width: max-content;
+  max-width: 14rem;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  transform: translateX(-50%);
+}
+
+.ro-map-towns {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ro-map-towns span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #120c24, 0 0 3px #120c24, 0 1px 6px #120c24;
+  opacity: 0;
+}
+
+.ro-map-towns i {
+  font-style: normal;
+}
+
+/* Pe telefon, sectoarele stau prea aproape pentru numele întreg: S1…S6. */
+@media (max-width: 639px) {
+  .ro-map-towns i {
+    display: none;
+  }
+}
+
+.ro-map-towns span[data-tint="even"] {
+  color: #b9dcff;
+}
+
+.ro-map-school small {
+  display: block;
+  color: var(--text-dim);
+}
+
+.lobby-layout .ro-map-open,
+.map-legend-quiz {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #4cff8a;
+  color: #07210f;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.lobby-layout .ro-map-open {
+  height: 22px;
+  pointer-events: auto;
+  animation: ro-map-open 1.8s ease-out infinite;
+}
+
+/* Zona de atins e mai mare decât eticheta. */
+.ro-map-open::after {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
+}
+
+@keyframes ro-map-open {
+  from {
+    box-shadow: 0 0 0 0 rgba(76, 255, 138, 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 9px rgba(76, 255, 138, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-layout .ro-map-open {
+    animation: none;
+  }
+}
+
+.map-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lobby-layout .map-tabs button {
+  padding: 0 14px;
+  color: var(--text-dim);
+}
+
+.lobby-layout .map-tabs button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.map-legend span:not(.map-legend-quiz)::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.map-legend b {
+  font-weight: inherit;
+}
+
+.map-legend-quiz {
+  height: 20px;
+  margin-right: 7px;
+}
+
+.map-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+}
+
+.map-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.2rem;
+}
+
+.map-card p {
+  margin: 0 0 12px;
+}
+
+.map-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.map-card select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.map-card .map-card-note,
+.map-card .form-error {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+}
+
+.map-card-note {
+  color: var(--text-dim);
+}
+
+.map-card-actions select {
+  max-width: 100%;
+}
+
+/* În lobby stă sub quizuri */
+.map-source {
+  order: 1;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}

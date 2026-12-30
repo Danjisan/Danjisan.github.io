@@ -17,7 +17,12 @@ Harta arată unde se joacă și cine conduce. De pe hartă sau din listă intri 
 
 ## Harta
 
-- Desen SVG cu 41 de județe și București. Nu folosește un serviciu extern de hărți.
+- **Probă locală (2026-12-30), cu date de exemplu:** `/proba/harta`, doar la `npm run dev`. Cod în `src/pages/online/map/`.
+- 3D: 41 de județe și București, fără serviciu extern de hărți. Camera e cea din lecții, dar fără rotire (Dan, 2026-12-30): doar deplasare și zoom, până la nivel de cartier. Sunt marcate orașele cu cel puțin trei școli, dintre care una cu liceu, și sectoarele Bucureștiului; atingerea numelui duce acolo. Au și contur, din limitele oficiale (ANCPI, CC BY 4.0), iar granița Bucureștiului e făcută din sectoarele lui.
+- **Influența** (cererea lui Dan): județele jucate se umplu cu XP-ul, fără să iasă din graniță; cele nejucate rămân estompate. Bulele lipite între ele au fost încercate și scoase: acopereau vecinii. Dan a ales perdeaua de lumină de pe graniță, cu niveluri: 6, de la 1, 150, 400, 1000, 2500 și 5000 XP în județ (`LEVELS`; un meci câștigat dă cam 50). Primele vin repede, lumina puternică se câștigă greu. Forma: văl neted, fără linii (aurora și razele au fost încercate și scoase), camera la 76°. Prima atingere alege județul, a doua îl deschide: școlile sunt puncte, cu numele la hover sau atingere și o dâră subtilă de lumină dacă ai jucat cu cineva de acolo. Școlile sunt reale; atingerea pe o grămadă din oraș apropie harta.
+- **Regula, de confirmat după ce o încearcă Dan:** XP-ul din meci crește influența în județul **adversarului**. Bați pe cineva din Cluj, crește influența ta la Cluj. Fără bază la adversar, XP-ul intră doar în cont.
+- **Legată de conturi, publicată (2026-12-30):** harta e în lobby (`src/pages/online/LobbyMap.tsx`), cu baza aleasă pe județ, influența din meciuri și quizurile deschise; județul ales filtrează lista. Migrația: `colabme-server/supabase/migrations/20261231_county_xp.sql` (`user_profiles.county_code`, `county_xp`, `finish_duel`). Ordinea la publicare: migrația, apoi serverul live, apoi site-ul.
+- A doua vedere, „Toată țara”, adună influența tuturor.
 - Atingi județul → localitățile cu școli active → școala, cu punctajul și provocările ei deschise.
 - Culoarea județului arată punctajul. Un semn separat arată unde sunt quizuri deschise acum.
 - Pe telefon, lista județelor stă sub hartă: județele mici sunt greu de atins cu degetul.
@@ -73,12 +78,12 @@ Acum: `schools` are 5 rânduri de test și un câmp text `region`. Lipsesc local
 - `challenges` (doar pentru provocările pe rând): categorie, întrebări fixate, cine poate juca, școala țintă, termen. Răspunsurile se verifică pe server.
 
 **Surse de confirmat:**
-- Lista școlilor: pagina ministerului trimite la harta SIIIR (`siiir.edu.ro/carto`), dar nu oferă o listă de descărcat. De căutat pe data.gov.ro, care nu răspundea pe 2026-12-30, sau de cerut ministerului.
-- Conturul județelor: datele ANCPI, prelucrate de geo-spatial.org, apar ca având licență deschisă. De verificat licența la sursă. `civicnet/geojson-romania` nu afișează nicio licență, deci nu îl folosim așa.
+- Lista școlilor: rezolvat. 8.241 de școli cu clasele 1–12, în `src/content/romania/schools/`, făcute de `tools/map/build_schools.py` din `https://gisco-services.ec.europa.eu/pub/education/last/csv/RO.csv` (rețeaua 2024-2025 a ministerului, CC BY 4.0; sursa trebuie menționată lângă hartă). 239 aveau coordonate în alt județ și stau la mijlocul localității sau comunei lor; 39 lipsesc, fără loc sigur (`--pierdute` le arată). O școală cu clădiri în mai multe sate are câte un punct în fiecare.
+- Conturul județelor: rezolvat. Natural Earth, domeniu public; `tools/map/build_counties.py` face `src/content/romania/counties.json`.
 
 ## Pași
 
-1. **Baza**: tabelele, lista școlilor și alegerea în profil. Se poate începe cu un județ sau două.
+1. **Baza**: județul, făcut; prima dată se alege pe hartă, apoi se schimbă din Profil. Urmează școala, din lista de pe hartă.
 2. **Harta**: județe → localități → școli, cu totaluri.
 3. **Meciuri live**: lobby și meci pe camerele Cloudflare din `realtime-architecture.md`, cu filtre, „cine poate juca” și puncte pe zonă.
 4. **Opțional**: provocări pe rând.

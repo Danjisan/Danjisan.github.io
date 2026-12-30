@@ -10,6 +10,7 @@ export interface UserDataExport {
     userMetadata: Record<string, unknown>;
   };
   profile: Record<string, unknown> | null;
+  countyXp: unknown[];
   lessonCompletions: unknown[];
   lessonItemProgress: unknown[];
   quizSessions: unknown[];
@@ -35,9 +36,10 @@ export async function collectOwnUserData(): Promise<UserDataExport> {
   const user = userData.user;
   const uid = user.id;
 
-  const [profileRes, completionsRes, itemProgressRes, sessionsRes, answersRes] =
+  const [profileRes, countyXpRes, completionsRes, itemProgressRes, sessionsRes, answersRes] =
     await Promise.all([
       supabase.from("user_profiles").select("*").eq("id", uid).maybeSingle(),
+      supabase.from("county_xp").select("county_code, xp").eq("user_id", uid),
       supabase.from("lesson_completions").select("*").eq("user_id", uid),
       supabase.from("lesson_item_progress").select("*").eq("user_id", uid),
       supabase
@@ -57,6 +59,7 @@ export async function collectOwnUserData(): Promise<UserDataExport> {
       userMetadata: (user.user_metadata ?? {}) as Record<string, unknown>,
     },
     profile: profileRes.data ?? null,
+    countyXp: countyXpRes.data ?? [],
     lessonCompletions: completionsRes.data ?? [],
     lessonItemProgress: itemProgressRes.data ?? [],
     quizSessions: sessionsRes.data ?? [],

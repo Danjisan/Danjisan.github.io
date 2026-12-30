@@ -7,6 +7,8 @@ export interface UserProfile {
   /** Cerere de rol în așteptare (doar „profesor”), aprobată de un admin. */
   requested_role?: UserRole | null;
   school_id: string | null;
+  /** Baza din Lumea Online: codul județului, ex. „CJ” */
+  county_code: string | null;
   xp: number;
   created_at: string;
 }

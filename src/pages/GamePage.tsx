@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { countyByCode } from "../content/romania/counties";
 import { useAuth } from "../hooks/useAuth";
 import { LIVE_URL, type LiveStatus } from "../lib/live/client";
 import type { MatchPlayer, MatchView } from "../lib/live/protocol";
@@ -218,7 +219,7 @@ function GameOver({ match }: { match: MatchView }) {
             winner={outcome === "lost"}
           />
         </div>
-        {me.score > 0 && <Reward final={final} score={me.score} />}
+        {me.score > 0 && <Reward final={final} score={me.score} county={opponent.county} />}
         {review.length > 0 && <Review final={final} />}
         <div className="game-over-actions">
           <Link to="/lobby" className="button-link">Înapoi în lobby</Link>
@@ -247,7 +248,7 @@ function FinalRow({ name, player, correct, total, winner }: {
 }
 
 /** Cât intră în cont și de ce. */
-function Reward({ final, score }: { final: Final; score: number }) {
+function Reward({ final, score, county }: { final: Final; score: number; county: string | null }) {
   if (final.saved === "failed") return <p className="game-over-note">XP-ul nu s-a putut salva.</p>;
   return (
     <div className="game-over-reward">
@@ -259,6 +260,13 @@ function Reward({ final, score }: { final: Final; score: number }) {
           ? `Ai strâns ${points(score)}. La înfrângere păstrezi jumătate; cu o victorie luai +${score} XP.`
           : `Ai strâns ${points(score)} și le păstrezi pe toate.`}
       </p>
+      {final.saved === "saved" && final.xp > 0 && (
+        <p className="game-over-note">
+          {county
+            ? `Pe hartă, influența ta a crescut cu ${final.xp} XP: ${countyByCode(county)?.name}.`
+            : "Adversarul nu și-a ales baza, așa că harta nu se schimbă."}
+        </p>
+      )}
     </div>
   );
 }

@@ -38,6 +38,8 @@ interface Options {
   shapes: WireShape[];
   /** Fără fire și piese de atins: orice gest mișcă vederea */
   cameraOnly?: boolean;
+  /** Camera nu se rotește: și un singur deget (sau butonul stâng) mută vederea */
+  panOnly?: boolean;
   /** Capetele de pe masă; lipsesc = cele din proba 1 */
   terminals?: readonly Terminal[];
   /** Corpurile pieselor de pe masă; lipsesc = cele din proba 1 */
@@ -124,7 +126,7 @@ export function useTableGestures(options: Options) {
     const start = (e: PointerEvent, at: ScreenPoint): Gesture => {
       const { edges, shapes, onTapTerminal, onTapWire, onTapPart, onTapTable, onMovePart, cameraOnly, loose, locked, terminals = TERMINALS, pickRadius = PICK_RADIUS } = latest.current;
       const tap = { kind: "tap", id: e.pointerId, start: at, last: at, moved: false } as const;
-      if (cameraOnly) return { ...tap, turns: true, tap: onTapTable };
+      if (cameraOnly) return { ...tap, turns: true, pans: latest.current.panOnly, tap: onTapTable };
       const grips = shapes.filter((s) => (loose ? s.id === loose.id : !locked?.has(s.id))).flatMap((shape) =>
         (loose ? (["to"] as const) : (["from", "to"] as const)).map((end) => ({ screen: project(shape[end].grip), id: shape.id, end })),
       );
@@ -259,9 +261,9 @@ export function useTableGestures(options: Options) {
       if (gesture?.kind === "pinch") {
         const [rest] = pointers;
         if (pointers.size >= 2) return;
-        // Degetul rămas rotește mai departe, fără salt; ridicarea lui nu mai e o atingere.
+        // Degetul rămas rotește (sau mută) mai departe, fără salt; ridicarea lui nu mai e o atingere.
         gesture = rest
-          ? { kind: "tap", id: rest[0], start: rest[1], last: rest[1], turns: true, moved: true, tap: () => {} }
+          ? { kind: "tap", id: rest[0], start: rest[1], last: rest[1], turns: true, pans: latest.current.panOnly, moved: true, tap: () => {} }
           : null;
         return;
       }

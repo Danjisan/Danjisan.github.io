@@ -28,7 +28,7 @@ export interface QuizConfig {
 /** O sesiune care așteaptă adversar. Fără nume: numele îl vede doar adversarul, în meci. */
 export interface OpenSession {
   id: string;
-  host: { role: UserRole; school: string | null };
+  host: { role: UserRole; school: string | null; county: string | null };
   config: QuizConfig;
   mine: boolean;
 }
@@ -43,6 +43,8 @@ export interface MatchPlayer {
   displayName: string;
   role: UserRole;
   school: string | null;
+  /** Codul județului ales ca bază, ex. „CJ” */
+  county: string | null;
   score: number;
 }
 

@@ -31,16 +31,16 @@ export default function PrivacyPage() {
         <li>
           <strong>Cont:</strong> email, parolă (stocată hash de Supabase Auth),
           nume afișat, rol (elev / profesor / părinte / etc.), școală (opțional),
-          XP.
+          județul ales ca bază în Lumea Online (opțional), XP.
         </li>
         <li>
           <strong>Activitate pe platformă:</strong> progres la lecții, sesiuni de
-          joc, răspunsuri la întrebări.
+          joc, răspunsuri la întrebări, XP-ul strâns pe județe (îl vezi doar tu).
         </li>
         <li>
           <strong>Lumea Online:</strong> cât ești în lobby, ceilalți utilizatori
-          conectați văd rolul și școala celui care deschide o sesiune, nu și
-          numele. Numele afișat și școala le vede doar adversarul, în meci.
+          conectați văd rolul, școala și județul celui care deschide o sesiune, nu și
+          numele. Numele afișat îl vede doar adversarul, în meci.
         </li>
         <li>
           <strong>Notițe din lecții:</strong> dacă alegi să ne trimiți o notiță
@@ -142,7 +142,7 @@ export default function PrivacyPage() {
         <li>
           <strong>Cloudflare Workers</strong> (Cloudflare, Inc., SUA) —
           serverul meciurilor din Lumea Online. Folosește numele afișat, rolul,
-          școala și răspunsurile din meci, ținute în centre de date din UE și
+          școala, județul și răspunsurile din meci, ținute în centre de date din UE și
           șterse la circa 10 minute după meci. Rezultatul rămâne în Supabase.
           La conectare, Cloudflare primește și adresa IP.
         </li>

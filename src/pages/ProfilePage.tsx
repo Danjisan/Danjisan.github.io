@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LegalMailto } from "../components/LegalValue";
+import { COUNTIES } from "../content/romania/counties";
 import { LEGAL_ORG } from "../content/legalOrg";
 import {
   collectOwnUserData,
@@ -26,11 +27,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
   anonim: "Vizitator",
 };
 
+const COUNTIES_BY_NAME = [...COUNTIES].sort((a, b) => a.name.localeCompare(b.name, "ro"));
+
 export default function ProfilePage() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
   const [schools, setSchools] = useState<School[]>([]);
   const [schoolId, setSchoolId] = useState<string>("");
+  const [county, setCounty] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +53,9 @@ export default function ProfilePage() {
   }, [user, loading, navigate]);
 
   useEffect(() => {
-    if (profile) setSchoolId(profile.school_id ?? "");
+    if (!profile) return;
+    setSchoolId(profile.school_id ?? "");
+    setCounty(profile.county_code ?? "");
   }, [profile]);
 
   useEffect(() => {
@@ -69,7 +75,7 @@ export default function ProfilePage() {
 
     const { error } = await supabase
       .from("user_profiles")
-      .update({ school_id: schoolId || null })
+      .update({ school_id: schoolId || null, county_code: county || null })
       .eq("id", user.id);
 
     setSaving(false);
@@ -182,6 +188,24 @@ export default function ProfilePage() {
               ))}
             </select>
           </label>
+          <label className="auth-label">
+            Baza în Lumea Online
+            <select
+              className="auth-input auth-select"
+              value={county}
+              onChange={(e) => setCounty(e.target.value)}
+            >
+              <option value="">— Neselectată —</option>
+              {COUNTIES_BY_NAME.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="auth-hint">
+            Dacă îți muți baza, XP-ul strâns pe hartă rămâne al tău.
+          </p>
           {error && <p className="auth-error">{error}</p>}
           {saved && <p className="auth-info">Salvat cu succes!</p>}
           <button type="submit" className="auth-submit" disabled={saving}>
@@ -261,6 +285,14 @@ export default function ProfilePage() {
                   {exportData.profile
                     ? `${String(exportData.profile.display_name)} · rol ${String(exportData.profile.role)} · XP ${String(exportData.profile.xp)}`
                     : "—"}
+                </li>
+                <li>
+                  <strong>Baza din Lumea Online:</strong>{" "}
+                  {String(exportData.profile?.county_code ?? "—")}
+                </li>
+                <li>
+                  <strong>Județe cu XP pe hartă:</strong>{" "}
+                  {exportData.countyXp.length}
                 </li>
                 <li>
                   <strong>Lecții finalizate:</strong>{" "}

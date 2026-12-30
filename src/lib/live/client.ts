@@ -26,6 +26,8 @@ interface RoomOptions {
 
 export interface LiveRoom {
   send: (message: Exclude<ClientMessage, { t: "auth" }>) => void;
+  /** Serverul recitește profilul, de exemplu după schimbarea bazei. */
+  renew: () => void;
   close: () => void;
 }
 
@@ -83,6 +85,9 @@ export function joinRoom({ party, room, onStatus, onMessage }: RoomOptions): Liv
   return {
     send: (message) => {
       if (entered) socket.send(JSON.stringify(message));
+    },
+    renew: () => {
+      if (entered) void authenticate();
     },
     close: () => stop(),
   };

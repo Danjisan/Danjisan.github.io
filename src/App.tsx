@@ -11,19 +11,20 @@ import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import AuthConfirmPage from "./pages/AuthConfirmPage";
-import ProfilePage from "./pages/ProfilePage";
 import PrivacyPage from "./pages/legal/PrivacyPage";
 import CookiesPage from "./pages/legal/CookiesPage";
 import TermsPage from "./pages/legal/TermsPage";
 import QuestionsPage from "./pages/admin/QuestionsPage";
 import TeachersPage from "./pages/admin/TeachersPage";
-import LobbyPage from "./pages/LobbyPage";
-import GamePage from "./pages/GamePage";
 import LessonsWorldPage from "./pages/LessonsWorldPage";
 import LessonPage from "./pages/lessons/LessonPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { documentTitle } from "./content/sitePages";
 import UnsentNotes from "./pages/lessons/notes/UnsentNotes";
+
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const LobbyPage = lazy(() => import("./pages/LobbyPage"));
+const GamePage = lazy(() => import("./pages/GamePage"));
 
 // Pagină de teste. `import.meta.env.DEV` e true doar la `npm run dev`;
 // în build-ul public (GitHub Pages) ruta dispare și modulul nu e inclus.
@@ -33,6 +34,11 @@ const ProjectsPage = import.meta.env.DEV
 // Intro-ul fasolei singur, pentru potrivit cadrele
 const GardenProbe = import.meta.env.DEV
   ? lazy(() => import("./pages/lessons/templates/garden/intro/GardenProbe"))
+  : null;
+
+// Harta Lumii Online, cu date de exemplu
+const MapProba = import.meta.env.DEV
+  ? lazy(() => import("./pages/online/map/MapProbaPage"))
   : null;
 
 // Probele „Primul circuit” în 3D, tot doar la `npm run dev`.
@@ -84,6 +90,16 @@ export default function App() {
               }
             />
           ) : null}
+          {MapProba ? (
+            <Route
+              path="/proba/harta"
+              element={
+                <Suspense fallback={null}>
+                  <MapProba />
+                </Suspense>
+              }
+            />
+          ) : null}
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
@@ -94,11 +110,11 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/auth/confirm" element={<AuthConfirmPage />} />
-          <Route path="/profil" element={<ProfilePage />} />
+          <Route path="/profil" element={<Suspense fallback={null}><ProfilePage /></Suspense>} />
           <Route path="/admin/intrebari" element={<QuestionsPage />} />
           <Route path="/admin/profesori" element={<TeachersPage />} />
-          <Route path="/lobby" element={<LobbyPage />} />
-          <Route path="/joc/:sessionId" element={<GamePage />} />
+          <Route path="/lobby" element={<Suspense fallback={null}><LobbyPage /></Suspense>} />
+          <Route path="/joc/:sessionId" element={<Suspense fallback={null}><GamePage /></Suspense>} />
           <Route path="/lectii" element={<LessonsWorldPage />} />
           <Route path="/lectii/capitol/*" element={<LessonsWorldPage />} />
           <Route path="/lectii/:slug" element={<LessonPage />} />

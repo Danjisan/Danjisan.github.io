@@ -8,7 +8,7 @@ import { FpsMeter, StageLights, Table, WOOD } from "./TableStage";
 import Wire3D from "./Wire3D";
 import { prefersReducedMotion } from "./calm";
 import { TERMINALS, terminalKey } from "./layout";
-import { applyView, type View } from "./view";
+import { applyView, type Size, type View } from "./view";
 import type { WireEnd, WireShape } from "./wires";
 
 /** Inelul din jurul unui capăt: discret când capătul e posibil, mare și verde când firul s-ar prinde de el. */
@@ -31,12 +31,12 @@ export function Ring({ at, mode }: { at: Vector3; mode: "open" | "start" | "targ
 }
 
 /** Pune camera după `view` și anunță fiecare cadru, ca elementele HTML lipite de fire să o urmeze. */
-export function CameraRig({ view, onFrame }: { view: RefObject<View>; onFrame: () => void }) {
+export function CameraRig({ view, onFrame, fit, insets }: { view: RefObject<View>; onFrame: () => void } & Pick<Size, "fit" | "insets">) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   // Mărimea vine din cadru, nu din randarea React: după rotirea telefonului se desenează un singur cadru,
   // iar cu mărimea veche scena ar rămâne întinsă.
   useFrame(({ size }) => {
-    applyView(camera, view.current, size);
+    applyView(camera, view.current, { width: size.width, height: size.height, fit, insets });
     onFrame();
   }, -1);
   return null;

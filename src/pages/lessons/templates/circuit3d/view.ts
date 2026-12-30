@@ -39,6 +39,8 @@ export interface Roam {
   minZ: number;
   maxZ: number;
   maxZoom: number;
+  /** Cât de aproape se poate ajunge; lipsește = ca la masă */
+  minZoom?: number;
 }
 
 /** Cât acoperă textul și butoanele, sus și jos (px) */
@@ -103,13 +105,15 @@ export function applyView(camera: PerspectiveCamera, view: View, size: Size): vo
   const target = new Vector3(view.x, TERMINAL_Y, view.z);
   camera.fov = FOV;
   camera.aspect = size.width / size.height;
-  camera.near = 0.5;
+  const distance = fitDistance(view, size) * view.zoom;
+  // Foarte aproape (harta, la nivel de oraș), planul din față nu trebuie să taie masa.
+  camera.near = Math.min(0.5, distance * 0.2);
   camera.far = 120;
   // Centrul imaginii se mută în mijlocul zonei libere dintre text și butoane.
   const { top, bottom } = insetsOf(size);
   const shift = (top - bottom) / 2;
   camera.setViewOffset(size.width, size.height, 0, -shift, size.width, size.height);
-  camera.position.copy(target).addScaledVector(backDirection(view), fitDistance(view, size) * view.zoom);
+  camera.position.copy(target).addScaledVector(backDirection(view), distance);
   camera.lookAt(target);
   camera.updateMatrixWorld();
 }
@@ -131,13 +135,13 @@ export function onPlane(at: ScreenPoint, y: number, camera: PerspectiveCamera, s
   return rayAt(at, camera, size).intersectPlane(new Plane(new Vector3(0, 1, 0), -y), new Vector3());
 }
 
-const HOME_ROAM: Roam = { ...LIMITS.target, maxZoom: LIMITS.maxZoom };
+const HOME_ROAM: Roam = { ...LIMITS.target, maxZoom: LIMITS.maxZoom, minZoom: LIMITS.minZoom };
 
 export function clampView(view: View, target = HOME_ROAM): View {
   return {
     azimuth: MathUtils.clamp(view.azimuth, -LIMITS.azimuth, LIMITS.azimuth),
     elevation: MathUtils.clamp(view.elevation, LIMITS.minElevation, LIMITS.maxElevation),
-    zoom: MathUtils.clamp(view.zoom, LIMITS.minZoom, target.maxZoom),
+    zoom: MathUtils.clamp(view.zoom, target.minZoom ?? LIMITS.minZoom, target.maxZoom),
     x: MathUtils.clamp(view.x, -target.x, target.x),
     z: MathUtils.clamp(view.z, target.minZ, target.maxZ),
   };
