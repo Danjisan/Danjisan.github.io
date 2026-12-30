@@ -4,6 +4,7 @@ import { Leaf, MessageSquareHeart, TriangleAlert } from "lucide-react";
 import ColabMeLogo from "../components/ColabMeLogo";
 import { ColabMeLogoFocus } from "../components/ColabMeWordPart";
 import YouTubeEmbed from "../components/media/YouTubeEmbed";
+import "../styles/home-worlds.css";
 
 /** Playlist ColabMe.eu — https://www.youtube.com/playlist?list=PLURbUKKPSHjc */
 const HOME_PLAYLIST_ID = "PLURbUKKPSHjc";
@@ -96,6 +97,16 @@ export default function HomePage() {
 
   return (
     <section className="home">
+      {/* Doar pe mobil: pe desktop, ambele link-uri sunt deja vizibile în header */}
+      <nav className="home-worlds" aria-label="Lumile ColabMe">
+        <Link to="/lectii" className="home-world home-world--lessons">
+          Lumea Lecțiilor
+        </Link>
+        <Link to="/lobby" className="home-world home-world--online">
+          Lumea Online
+        </Link>
+      </nav>
+
       {deleted && (
         <p className="auth-info" role="status">
           Contul și datele asociate au fost șterse. Ne pare rău să te vedem

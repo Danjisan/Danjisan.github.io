@@ -1,0 +1,55 @@
+/* Rândul „Lumea Lecțiilor | Lumea Online” de sub header, pe pagina de start (mobil) */
+.home-worlds {
+  display: flex;
+  align-self: stretch;
+  margin-top: -48px; /* anulează padding-ul .home, ca rândul să stea lipit de linia headerului */
+  border-bottom: 1px solid var(--border);
+}
+
+.home-world {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 0 6px;
+  font-size: clamp(1rem, 4.6vw, 1.2rem);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.home-world + .home-world {
+  border-left: 1px solid var(--border);
+}
+
+.home-world--lessons {
+  color: var(--accent);
+}
+
+.home-world--online {
+  color: var(--gold);
+}
+
+.home-world--lessons:hover,
+.home-world--lessons:active {
+  background: var(--accent-soft);
+}
+
+.home-world--online:hover,
+.home-world--online:active {
+  background: var(--gold-soft);
+}
+
+.home-world:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+/* De la 860px, headerul arată meniul complet (vezi global.css) */
+@media (min-width: 860px) {
+  .home-worlds {
+    display: none;
+  }
+}
