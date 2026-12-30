@@ -16,13 +16,6 @@
   pointer-events: none;
 }
 
-.mech-question {
-  padding: 0 4px;
-  font-size: 16px;
-  line-height: 1.15;
-  text-align: center;
-}
-
 .mech-graph {
   position: absolute;
   left: 8px;
@@ -71,39 +64,6 @@
   max-width: 440px;
   height: 58px;
   margin: 0 auto;
-  border-collapse: collapse;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  table-layout: fixed;
-}
-
-.mech-notes :is(th, td) {
-  padding: 0;
-  border: 1px solid #c3c9d3;
-  background: none;
-  color: inherit;
-  text-align: center;
-}
-
-.mech-notes td {
-  font-weight: 700;
-}
-
-.mech-notes tr > :first-child {
-  width: 84px;
-  font-size: 12.5px;
-}
-
-.mech-notes td.is-open {
-  background: #fff3cc;
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-.mech-notes td.is-off {
-  background: #ffd9d2;
 }
 
 .mech-tray {
@@ -377,48 +337,5 @@
   .mech-constant-check,
   .mech-constant + div {
     display: none;
-  }
-}
-
-/* Ochii sunt jos, la taste: rândul de jos clipește o dată în culoarea verdictului, iar bula rămâne colorată */
-.mech[data-tone="good"] {
-  --tone: #2c8a3a;
-  --tint: #dcf5df;
-}
-
-.mech[data-tone="bad"] {
-  --tone: #c63d28;
-  --tint: #ffe1db;
-}
-
-.mech[data-tone="note"] {
-  --tone: #d99a00;
-  --tint: #fff0c2;
-}
-
-.mech[data-tone] .scene-bubble,
-.mech[data-tone] .scene-bubble::before {
-  background: var(--tint);
-}
-
-.mech[data-tone] .scene-bubble p {
-  background: none;
-}
-
-.mech[data-tone] .measure-foot {
-  border-top: 5px solid var(--tone);
-  padding-top: 1px;
-  animation: mech-tone 0.8s ease-out;
-}
-
-@keyframes mech-tone {
-  from {
-    background: var(--tone);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mech[data-tone] .measure-foot {
-    animation: none;
   }
 }

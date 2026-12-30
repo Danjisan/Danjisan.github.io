@@ -7,12 +7,14 @@ import type { Measures } from "./useMeasures";
  * Fișa elevului, pe o pagină: ce a prezis, tabelul, graficul și concluzia lui. Se poate deschide oricând; verificarea apare
  * când tabelul e plin și spune unde să se uite din nou, nu răspunsul. Se tipărește; nu se salvează și nu se trimite.
  */
-export default function LessonSheet({ title, variant, onAnother, measures, predicted, heading = "Ce am măsurat", graph, ask, last, note, onRow, onClose }: {
+export default function LessonSheet({ title, variant, onAnother, measures, names, predicted, heading = "Ce am măsurat", graph, ask, last, note, onRow, onClose }: {
   title: string;
   variant: number;
   /** Aceeași lecție, cu alte date */
   onAnother: () => void;
   measures: Measures;
+  /** Ce a aflat despre fiecare rând, scris lângă numele lui: „fier” */
+  names?: Partial<Record<string, string>>;
   /** Lipsește dacă prezicerile sunt chiar în tabel */
   predicted?: ReactNode;
   /** Titlul tabelului */
@@ -49,7 +51,7 @@ export default function LessonSheet({ title, variant, onAnother, measures, predi
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <th scope="row"><button type="button" aria-label={`Lucrează la rândul ${row.tag}`} onClick={() => onRow(row.id)}>{row.tag}</button></th>
+                <th scope="row"><button type="button" aria-label={`Lucrează la rândul ${row.tag}`} onClick={() => onRow(row.id)}>{row.tag}</button>{names?.[row.id] && <small>{names[row.id]}</small>}</th>
                 {columns.map(({ key }) => {
                   const off = wrong.some((w) => w.row === row && w.column.key === key);
                   return <td key={key} className={off ? "is-off" : undefined}>{entries[row.id]?.[key] || "–"}{off && <b aria-label="de verificat"> ?</b>}</td>;

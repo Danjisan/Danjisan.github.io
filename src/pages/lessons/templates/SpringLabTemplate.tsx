@@ -1,26 +1,10 @@
-import { lazy, Suspense, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { LESSONS_WORLD_URL } from "../../../content/lessonTree";
-import { NotesLessonContext } from "../notes/useLessonNotes";
+import { lazy } from "react";
+import LabTemplate from "./bench/LabTemplate";
 import type { TemplateProps } from "./types";
 
-const SpringProbaPage = lazy(() => import("./mechanics/SpringProbaPage"));
+const SpringLab = lazy(() => import("./mechanics/SpringProbaPage"));
 
-/** Template `spring_lab`: „Cât cântărește pachetul?”, pe tot ecranul. Lecția e gata când afli masa pachetului. */
-export default function SpringLabTemplate({ lesson, userId, completed, onToggleComplete }: TemplateProps) {
-  const navigate = useNavigate();
-  /** `onToggleComplete` comută, deci îl chemăm cel mult o dată */
-  const marked = useRef(false);
-  const onDone = useCallback(() => {
-    if (!userId || completed || marked.current) return;
-    marked.current = true;
-    onToggleComplete();
-  }, [userId, completed, onToggleComplete]);
-  return (
-    <NotesLessonContext value={{ id: lesson.slug, title: lesson.title }}>
-      <Suspense fallback={<p>Se pregătește masa de lucru…</p>}>
-        <SpringProbaPage onExit={() => navigate(LESSONS_WORLD_URL)} onDone={onDone} />
-      </Suspense>
-    </NotesLessonContext>
-  );
+/** Template `spring_lab`: „Cât cântărește pachetul?”. Lecția e gata când afli masa pachetului. */
+export default function SpringLabTemplate(props: TemplateProps) {
+  return <LabTemplate {...props} Lab={SpringLab} />;
 }

@@ -5,13 +5,14 @@ import SceneIcon from "../garden/lessons/scene/SceneIcon";
 import NotesButton from "../../notes/NotesButton";
 import Graph from "../bench/measure/Graph";
 import LessonSheet from "../bench/measure/LessonSheet";
+import LiveTable, { type LiveColumn } from "../bench/measure/LiveTable";
+import { pick, type Tone } from "../bench/measure/pick";
 import RowBar from "../bench/measure/RowBar";
-import { isFull, nextEmpty, numbersOf, toCheck } from "../bench/measure/table";
+import { isFull, numbersOf, toCheck } from "../bench/measure/table";
 import { useMeasures, type Measures } from "../bench/measure/useMeasures";
 import { ro } from "../bench/stage";
 import { benchLayout } from "./benchLayout";
 import ElasticConstant from "./ElasticConstant";
-import LiveTable, { type LiveColumn } from "./LiveTable";
 import SpringBench, { type Hung } from "./SpringBench";
 import {
   COLUMNS, EMPTY, GUESS_COLUMNS, PARCEL_COLUMNS, ROW_IDS, bestSlope, compareParcel, guessRows, isMassGood, judgeGuess, judgeLine, loadOf, parcelRows,
@@ -37,23 +38,11 @@ const TITLE = "Cât cântărește pachetul?";
 type Step = "read" | "draw" | "guess" | "check" | "parcel" | "lookup" | "done";
 const GRAPH_STEPS: Step[] = ["draw", "guess", "lookup"];
 
-/** Aceleași măsurători, dar în rândul de jos apar doar unele căsuțe. `flow` = și cele care se deschid pe rând, după bifă. */
-function pick(measures: Measures, keys: string[], flow = keys): Measures {
-  const { columns, open, entries, row, edit } = measures;
-  const shown = columns.filter(({ key }) => keys.includes(key));
-  const written = entries[row.id];
-  const all = columns.filter(({ key }) => flow.includes(key));
-  const after = all.slice(all.findIndex(({ key }) => key === open) + 1);
-  return { ...measures, columns: shown, accept: () => edit(written?.[open ?? ""] ? nextEmpty(after, written) : null) };
-}
-
 const Tell = ({ children }: { children: ReactNode }) => <div className="measure-foot"><p>{children}</p></div>;
 const Next = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
   <div className="measure-foot"><div className="measure-picks"><button type="button" onClick={onClick}>{children}</button></div></div>
 );
 
-/** Culoarea bulei și a rândului de jos: bine, de verificat, sau o prezicere care nu a ieșit */
-type Tone = "good" | "bad" | "note";
 /** Pașii, pentru notițele elevului; „gata” e ecranul de final */
 const STEPS: Step[] = ["read", "draw", "guess", "check", "parcel", "lookup", "done"];
 
@@ -316,16 +305,15 @@ export default function SpringLesson({ variant, another, onExit, onDone }: {
   const offIn = (row: string) => (table.open ? undefined : wrong.find((w) => w.row.id === row)?.column.key);
   const [at400, atParcel] = [trial.entries["400"] ?? {}, parcel.entries.parcel ?? {}];
   const live: LiveColumn[] = [
-    ...ROW_IDS.map((id) => ({ id, head: id, ...entries[id], open: step === "read" && table.row.id === id ? table.open : null, off: offIn(id) })),
+    ...ROW_IDS.map((id) => ({ id, head: id, cells: entries[id] ?? {}, open: step === "read" && table.row.id === id ? table.open : null, off: offIn(id) })),
     {
       id: "400",
       head: "400",
-      length: at400.length,
-      stretch: trialRow.length !== undefined && !trial.open && !trialOff ? ro(trialRow.length - empty!, 1) : undefined,
+      cells: { length: at400.length, stretch: trialRow.length !== undefined && !trial.open && !trialOff ? ro(trialRow.length - empty!, 1) : undefined },
       open: trial.open,
       off: trialOff && !trial.open ? "length" : undefined,
     },
-    { id: "parcel", head: step === "done" ? String(spring.parcel) : massGood && !parcel.open ? atParcel.mass : "?", length: atParcel.length, stretch: atParcel.stretch, open: parcel.open, off: parcel.open ? undefined : parcelOff?.column.key },
+    { id: "parcel", head: step === "done" ? String(spring.parcel) : massGood && !parcel.open ? atParcel.mass : "?", cells: atParcel, open: parcel.open, off: parcel.open ? undefined : parcelOff?.column.key },
   ];
 
   const bench = room && benchLayout(room);
@@ -363,11 +351,11 @@ export default function SpringLesson({ variant, another, onExit, onDone }: {
           </div>
         )}
         {usable && GRAPH_STEPS.includes(step) && <div className="mech-graph" style={graphBox!} inert={atSheet}>{graph(false)}</div>}
-        {usable && <div inert={atSheet}><LiveTable columns={live} /></div>}
+        {usable && <div inert={atSheet}><LiveTable className="mech-notes" label="Tabelul tău: masa în grame, lungimea și alungirea în centimetri" corner="Masa, g" rows={[["length", "Lungime, cm"], ["stretch", "Alungire, cm"]]} columns={live} /></div>}
         <div ref={topRef} className="scene-lesson-top" inert={atSheet}>
           <div className="bench-head">
             <button type="button" className="scene-round" aria-label="Închide" onClick={onExit}><SceneIcon name="close" /></button>
-            <strong className="mech-question">{TITLE}</strong>
+            <strong className="bench-question">{TITLE}</strong>
             <NotesButton className="scene-round" stepIndex={STEPS.indexOf(step)} stepCount={STEPS.length - 1} hints />
             <button type="button" className="bench-button" onClick={() => setAtSheet(true)}>Fișa</button>
           </div>

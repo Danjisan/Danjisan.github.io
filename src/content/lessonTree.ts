@@ -86,6 +86,22 @@ export const SUBJECTS: Subject[] = [
       },
       {
         kind: "chapter",
+        id: "masa-densitatea",
+        title: "Masă și densitate",
+        description: "Cântărești, măsori volume cu apă și afli din ce e făcut un corp.",
+        icon: "cylinder",
+        children: [
+          {
+            kind: "lesson",
+            slug: "densitatea",
+            icon: "cylinder",
+            title: "Din ce metal e fiecare corp?",
+            description: "Cântărești trei corpuri vopsite la fel, le scufunzi în apă ca să le afli volumul, apoi găsești metalul fiecăruia după densitate.",
+          },
+        ],
+      },
+      {
+        kind: "chapter",
         id: "forte",
         title: "Forțe",
         description: "Mase, greutăți și resorturi: măsori, notezi în tabel și cauți regula pe grafic.",
@@ -168,6 +184,13 @@ export const EXPERIENCES: Experience[] = [
     title: "Cât cântărește pachetul?",
     tagline: "Află fără cântar, doar cu un resort",
     preview: "/experiences/resort.webp",
+    stage: "testing",
+  },
+  {
+    slug: "densitatea",
+    title: "Din ce metal e fiecare corp?",
+    tagline: "Trei corpuri la fel, un cântar și un cilindru cu apă",
+    preview: "/experiences/densitate.webp",
     stage: "testing",
   },
 ];

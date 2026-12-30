@@ -49,6 +49,7 @@ const TEMPLATE_LABELS: Record<string, string> = {
   plant_tamagotchi: "Simulare",
   chemistry_sim: "Laborator virtual",
   spring_lab: "Laborator virtual",
+  density_lab: "Laborator virtual",
 };
 
 function DifficultyDots({ level }: { level: number }) {
