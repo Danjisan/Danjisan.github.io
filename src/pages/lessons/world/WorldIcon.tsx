@@ -14,6 +14,7 @@ export type WorldIconId =
   | "molecule"
   | "spring"
   | "cylinder"
+  | "scales"
   | "home"
   | "generic";
 
@@ -24,6 +25,7 @@ const TEMPLATE_ICONS: Record<string, WorldIconId> = {
   chemistry_sim: "molecule",
   spring_lab: "spring",
   density_lab: "cylinder",
+  weight_lab: "scales",
 };
 
 export function iconForTemplate(templateType: string): WorldIconId {
@@ -53,6 +55,13 @@ function renderGlyph(id: WorldIconId) {
         <>
           <path d="M10 5h20M20 5v3l7 3-14 4 14 4-14 4 7 2v3" {...stroke} />
           <rect x="12.5" y="28" width="15" height="8" rx="2" />
+        </>
+      );
+    case "scales":
+      return (
+        <>
+          <path d="M20 6v28M13 35h14M7 10h26M7 10L3 23M7 10l4 13M33 10l-4 13M33 10l4 13" {...stroke} />
+          <path d="M2 23h10q-1 5 -5 5t-5 -5ZM28 23h10q-1 5 -5 5t-5 -5Z" />
         </>
       );
     case "cylinder":

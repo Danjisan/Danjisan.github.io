@@ -173,6 +173,21 @@
   fill: rgba(72, 158, 214, 0.5);
 }
 
+.bench-pill {
+  fill: #1f5fa8;
+}
+
+.bench-pill.is-dark-pill {
+  fill: #1d1730;
+}
+
+.bench-pill-text {
+  fill: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
 .scene-lesson .bench-slider {
   position: absolute;
   left: 20px;

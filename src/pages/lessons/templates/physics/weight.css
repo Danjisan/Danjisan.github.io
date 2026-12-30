@@ -1,0 +1,30 @@
+/* „Masă și greutate”; restul vine din baza comună. Mărimile sunt în unitățile scenei. */
+
+.scene-lesson .weight-places {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.weight-table {
+  position: absolute;
+  top: 292px;
+  left: 0;
+  width: 340px;
+  height: 60px;
+}
+
+.weight-table.measure-live tr > :first-child {
+  width: 100px;
+  font-size: 13.5px;
+}
+
+
+.weight-arrow {
+  fill: none;
+  stroke: #b3321f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

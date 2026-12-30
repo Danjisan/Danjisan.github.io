@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { endOf, ticksTo } from "../measure/axis";
+import { fileNameOf } from "../measure/sheetImage";
 import { isFull, keyFrom, nextEmpty, toCheck, typed, type Column, type Key, type Row } from "../measure/table";
 import { MAX_VARIANT, diceOf, drawVariant, readVariant } from "../measure/variant";
 
@@ -79,4 +80,8 @@ describe("axele", () => {
     expect(endOf(2, 10, 100)).toEqual({ x: 10, y: 20 });
     expect(endOf(20, 10, 100)).toEqual({ x: 5, y: 100 });
   });
+});
+
+it("numele fișierului nu are diacritice sau semne", () => {
+  expect(fileNameOf("Cât cântărește pachetul?", 3)).toBe("fisa-cat-cantareste-pachetul-3.png");
 });

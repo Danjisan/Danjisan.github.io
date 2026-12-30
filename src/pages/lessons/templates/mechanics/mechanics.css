@@ -325,17 +325,3 @@
 }
 
 /* Fișa încape pe o pagină și cu o concluzie lungă */
-@media print {
-  .scene-lesson.mech .measure-graph {
-    max-width: 74mm;
-  }
-
-  .scene-lesson .mech-constant input {
-    height: 28px;
-  }
-
-  .mech-constant-check,
-  .mech-constant + div {
-    display: none;
-  }
-}

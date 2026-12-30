@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import NotesButton from "../../notes/NotesButton";
 import BenchFrame from "../bench/BenchFrame";
 import Carry from "../bench/Carry";
+import Pill from "../bench/Pill";
 import ScaleLens from "../bench/ScaleLens";
 import Graph from "../bench/measure/Graph";
+import LastQuestion from "../bench/measure/LastQuestion";
 import LessonSheet from "../bench/measure/LessonSheet";
 import LiveTable from "../bench/measure/LiveTable";
 import RowBar from "../bench/measure/RowBar";
@@ -38,7 +40,6 @@ const TABLE_ROWS: [string, string][] = [["mass", "Masa, g"], ["level", "Nivelul 
 
 /** Ultima întrebare: densitatea ține de material, nu de mărime */
 const LAST = { same: "la fel", double: "dublă", half: "jumătate" };
-type Last = keyof typeof LAST;
 
 const Tell = ({ children }: { children: ReactNode }) => <div className="measure-foot"><p>{children}</p></div>;
 const Next = ({ onClick, children }: { onClick: () => void; children: ReactNode }) => (
@@ -61,7 +62,6 @@ export default function DensityLesson({ variant, another, onExit, onDone }: {
   const [miss, setMiss] = useState<Metal | null>(null);
   const [touched, setTouched] = useState(false);
   const [wrote, setWrote] = useState(false);
-  const [last, setLast] = useState<Last | null>(null);
   const [atSheet, setAtSheet] = useState(false);
   const opening = useRef(0);
 
@@ -199,12 +199,6 @@ export default function DensityLesson({ variant, another, onExit, onDone }: {
   const twice = ironRow && { mass: ro(ironRow.mass * 2, 1), volume: ro(ironRow.volume * 2, 0) };
   const startY = TUBE.bottom - (start ?? 0) * PER_ML;
   const rise = startOk && sunk && measures.open !== "level" && entries[sunk]?.level ? startY - waterY : 0;
-  const pill = (y: number, text: string, className = "") => (
-    <g transform={`translate(170 ${y})`}>
-      <rect x="-30" y="-11" width="60" height="22" rx="11" className={`density-pill ${className}`} />
-      <text dy="0.35em" className="density-pill-text">{text}</text>
-    </g>
-  );
 
   return (
     <BenchFrame
@@ -241,18 +235,15 @@ export default function DensityLesson({ variant, another, onExit, onDone }: {
           )}
           ask="Cum ai aflat metalele, dacă toate corpurile arată la fel?"
           last={iron && twice && (
-            <>
-              <h2>Ultima întrebare</h2>
-              <p>Corpul {iron} e de fier: {entries[iron].mass} g și {entries[iron].volume} cm³. Alt corp de fier, de două ori mai mare, are {twice.mass} g și {twice.volume} cm³. Cum e densitatea lui, față de a corpului {iron}?</p>
-              <div className="density-last" role="group" aria-label="Densitatea lui e" data-right={last === "same"}>
-                {(Object.keys(LAST) as Last[]).map((key) => <button key={key} type="button" aria-pressed={last === key} onClick={() => setLast(key)}>{LAST[key]}</button>)}
-              </div>
-              <div role="status">
-                {last && (last === "same"
-                  ? <p className="measure-good">Corect! Și masa, și volumul se dublează. Densitatea ține de metal, nu de mărime.</p>
-                  : <p className="measure-again density-wrong"><strong>Nu e {LAST[last]}.</strong> E mai multă masă, dar și mai mult volum. Împarte {twice.mass} la {twice.volume} și compară cu {entries[iron].density}, densitatea corpului {iron}.</p>)}
-              </div>
-            </>
+            <LastQuestion
+              label="Densitatea lui e"
+              options={LAST}
+              right="same"
+              good="Corect! Și masa, și volumul se dublează. Densitatea ține de metal, nu de mărime."
+              again={(picked) => <><strong>Nu e {LAST[picked]}.</strong> E mai multă masă, dar și mai mult volum. Împarte {twice.mass} la {twice.volume} și compară cu {entries[iron].density}, densitatea corpului {iron}.</>}
+            >
+              Corpul {iron} e de fier: {entries[iron].mass} g și {entries[iron].volume} cm³. Alt corp de fier, de două ori mai mare, are {twice.mass} g și {twice.volume} cm³. Cum e densitatea lui, față de a corpului {iron}?
+            </LastQuestion>
           )}
           note={`Densități de comparat: ${Object.entries(METALS).map(([metal, density]) => `${metal} ${ro(density, 1)}`).join("; ")} g/cm³. 1 mL de apă urcată înseamnă 1 cm³. Cântarul și cilindrul sunt un model: nu greșesc niciodată.`}
           onRow={(row) => {
@@ -318,8 +309,8 @@ export default function DensityLesson({ variant, another, onExit, onDone }: {
             <ScaleLens at={{ x: 66, y: 62 }} r={58} value={level} max={CYLINDER_ML} minor={1} perLabel={5} gap={14} up water />
             {startOk && sunk && <path d={`M200 ${startY}H${TUBE.x + 32}`} className="density-start" />}
             {rise > 4 && <path d={`M210 ${startY}V${waterY}M205 ${startY - 6}l5 6l5 -6M205 ${waterY + 6}l5 -6l5 6`} className="density-mark" />}
-            {rise > 4 && pill((startY + waterY) / 2, "volum")}
-            {startOk && sunk && pill(startY + (rise > 4 ? 14 : 0), "fără", "is-start")}
+            {rise > 4 && <Pill x={170} y={(startY + waterY) / 2} text="volum" />}
+            {startOk && sunk && <Pill x={170} y={startY + (rise > 4 ? 14 : 0)} text="fără" dark />}
           </svg>
         </>
       )}

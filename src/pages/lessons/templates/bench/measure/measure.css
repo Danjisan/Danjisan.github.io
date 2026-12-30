@@ -1,4 +1,4 @@
-/* Măsurătorile comune: rândul de jos cu taste, fișa cu tabel și grafic, tipărirea. */
+/* Măsurătorile comune: rândul de jos cu taste, fișa cu tabel și grafic, salvată ca imagine. */
 
 .measure-foot {
   position: absolute;
@@ -446,88 +446,8 @@
   box-shadow: none;
 }
 
-.measure-who,
 .measure-written {
   display: none;
-}
-
-@media print {
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-
-  /* Pe hârtie rămâne doar fișa */
-  body:has(.measure-sheet) {
-    overflow: visible !important;
-    background: #fff;
-  }
-
-  body:has(.measure-sheet) > :not(:has(.measure-sheet)),
-  .scene-lesson:has(> .measure-sheet) > :not(.measure-sheet),
-  .measure-paper :is(.measure-sheet-head button, .measure-hint, .measure-actions, textarea) {
-    display: none !important;
-  }
-
-  .circuit-editor-frame.fullscreen:has(.measure-sheet),
-  .scene-lesson:has(> .measure-sheet),
-  .measure-sheet {
-    position: static;
-    height: auto;
-    overflow: visible;
-    background: #fff;
-  }
-
-  .measure-paper {
-    max-width: none;
-    padding: 0;
-    font-size: 15px;
-  }
-
-  .scene-lesson .measure-paper th button {
-    height: auto;
-    background: none;
-  }
-
-  .measure-paper h2 {
-    margin-top: 10px;
-  }
-
-  .measure-who {
-    display: flex;
-    gap: 8px;
-  }
-
-  .measure-who i {
-    flex: 1;
-    border-bottom: 1px solid #000;
-  }
-
-  .measure-written {
-    display: block;
-    min-height: 28mm;
-    padding: 6px 8px;
-    border: 1px solid #767c8a;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .measure-graph {
-    max-width: 100mm;
-  }
-
-  .measure-paper :is(table, .measure-graph, .measure-written, .measure-again) {
-    break-inside: avoid;
-  }
-
-  .measure-paper h2 {
-    break-after: avoid;
-  }
-
-  .measure-paper :is(.measure-point, .is-off, .measure-again) {
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
 }
 
 .measure-paper tbody th small {
@@ -535,10 +455,61 @@
   font-weight: 700;
 }
 
-@media print {
-  /* Pe hârtie numele stă lângă literă, ca rândul să rămână scund */
-  .measure-paper tbody th small {
-    display: inline;
-    margin-left: 4px;
-  }
+.scene-lesson .measure-picks button small {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.measure-last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scene-lesson .measure-last button {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #eef1f5;
+}
+
+.scene-lesson .measure-last button[aria-pressed="true"] {
+  background: var(--reply);
+  font-weight: 700;
+}
+
+/* Verdictul se vede și pe butonul ales, nu doar în text */
+.scene-lesson .measure-last[data-right="true"] button[aria-pressed="true"] {
+  background: #bfe8c5;
+}
+
+.scene-lesson .measure-last[data-right="false"] button[aria-pressed="true"],
+.measure-paper .measure-again.is-wrong {
+  background: #ffd9d2;
+}
+
+/* Copia din care se face imaginea: doar ce a lucrat elevul, fără butoane și îndemnuri */
+.measure-paper.is-image {
+  position: absolute;
+  top: 0;
+  left: -9999px;
+  max-width: none;
+  margin: 0;
+  padding: 20px;
+  background: #fff;
+}
+
+.measure-paper.is-image :is(.measure-sheet-head button, .measure-hint, .measure-actions, textarea, .mech-constant-check),
+.measure-paper.is-image .measure-last button:not([aria-pressed="true"]) {
+  display: none;
+}
+
+.measure-paper.is-image .measure-written {
+  display: block;
+  min-height: 60px;
+  padding: 6px 8px;
+  border: 1px solid #767c8a;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

@@ -1,11 +1,12 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import SceneIcon from "../../garden/lessons/scene/SceneIcon";
+import { fileNameOf, saveSheet } from "./sheetImage";
 import { toCheck } from "./table";
 import type { Measures } from "./useMeasures";
 
 /**
  * Fișa elevului, pe o pagină: ce a prezis, tabelul, graficul și concluzia lui. Se poate deschide oricând; verificarea apare
- * când tabelul e plin și spune unde să se uite din nou, nu răspunsul. Se tipărește; nu se salvează și nu se trimite.
+ * când tabelul e plin și spune unde să se uite din nou, nu răspunsul. Se poate salva ca imagine; nu se trimite nicăieri.
  */
 export default function LessonSheet({ title, variant, onAnother, measures, names, predicted, heading = "Ce am măsurat", graph, ask, last, note, onRow, onClose }: {
   title: string;
@@ -31,16 +32,21 @@ export default function LessonSheet({ title, variant, onAnother, measures, names
   onClose: () => void;
 }) {
   const askId = useId();
+  const paperRef = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState<"busy" | "saved" | "failed" | null>(null);
+  const save = () => {
+    setSaving("busy");
+    saveSheet(paperRef.current!, fileNameOf(title, variant)).then(() => setSaving("saved"), () => setSaving("failed"));
+  };
   const { columns, rows, entries, full, conclusion, conclude } = measures;
   const wrong = full ? toCheck(columns, rows, entries) : [];
   return (
     <div className="measure-sheet" role="dialog" aria-label={`Fișa: ${title}`}>
-      <div className="measure-paper">
+      <div ref={paperRef} className="measure-paper">
         <div className="measure-sheet-head">
           <button type="button" className="scene-round" aria-label="Înapoi la masă" autoFocus onClick={onClose}><SceneIcon name="close" /></button>
           <span>Varianta {variant}</span>
         </div>
-        <p className="measure-who">Numele: <i /> Clasa: <i /></p>
         <h1>{title}</h1>
         {predicted && <><h2>Ce am prezis</h2><p>{predicted}</p></>}
         <h2>{heading}</h2>
@@ -76,15 +82,19 @@ export default function LessonSheet({ title, variant, onAnother, measures, names
         <h2 id={askId}>Concluzia mea</h2>
         <p>{ask}</p>
         <textarea aria-labelledby={askId} rows={4} maxLength={600} value={conclusion} onChange={(e) => conclude(e.target.value)} />
-        {/* Caseta de scris nu crește la tipărit; textul da */}
+        {/* În imagine, în locul casetei de scris, care nu arată tot textul */}
         <p className="measure-written">{conclusion}</p>
         {last}
         <p className="measure-note">{note}</p>
         <div className="measure-actions">
-          <button type="button" className="scene-quiet" onClick={() => window.print()}>Tipărește fișa</button>
+          <button type="button" className="scene-quiet" disabled={saving === "busy"} onClick={save}>Salvează fișa</button>
           {full && <button type="button" className="scene-quiet" onClick={onAnother}>Încearcă alte date</button>}
         </div>
-        <p className="measure-hint">Fișa nu se salvează. Dacă închizi lecția, se pierde.</p>
+        <p className="measure-hint" role="status">
+          {saving === "saved" ? "Fișa e salvată ca imagine, la descărcări."
+            : saving === "failed" ? "Browserul acesta nu poate face imaginea. Poți face o captură de ecran."
+            : "Dacă închizi lecția, fișa se pierde. O poți salva ca imagine."}
+        </p>
       </div>
     </div>
   );

@@ -114,6 +114,13 @@ export const SUBJECTS: Subject[] = [
             title: "Cât cântărește pachetul?",
             description: "Agăți mase de un resort, citești rigla prin lupă și faci graficul, apoi afli cât cântărește un pachet, fără cântar.",
           },
+          {
+            kind: "lesson",
+            slug: "masa-si-greutatea",
+            icon: "scales",
+            title: "Masă și greutate",
+            description: "Pui același corp pe balanță și pe dinamometru, pe Pământ, pe Lună și pe Marte, și afli ce se schimbă și ce rămâne la fel.",
+          },
         ],
       },
     ],
@@ -191,6 +198,13 @@ export const EXPERIENCES: Experience[] = [
     title: "Din ce metal e fiecare corp?",
     tagline: "Trei corpuri la fel, un cântar și un cilindru cu apă",
     preview: "/experiences/densitate.webp",
+    stage: "testing",
+  },
+  {
+    slug: "masa-si-greutatea",
+    title: "Masă și greutate",
+    tagline: "Același corp, pe Pământ, pe Lună și pe Marte",
+    preview: "/experiences/greutate.webp",
     stage: "testing",
   },
 ];

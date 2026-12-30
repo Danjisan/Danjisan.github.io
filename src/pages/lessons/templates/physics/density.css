@@ -26,65 +26,6 @@
   stroke-dasharray: 4 4;
 }
 
-.density-pill {
-  fill: #1f5fa8;
-}
-
-.density-pill.is-start {
-  fill: #1d1730;
-}
-
-.density-pill-text {
-  fill: #fff;
-  font-size: 13.5px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-
-.scene-lesson .measure-picks button small {
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.density-last {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.scene-lesson .density-last button {
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 22px;
-  background: #eef1f5;
-}
-
-.scene-lesson .density-last button[aria-pressed="true"] {
-  background: var(--reply);
-  font-weight: 700;
-}
-
-/* Verdictul se vede și pe butonul ales, nu doar în text */
-.scene-lesson .density-last[data-right="true"] button[aria-pressed="true"] {
-  background: #bfe8c5;
-}
-
-.scene-lesson .density-last[data-right="false"] button[aria-pressed="true"],
-.measure-paper .density-wrong {
-  background: #ffd9d2;
-}
-
 .density-table tbody tr:last-child td {
   font-size: 12px;
-}
-
-@media print {
-  .scene-lesson .measure-paper:has(.density-last) .measure-graph {
-    max-width: 62mm;
-  }
-
-  .density-last button:not([aria-pressed="true"]) {
-    display: none;
-  }
 }
