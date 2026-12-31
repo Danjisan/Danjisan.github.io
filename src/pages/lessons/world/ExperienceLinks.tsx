@@ -1,11 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Experience } from "../../../content/lessonTree";
 
-const STAGE_LABELS: Record<Experience["stage"], string> = {
-  available: "Disponibil",
-  testing: "În teste",
-};
-
 interface ExperienceLinksProps {
   experiences: (Experience & { completed: boolean })[];
 }
@@ -27,10 +22,7 @@ export default function ExperienceLinks({ experiences }: ExperienceLinksProps) {
                 </span>
               </span>
               <span className="experience-link-tagline">{e.tagline}</span>
-              <span className={`experience-link-stage ${e.stage}`}>
-                {STAGE_LABELS[e.stage]}
-                {e.completed && " · ✓ Terminat"}
-              </span>
+              {e.completed && <span className="experience-link-done">✓ Terminat</span>}
             </span>
           </Link>
         </li>

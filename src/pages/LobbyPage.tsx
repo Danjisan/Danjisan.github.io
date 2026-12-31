@@ -13,6 +13,7 @@ import {
 import { useLobby } from "../lib/live/useLobby";
 import { supabase } from "../lib/supabase";
 
+const TryQuestion = lazy(() => import("./online/TryQuestion"));
 const LobbyMap = lazy(() => import("./online/LobbyMap"));
 
 const HOST_LABELS: Record<UserRole, string> = {
@@ -49,6 +50,7 @@ function LobbyInProgress() {
 
 function LobbyGate() {
   const { user, profile, loading, refreshProfile } = useAuth();
+  const [tried, setTried] = useState(false);
 
   if (loading) {
     return (
@@ -64,15 +66,22 @@ function LobbyGate() {
       <div className="lobby-gate-card">
         <h1>Lumea Online</h1>
         <p className="lobby-gate-lead">
-          Aici joci live, cu alți oameni. Intri într-o sesiune de întrebări
-          sau pornești una, și rămâi cu numele și rezultatul tău.
+          Te întreci la întrebări, live, cu un alt jucător. Încearcă una acum,
+          fără cont.
         </p>
-        <p className="lobby-gate-label">Ca să intri, îți trebuie un cont:</p>
-        <ol className="lobby-gate-steps">
-          <li>Creează un cont — elev, profesor sau părinte.</li>
-          <li>După login ajungi înapoi pe pagina asta.</li>
-          <li>Pornești o sesiune nouă sau intri într-una deja deschisă.</li>
-        </ol>
+        <Suspense fallback={<div className="try-question-loading" />}>
+          <TryQuestion onAnswered={() => setTried(true)} />
+        </Suspense>
+        {tried && (
+          <>
+            <p className="lobby-gate-label">Așa arată un meci, doar că ai și un adversar:</p>
+            <ol className="lobby-gate-steps">
+              <li>Răspundeți amândoi la aceleași întrebări, contra cronometru.</li>
+              <li>Punctele strânse devin XP în contul tău.</li>
+              <li>Cu XP-ul luminezi pe harta României județele adversarilor.</li>
+            </ol>
+          </>
+        )}
         <div className="lobby-gate-actions">
           <Link to="/register?next=/lobby" className="button-link">
             Creează cont

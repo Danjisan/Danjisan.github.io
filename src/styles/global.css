@@ -2703,6 +2703,35 @@ button.roadmap-mark:focus-visible {
   cursor: default;
 }
 
+.game-option.correct {
+  border-color: #4cff8a;
+  opacity: 1;
+}
+
+/* Întrebarea de probă, înainte de cont */
+.try-question {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-bottom: 1.4rem;
+  --surface: var(--bg);
+  --text-muted: var(--text-dim);
+}
+
+.try-question .game-question-text,
+.try-question .round-verdict {
+  color: var(--text);
+}
+
+.try-question .round-explanation {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+}
+
+.try-question-loading {
+  min-height: 26rem;
+}
+
 /* Round result */
 .game-round-result {
   background: var(--surface);
@@ -3031,14 +3060,10 @@ button.roadmap-mark:focus-visible {
   color: var(--text-dim);
 }
 
-.experience-link-stage {
+.experience-link-done {
   font-size: 0.75rem;
   font-weight: 700;
   color: #4cff8a;
-}
-
-.experience-link-stage.testing {
-  color: var(--gold);
 }
 
 .experience-link-arrow {
@@ -3050,6 +3075,51 @@ button.roadmap-mark:focus-visible {
   .experience-links {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+}
+
+/* Prima intrare: „Ce ai chef să faci?” */
+.start-picks-title {
+  margin: 0 0 1rem;
+  font-size: clamp(1.3rem, 5vw, 1.7rem);
+}
+
+.start-picks-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--world-gap);
+  max-width: 720px;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.start-pick-title {
+  font-size: clamp(1rem, 4.2vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.start-picks-note {
+  margin: 1.25rem 0 0.25rem;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.start-picks-note a {
+  color: var(--accent);
+}
+
+.start-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.start-link:hover {
+  text-decoration: underline;
 }
 
 /* Capsulele materiilor: aceeași grilă de 3 coloane ca pătratele */

@@ -171,7 +171,6 @@ export interface Experience {
   tagline: string;
   /** Imaginea de pe buton (2:1), din public/experiences */
   preview: string;
-  stage: "available" | "testing";
 }
 
 /**
@@ -184,56 +183,48 @@ export const EXPERIENCES: Experience[] = [
     title: "Fasolea",
     tagline: "Crește o plantă, de la sămânță la păstăi",
     preview: "/experiences/fasolea.webp",
-    stage: "testing",
   },
   {
     slug: "primul-circuit",
     title: "Primul circuit",
     tagline: "Aprinde un LED fără să-l arzi",
     preview: "/experiences/primul-circuit.webp",
-    stage: "available",
   },
   {
     slug: "reactii-chimice-simple",
     title: "Sodiu și apă",
     tagline: "Vezi de ce arde și explodează, până la atomi",
     preview: "/experiences/sodiu.webp",
-    stage: "testing",
   },
   {
     slug: "resortul",
     title: "Cât cântărește pachetul?",
     tagline: "Află fără cântar, doar cu un resort",
     preview: "/experiences/resort.webp",
-    stage: "testing",
   },
   {
     slug: "densitatea",
     title: "Din ce metal e fiecare corp?",
     tagline: "Trei corpuri la fel, un cântar și un cilindru cu apă",
     preview: "/experiences/densitate.webp",
-    stage: "testing",
   },
   {
     slug: "masa-si-greutatea",
     title: "Masă și greutate",
     tagline: "Același corp, pe Pământ, pe Lună și pe Marte",
     preview: "/experiences/greutate.webp",
-    stage: "testing",
   },
   {
     slug: "dinamometrul",
     title: "Construiește un dinamometru",
     tagline: "Dintr-un resort fără numere, un instrument",
     preview: "/experiences/dinamometru.webp",
-    stage: "testing",
   },
   {
     slug: "frecarea",
     title: "Frecarea",
     tagline: "Același corp, pe lemn, pe gheață și pe cauciuc",
     preview: "/experiences/frecare.webp",
-    stage: "testing",
   },
 ];
 
@@ -287,6 +278,54 @@ export function collectSlugs(nodes: TreeNode[], out: Set<string> = new Set()): S
 
 /** Pagina principală a Lumii Lecțiilor. Aici duce orice ieșire dintr-o lecție, nu în capitol. */
 export const LESSONS_WORLD_URL = "/lectii";
+
+/** Toate experiențele și toate materiile, pe o pagină */
+export const ALL_LESSONS_URL = "/lectii?vreau=toate";
+
+/** „Exerciții de fizică”, din prima intrare: se alege unul dintre ele. */
+export const PHYSICS_EXERCISES_URL = "/lectii?vreau=fizica";
+export const PHYSICS_EXERCISES = ["resortul", "densitatea", "masa-si-greutatea", "dinamometrul", "frecarea"];
+
+export interface StartPick {
+  title: string;
+  tagline: string;
+  preview: string;
+  to: string;
+  /** Apare doar dacă măcar una dintre lecții e publicată */
+  slugs: string[];
+}
+
+/** „Ce ai chef să faci?”: puține, ca să fie ușor de ales. */
+export const START_PICKS: StartPick[] = [
+  {
+    title: "Exerciții de fizică",
+    tagline: "Măsori, cântărești și găsești regula",
+    preview: "/experiences/resort.webp",
+    to: PHYSICS_EXERCISES_URL,
+    slugs: PHYSICS_EXERCISES,
+  },
+  {
+    title: "Să aprind ceva",
+    tagline: "Un LED, o baterie și câteva fire",
+    preview: "/experiences/primul-circuit.webp",
+    to: "/lectii/primul-circuit",
+    slugs: ["primul-circuit"],
+  },
+  {
+    title: "Să văd o explozie",
+    tagline: "Sodiu în apă, până la atomi",
+    preview: "/experiences/sodiu.webp",
+    to: "/lectii/reactii-chimice-simple",
+    slugs: ["reactii-chimice-simple"],
+  },
+  {
+    title: "Să cresc ceva viu",
+    tagline: "O fasole, de la sămânță la păstăi",
+    preview: "/experiences/fasolea.webp",
+    to: "/lectii/planta-tamagotchi",
+    slugs: ["planta-tamagotchi"],
+  },
+];
 
 export function subjectUrl(subjectId: string): string {
   return `/lectii?m=${subjectId}`;

@@ -4,8 +4,11 @@ import { LESSONS_IN_ORDER } from "./lessons/templates/circuit/lessonStatus";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import {
+  ALL_LESSONS_URL,
   EXPERIENCES,
   LESSONS_WORLD_URL,
+  PHYSICS_EXERCISES,
+  START_PICKS,
   SUBJECTS,
   chapterUrl,
   collectSlugs,
@@ -18,6 +21,7 @@ import {
   type TreeNode,
 } from "../content/lessonTree";
 import ExperienceLinks from "./lessons/world/ExperienceLinks";
+import StartPicks from "./lessons/world/StartPicks";
 import TileGrid, { type Tile, type TileStatus } from "./lessons/world/TileGrid";
 import WorldIcon, { iconForTemplate } from "./lessons/world/WorldIcon";
 
@@ -36,7 +40,7 @@ interface Lesson {
 
 type LessonState = "available" | "locked" | "completed";
 
-/** Ținut în history state: dacă ai intrat în capitol din Home, „←” te duce înapoi acolo. */
+/** Ținut în history state: dacă ai intrat în capitol din „toate lecțiile”, „←” te duce înapoi acolo. */
 interface WorldNavState {
   fromHome?: boolean;
 }
@@ -101,7 +105,9 @@ export default function LessonsWorldPage() {
   }
 
   // ── Unde suntem:
-  //    /lectii                                  → Home (toate materiile, pe coloane)
+  //    /lectii                                  → „Ce ai chef să faci?”
+  //    /lectii?vreau=fizica                     → exercițiile de fizică
+  //    /lectii?vreau=toate                      → Home (toate materiile, pe coloane)
   //    /lectii?m=<materie>                      → o materie
   //    /lectii/capitol/<materie>/<capitol>/...  → în capitol
   const splat = params["*"];
@@ -109,6 +115,7 @@ export default function LessonsWorldPage() {
   const segments = (splat ?? "").split("/").filter(Boolean);
   const subject = findSubject(inChapter ? segments[0] : searchParams.get("m"));
   const isHome = !inChapter && !subject;
+  const wanted = isHome ? searchParams.get("vreau") : null;
   const chapterPath = inChapter && subject ? resolveChapterPath(subject, segments.slice(1)) : [];
   const fromHome = (location.state as WorldNavState | null)?.fromHome === true;
 
@@ -271,13 +278,36 @@ export default function LessonsWorldPage() {
     return !state || state === "locked" ? [] : [{ ...e, completed: state === "completed" }];
   });
 
+  const isOpen = (slug: string) => experiences.some((e) => e.slug === slug);
+
+  if (isHome && wanted !== "toate") {
+    const exercises = experiences.filter((e) => PHYSICS_EXERCISES.includes(e.slug));
+    return (
+      <section className="page lessons-page">
+        <div className="lessons-header">
+          <h1>Lumea Lectiilor</h1>
+          <p className="lessons-subtitle">Înveți făcând: experimente pe care le încerci chiar aici.</p>
+        </div>
+        {wanted === "fizica" ? (
+          <>
+            <Link className="start-link" to={LESSONS_WORLD_URL}>← Altceva</Link>
+            <h2 className="start-picks-title">Alege un exercițiu de fizică</h2>
+            <ExperienceLinks experiences={exercises} />
+          </>
+        ) : (
+          <StartPicks picks={START_PICKS.filter((p) => p.slugs.some(isOpen))} signedIn={!!user} />
+        )}
+      </section>
+    );
+  }
+
   const levelKey = isHome ? "home" : [subject!.id, ...(chapterPath ?? []).map((c) => c.id)].join("/");
 
   function backUrl(): string {
     if (chapterPath && chapterPath.length > 1) {
       return chapterUrl(subject!.id, chapterPath.slice(0, -1).map((c) => c.id));
     }
-    return fromHome ? LESSONS_WORLD_URL : subjectUrl(subject!.id);
+    return fromHome ? ALL_LESSONS_URL : subjectUrl(subject!.id);
   }
 
   return (
@@ -287,10 +317,9 @@ export default function LessonsWorldPage() {
           <h1>Lumea Lectiilor</h1>
           <Link
             to={LESSONS_WORLD_URL}
-            className={`world-home-btn ${isHome ? "active" : ""}`}
-            aria-label="Toate materiile"
-            aria-current={isHome ? "page" : undefined}
-            title="Toate materiile"
+            className="world-home-btn"
+            aria-label="Înapoi la început"
+            title="Înapoi la început"
           >
             <WorldIcon id="home" />
           </Link>
@@ -360,6 +389,12 @@ export default function LessonsWorldPage() {
         </div>
       ) : (
         <TileGrid key={levelKey} tiles={tiles} />
+      )}
+
+      {!currentChapter && (
+        <p className="start-picks-note">
+          Lucrăm încă la lecții. Ceva nu merge sau nu e clar? <Link to="/feedback">Spune-ne</Link>.
+        </p>
       )}
     </section>
   );
