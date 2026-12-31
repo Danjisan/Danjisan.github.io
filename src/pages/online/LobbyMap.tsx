@@ -81,8 +81,8 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
       {/* Fără bază, asta e primul lucru de făcut: stă deasupra hărții și nu-și schimbă înălțimea când alegi. */}
       {!home && (
         <section className="map-card">
-          <h2>Alege-ți baza</h2>
-          <p>Alege județul și, dacă vrei, școala: din liste sau de pe hartă.</p>
+          <h2>Întâi, alege-ți baza</h2>
+          <p>Baza e locul pentru care joci: județul tău și, dacă vrei, școala. XP-ul din meciuri luminează pe hartă județul adversarului.</p>
           <div className="map-card-actions map-card-actions--base">
             {countySelect}
             <SchoolSelect schools={schools} status={selected ? status : "waiting"} value={school} optional onChange={setSchool} />

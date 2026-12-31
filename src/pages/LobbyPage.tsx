@@ -12,6 +12,8 @@ import {
 } from "../lib/live/protocol";
 import { useLobby } from "../lib/live/useLobby";
 import { supabase } from "../lib/supabase";
+import FirstMatch from "./online/FirstMatch";
+import { useFirstMatch } from "./online/useFirstMatch";
 
 const TryQuestion = lazy(() => import("./online/TryQuestion"));
 const LobbyMap = lazy(() => import("./online/LobbyMap"));
@@ -104,6 +106,7 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
   const { status, lobby, matchId, sessionGone, createSession, cancelSession, joinSession, renew } =
     useLobby(userId);
   const [createOpen, setCreateOpen] = useState(false);
+  const firstMatch = useFirstMatch(userId);
   const [county, setCounty] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const open = useMemo(() => {
@@ -125,6 +128,7 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
   if (matchId) return <Navigate to={`/joc/${matchId}`} />;
 
   const mine = lobby?.sessions.find((s) => s.mine);
+  const waiting = lobby?.sessions.find((s) => !s.mine);
   const others = lobby?.sessions.filter((s) => !s.mine && (!county || s.host.county === county)) ?? [];
   const countyName = countyByCode(county)?.name;
 
@@ -137,7 +141,8 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
         </span>
         {lobby && <span className="lobby-online-count">{lobby.online} online</span>}
         {lobby && !mine && !createOpen && (
-          <button className="btn-primary" onClick={() => setCreateOpen(true)}>
+          // Cât îi arătăm primii pași, butonul lor e cel principal
+          <button className={home && !firstMatch ? "btn-primary" : "btn-secondary"} onClick={() => setCreateOpen(true)}>
             + Creează sesiune
           </button>
         )}
@@ -169,6 +174,13 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
         />
       )}
 
+      {home && firstMatch && lobby && !mine && !createOpen && (
+        <FirstMatch
+          waiting={waiting && <SessionConfig config={waiting.config} />}
+          onPlay={() => (waiting ? joinSession(waiting.id) : createSession({ questionCount: 5, category: null }))}
+        />
+      )}
+
       {mine && (
         <div className="lobby-session-card lobby-session-card--mine">
           <div className="lobby-session-info">
@@ -178,6 +190,10 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
           <button className="btn-secondary btn-sm" onClick={cancelSession}>
             Renunță
           </button>
+          <p className="lobby-config lobby-wait-hint">
+            Ține pagina deschisă, altfel quizul se închide. Nu vine nimeni? Cheamă un prieten pe colabme.eu sau{" "}
+            <Link to="/lectii">încearcă o lecție</Link> și revino.
+          </p>
         </div>
       )}
 
@@ -203,7 +219,7 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
               {countyName
                 ? "Niciun quiz deschis din județul ales."
                 : mine
-                ? "Sesiunea ta se vede în lobby cât timp pagina rămâne deschisă."
+                ? "Niciun alt quiz deschis acum."
                 : "Nu e nicio sesiune deschisă. Pornește tu una!"}
             </p>
           )}

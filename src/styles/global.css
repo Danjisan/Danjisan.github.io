@@ -2527,8 +2527,26 @@ button.roadmap-mark:focus-visible {
   font-size: 0.82rem;
 }
 
-.lobby-session-card--mine {
+.lobby-session-card--mine,
+.map-card.first-match {
   border-color: var(--accent);
+}
+
+.lobby-session-card--mine {
+  flex-wrap: wrap;
+}
+
+.lobby-session-card--mine .lobby-session-info {
+  flex: 1;
+}
+
+.lobby-wait-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.lobby-session-card--mine a {
+  color: var(--accent);
 }
 
 /* ── Game ─────────────────────────────────────────────────── */
