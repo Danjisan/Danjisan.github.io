@@ -48,7 +48,7 @@ export interface MatchPlayer {
   score: number;
 }
 
-/** O poză dintr-o lecție. `src` e o cale de pe site, ex. „/quiz/stomate-1.webp”. */
+/** O scenă desenată de site: `src` îi dă numele și valorile, ex. „/scena/resort?gol=5”. Întrebările vechi au poze, „/quiz/….webp”. */
 export interface QuizImage {
   src: string;
   alt: string;
@@ -80,13 +80,13 @@ export interface MatchView {
   msLeft: number | null;
   msTotal: number | null;
   question: { index: number; total: number; text: string; options: string[]; image: QuizImage | null } | null;
-  /** Pozele care urmează, ca să fie deja încărcate când pornește timpul. */
+  /** Scenele care urmează, ca să fie deja pregătite când pornește timpul. */
   preload: string[];
   myAnswer: string | null;
   result: {
     correctAnswer: string;
     explanation: string | null;
-    /** Ce s-a întâmplat: poza de după răspuns */
+    /** Ce s-a întâmplat: scena de după răspuns */
     image: QuizImage | null;
     myPoints: number;
     opponentPoints: number;

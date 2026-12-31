@@ -5,6 +5,8 @@ import { useAuth } from "../hooks/useAuth";
 import { LIVE_URL, type LiveStatus } from "../lib/live/client";
 import type { MatchPlayer, MatchView, QuizImage } from "../lib/live/protocol";
 import { useMatch, type TimedMatch } from "../lib/live/useMatch";
+import SceneDeck, { SceneSlot } from "./online/scenes/SceneDeck";
+import { parseScene } from "./online/scenes/sceneUrl";
 
 export default function GamePage() {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -45,7 +47,10 @@ function Game({ matchId, userId }: { matchId: string; userId: string }) {
   }
   if (match.phase === "over") return <GameOver match={match} />;
 
+  const now = match.phase === "result" ? match.result?.image ?? match.question?.image : match.question?.image;
+  const scenes = [...(now ? [now] : []), ...match.preload.map((src) => ({ src, alt: "" }))];
   return (
+    <SceneDeck scenes={scenes}>
     <div className="game-layout">
       <div className="game-scoreboard">
         <Score player={match.me} mine />
@@ -75,19 +80,21 @@ function Game({ matchId, userId }: { matchId: string; userId: string }) {
         Ieși din meci
       </button>
     </div>
+    </SceneDeck>
   );
 }
 
 /** Încarcă din timp pozele care urmează, ca un telefon lent să nu piardă din cronometru. */
 function usePreload(sources: string[] = []) {
-  const key = sources.join();
+  const key = sources.join("\n");
   useEffect(() => {
-    for (const src of key.split(",").filter(Boolean)) new Image().src = src;
+    for (const src of key.split("\n").filter((src) => src && !parseScene(src))) new Image().src = src;
   }, [key]);
 }
 
-/** Pozele au toate 960 × 600: locul lor e păstrat și până se încarcă. */
+/** O scenă desenată pe loc sau o poză; amândouă au 8:5, deci locul lor e păstrat și până apar. */
 function Picture({ image }: { image: QuizImage }) {
+  if (parseScene(image.src)) return <SceneSlot {...image} />;
   return <img className="game-picture" src={image.src} alt={image.alt} width={960} height={600} />;
 }
 

@@ -97,12 +97,12 @@ Acum: `schools` are 5 rânduri de test și un câmp text `region`. Lipsesc local
 - [ ] Meciurile din aceeași școală: fără puncte pe hartă?
 - [ ] Toată țara de la început sau întâi câteva județe?
 
-## Întrebări din lecții, cu și fără poze (2026-12-30)
+## Întrebări din lecții, cu și fără scene (2026-12-30, scene în loc de poze din 2026-12-31)
 
-- O întrebare poate avea două poze, 960 × 600: înainte (la întrebare) și după (lângă răspunsul corect), plus legătura spre lecție, la final.
-- Pozele se fac din scenele lecțiilor: `src/pages/online/shots/` (doar în dezvoltare, `/proba/poze/<nume>`) și `node tools/quiz/shots.mjs [nume]`, cu `npm run dev` pornit. Ajung în `public/quiz/`.
+- Nu păstrăm poze. O întrebare ține numele unei scene și valorile ei (`/scena/resort?gol=5&intinde=2&mase=0,200,300`), iar site-ul o desenează din piesele lecțiilor. După răspuns, aceeași scenă (`dupa=1`) arată ce s-a întâmplat. La final e legătura spre lecție.
+- Scenele: `src/pages/online/scenes/`; lista lor e în `QuizScene.tsx`. Se încearcă la `/proba/scene`, cu `npm run dev` pornit.
 - Textele și răspunsurile stau doar în `colabme-server` (coloana `questions.media`), fiindcă repo-ul acesta e public.
-- Clientul le încarcă din timp (`preload`), ca un telefon lent să nu piardă din cronometru. Rezultatul cu poză ține 6 secunde, nu 3.
-- Publicare: întâi site-ul (merge și cu serverul vechi), apoi migrațiile, la urmă și imediat serverul de meciuri (el cere coloana `media`).
+- Clientul pregătește ascuns scena următoare (`preload`, `SceneDeck.tsx`), ca un telefon lent să nu piardă din cronometru. Rezultatul cu scenă ține 6 secunde, nu 3.
+- Publicare: întâi site-ul (merge și cu pozele vechi), apoi serverul de meciuri, la urmă migrațiile. O scenă nouă trebuie să fie pe site înainte de întrebările ei.
 - O lecție nouă poate veni cu 3–5 întrebări de felul acesta când se publică.
-- Amestecul dintr-un meci: cam 30% cu poze, restul doar cu text, și cel mult jumătate din pozele unei categorii.
+- Amestecul dintr-un meci: cam 30% cu scene, restul doar cu text, și cel mult jumătate din scenele unei categorii.

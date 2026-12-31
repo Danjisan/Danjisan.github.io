@@ -6,7 +6,7 @@ import { PRIVATE_PAGES, PUBLIC_PAGES, SITE_PAGES, documentTitle } from "../siteP
 
 describe("paginile cu fișier propriu", () => {
   it("fiecare rută din App.tsx e trecută la publice sau la private", () => {
-    const handledElsewhere = ["/", "*", "/proiecte", "/proba/*", "/proba/gradina", "/proba/harta", "/proba/poze/:name", "/lectii/capitol/*", "/lectii/:slug"];
+    const handledElsewhere = ["/", "*", "/proiecte", "/proba/*", "/proba/gradina", "/proba/harta", "/proba/scene", "/lectii/capitol/*", "/lectii/:slug"];
     const routes = [...appSource.matchAll(/\bpath="([^"]+)"/g)]
       .map((m) => m[1])
       .filter((p) => !handledElsewhere.includes(p));
