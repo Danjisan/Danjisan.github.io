@@ -19,6 +19,11 @@ export const PUBLIC_PAGES: SitePage[] = [
     description: "Lecții interactive de biologie, fizică și chimie, cu simulări și laboratoare virtuale pe care le încerci direct în browser.",
   },
   {
+    path: "/lobby",
+    title: "Lumea Online",
+    description: "Te întreci la întrebări, live, cu un alt jucător și luminezi harta României. Încearcă o întrebare chiar acum, fără cont.",
+  },
+  {
     path: "/despre",
     title: "Despre noi",
     description: "Viziunea, misiunea și obiectivele ColabMe: educație accesibilă și de calitate, care leagă teoria de practică.",
@@ -89,7 +94,6 @@ export const PRIVATE_PAGES = [
   "/profil",
   "/admin/intrebari",
   "/admin/profesori",
-  "/lobby",
   "/joc/:sessionId",
 ];
 
