@@ -12,7 +12,7 @@ import { useTableView } from "../../lessons/templates/circuit3d/useTableView";
 import { zoomView, type ScreenPoint } from "../../lessons/templates/circuit3d/view";
 import CountySlabs, { SLAB } from "./CountySlabs";
 import { influences, quizzesText, type XpByCounty } from "./influence";
-import { countyAt, countyView, MAP_FIT, MAP_INSETS, MAP_ROAM, MAP_START, MAP_TOP, schoolsAt, townView } from "./mapView";
+import { countyAt, countyView, holdMap, isWhole, MAP_FIT, MAP_INSETS, MAP_ROAM, MAP_START, MAP_TOP, schoolsAt, townView } from "./mapView";
 import SchoolDots from "./SchoolDots";
 import TownBorders from "./TownBorders";
 import TownMarks from "./TownMarks";
@@ -27,7 +27,8 @@ const CROWD = { schools: 3, reach: 14, closer: 0.35 };
 const nothing = () => {};
 
 /**
- * Harta României în 3D. Camera nu se rotește: un deget o mută, două o și apropie.
+ * Harta României în 3D. Camera nu se rotește: două degete o apropie, apoi un deget o mută.
+ * Cât se vede toată țara, harta stă pe loc și degetul derulează pagina.
  * Prima atingere alege județul, a doua îl deschide și arată școlile.
  */
 export default function RomaniaMap({ xp, open, home, selected, inside, schools, borders, met, school, onSelect, onEnter, onSchool }: {
@@ -67,6 +68,18 @@ export default function RomaniaMap({ xp, open, home, selected, inside, schools, 
     setHovered(null);
     goTo(to, prefersReducedMotion() ? 1 : FLIGHT_MS);
   }, [inside, goTo]);
+
+  const markClose = useCallback(() => surface.current?.toggleAttribute("data-close", !isWhole(view.current)), [view]);
+  // Două degete apropie harta; fără asta, browserul ar putea derula pagina cu ele.
+  useEffect(() => {
+    const element = surface.current;
+    if (!element) return;
+    const keep = (e: TouchEvent) => {
+      if (e.touches.length > 1 && e.cancelable) e.preventDefault();
+    };
+    element.addEventListener("touchmove", keep, { passive: false });
+    return () => element.removeEventListener("touchmove", keep);
+  }, []);
 
   const pressed = useRef<ScreenPoint>({ x: 0, y: 0 });
   useEffect(() => {
@@ -127,7 +140,7 @@ export default function RomaniaMap({ xp, open, home, selected, inside, schools, 
     panOnly: true,
     fit: MAP_FIT,
     roam: MAP_ROAM,
-    onView: changeView,
+    onView: (next) => changeView(holdMap(next)),
     onDrag: nothing,
     onDrop: nothing,
     onTapTerminal: nothing,
@@ -147,7 +160,7 @@ export default function RomaniaMap({ xp, open, home, selected, inside, schools, 
         onPointerLeave={() => setHovered(null)}
       >
         <SceneCanvas camera={camera} frameloop="demand" flat>
-          <CameraRig view={view} onFrame={nothing} fit={MAP_FIT} insets={MAP_INSETS} />
+          <CameraRig view={view} onFrame={markClose} fit={MAP_FIT} insets={MAP_INSETS} />
           <ambientLight intensity={1.15} />
           <directionalLight position={[-4, 8, 5]} intensity={1.9} />
           <group position-y={MAP_TOP} rotation-x={-Math.PI / 2}>

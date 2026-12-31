@@ -7,23 +7,27 @@ const BY_NAME = [...COUNTIES].sort((a, b) => a.name.localeCompare(b.name, "ro"))
 export function CountySelect({ value, onChange }: { value: string | null; onChange: (code: string | null) => void }) {
   return (
     <select className="auth-select" aria-label="Județul" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">Alege din listă…</option>
+      <option value="">Alege județul…</option>
       {BY_NAME.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
     </select>
   );
 }
 
-const PLACEHOLDER = { loading: "Se încarcă școlile…", ready: "Alege o școală…", failed: "Școlile nu s-au încărcat" };
+const PLACEHOLDER = { waiting: "Întâi județul", loading: "Se încarcă școlile…", ready: "Alege o școală…", failed: "Școlile nu s-au încărcat" };
 
-export function SchoolSelect({ schools, status, value, onChange }: {
+export function SchoolSelect({ schools, status, value, optional, className = "auth-select", onChange }: {
   schools: School[];
+  /** `waiting`: încă nu e ales județul */
   status: keyof typeof PLACEHOLDER;
   value: string | null;
+  /** Se poate și fără școală */
+  optional?: boolean;
+  className?: string;
   onChange: (id: string | null) => void;
 }) {
   return (
-    <select className="auth-select" aria-label="Școala" disabled={!schools.length} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-      <option value="">{PLACEHOLDER[status]}</option>
+    <select className={className} aria-label="Școala" disabled={!schools.length} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">{optional && status === "ready" ? "Fără școală" : PLACEHOLDER[status]}</option>
       {schools.map((s) => <option key={s.id} value={s.id}>{s.city} – {s.name}</option>)}
     </select>
   );

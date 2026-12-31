@@ -9,13 +9,26 @@ import { inCounty } from "./influence";
 export const MAP_TOP = TERMINAL_Y;
 
 export const MAP_START: View = { ...START_VIEW, elevation: MathUtils.degToRad(76), z: 0 };
-export const MAP_ROAM: Roam = { x: 4.6, minZ: -3.2, maxZ: 3.2, maxZoom: 1.1, minZoom: 0.004 };
+export const MAP_ROAM: Roam = { x: 4.6, minZ: -3.2, maxZ: 3.2, maxZoom: 1, minZoom: 0.004 };
 export const MAP_INSETS = { top: 0, bottom: 0 };
 /** Harta întreagă, cu tot cu locul unde ajunge lumina la ultimul nivel */
 const LIGHT = 0.7;
 export const MAP_FIT = COUNTIES.flatMap(({ outline }) =>
   outline.flatMap((x, i) => (i % 2 ? [] : [new Vector3(x, MAP_TOP, -outline[i + 1]), new Vector3(x, MAP_TOP + LIGHT, -outline[i + 1])])),
 );
+
+/** Se vede toată țara: harta stă pe loc, iar pagina se derulează peste ea */
+export const isWhole = (view: View) => view.zoom > 0.97;
+
+/** Cu cât ești mai aproape, cu atât harta se poate muta mai mult; la toată țara stă în mijloc. */
+export function holdMap(view: View): View {
+  const free = MathUtils.clamp((1 - view.zoom) * 1.6, 0, 1);
+  return {
+    ...view,
+    x: MathUtils.clamp(view.x, -MAP_ROAM.x * free, MAP_ROAM.x * free),
+    z: MathUtils.clamp(view.z, MAP_ROAM.minZ * free, MAP_ROAM.maxZ * free),
+  };
+}
 
 /** Județul de sub deget */
 export function countyAt(at: ScreenPoint, camera: PerspectiveCamera, size: Size): string | null {

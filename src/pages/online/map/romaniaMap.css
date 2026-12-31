@@ -4,18 +4,23 @@
   margin-inline: calc(-1rem - 20px);
 }
 
-/* Un deget mută harta, două o și apropie. Pagina se derulează de lângă hartă. */
+/* Cât se vede toată țara, degetul derulează pagina; după ce te apropii (data-close), mută harta. */
 /* Absolută, ca lățimea canvasului să nu țină pagina lată când se rotește telefonul */
 .ro-map-surface {
   position: absolute;
   inset: 0;
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.ro-map-surface:active {
+.ro-map-surface[data-close] {
+  cursor: grab;
+  touch-action: none;
+}
+
+.ro-map-surface[data-close]:active {
   cursor: grabbing;
 }
 
@@ -279,6 +284,20 @@
 
 .map-card-actions select {
   max-width: 100%;
+}
+
+.map-card-actions--base {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.map-card-actions--base .btn-primary {
+  grid-column: 1 / -1;
+}
+
+.map-card-actions .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* În lobby stă sub quizuri */

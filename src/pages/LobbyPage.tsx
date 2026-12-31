@@ -57,7 +57,7 @@ function LobbyGate() {
       </section>
     );
   }
-  if (user) return <Lobby userId={user.id} home={profile?.county_code ?? null} onProfile={refreshProfile} />;
+  if (user) return <Lobby userId={user.id} home={profile?.county_code ?? null} homeSchool={profile?.school_code ?? null} onProfile={refreshProfile} />;
 
   return (
     <section className="page lobby-gate">
@@ -86,9 +86,10 @@ function LobbyGate() {
   );
 }
 
-function Lobby({ userId, home, onProfile }: {
+function Lobby({ userId, home, homeSchool, onProfile }: {
   userId: string;
   home: string | null;
+  homeSchool: string | null;
   onProfile: () => Promise<void>;
 }) {
   const { status, lobby, matchId, sessionGone, createSession, cancelSession, joinSession, renew } =
@@ -104,8 +105,8 @@ function Lobby({ userId, home, onProfile }: {
     return counts;
   }, [lobby]);
 
-  async function saveHome(code: string) {
-    const { error } = await supabase.from("user_profiles").update({ county_code: code }).eq("id", userId);
+  async function saveHome(code: string, school: string | null) {
+    const { error } = await supabase.from("user_profiles").update({ county_code: code, school_code: school, school_id: null }).eq("id", userId);
     if (error) return false;
     await onProfile();
     renew();
@@ -172,7 +173,7 @@ function Lobby({ userId, home, onProfile }: {
       )}
 
       <Suspense fallback={<div className="lobby-map-loading" />}>
-        <LobbyMap userId={userId} home={home} open={open} selected={county} onSelect={setCounty} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
+        <LobbyMap userId={userId} home={home} homeSchool={homeSchool} open={open} selected={county} onSelect={setCounty} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
       </Suspense>
 
       {lobby && (

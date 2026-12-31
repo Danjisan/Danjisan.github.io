@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LegalMailto } from "../components/LegalValue";
 import { COUNTIES } from "../content/romania/counties";
+import { SchoolSelect } from "./online/map/MapControls";
+import { useCountySchools } from "./online/map/useCountySchools";
 import { LEGAL_ORG } from "../content/legalOrg";
 import {
   collectOwnUserData,
@@ -12,12 +14,6 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import type { UserRole } from "../lib/types";
-
-interface School {
-  id: string;
-  name: string;
-  region: string | null;
-}
 
 const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Admin",
@@ -32,9 +28,9 @@ const COUNTIES_BY_NAME = [...COUNTIES].sort((a, b) => a.name.localeCompare(b.nam
 export default function ProfilePage() {
   const { user, profile, loading } = useAuth();
   const navigate = useNavigate();
-  const [schools, setSchools] = useState<School[]>([]);
-  const [schoolId, setSchoolId] = useState<string>("");
   const [county, setCounty] = useState<string>("");
+  const [school, setSchool] = useState<string | null>(null);
+  const { schools, status } = useCountySchools(county || null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,17 +50,9 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!profile) return;
-    setSchoolId(profile.school_id ?? "");
     setCounty(profile.county_code ?? "");
+    setSchool(profile.school_code ?? null);
   }, [profile]);
-
-  useEffect(() => {
-    supabase
-      .from("schools")
-      .select("id, name, region")
-      .order("name")
-      .then(({ data }) => setSchools(data ?? []));
-  }, []);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -75,7 +63,7 @@ export default function ProfilePage() {
 
     const { error } = await supabase
       .from("user_profiles")
-      .update({ school_id: schoolId || null, county_code: county || null })
+      .update({ county_code: county || null, school_code: school, school_id: null })
       .eq("id", user.id);
 
     setSaving(false);
@@ -173,27 +161,14 @@ export default function ProfilePage() {
 
         <form className="auth-form" onSubmit={handleSave}>
           <label className="auth-label">
-            Școală / grup
-            <select
-              className="auth-input auth-select"
-              value={schoolId}
-              onChange={(e) => setSchoolId(e.target.value)}
-            >
-              <option value="">— Neselectat —</option>
-              {schools.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                  {s.region ? ` · ${s.region}` : ""}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="auth-label">
             Baza în Lumea Online
             <select
               className="auth-input auth-select"
               value={county}
-              onChange={(e) => setCounty(e.target.value)}
+              onChange={(e) => {
+                setCounty(e.target.value);
+                setSchool(null);
+              }}
             >
               <option value="">— Neselectată —</option>
               {COUNTIES_BY_NAME.map((c) => (
@@ -202,6 +177,10 @@ export default function ProfilePage() {
                 </option>
               ))}
             </select>
+          </label>
+          <label className="auth-label">
+            Școala
+            <SchoolSelect className="auth-input auth-select" schools={schools} status={county ? status : "waiting"} value={school} optional onChange={setSchool} />
           </label>
           <p className="auth-hint">
             Dacă îți muți baza, XP-ul strâns pe hartă rămâne al tău.
@@ -289,6 +268,7 @@ export default function ProfilePage() {
                 <li>
                   <strong>Baza din Lumea Online:</strong>{" "}
                   {String(exportData.profile?.county_code ?? "—")}
+                  {exportData.profile?.school_code ? ` · codul școlii ${String(exportData.profile.school_code)}` : ""}
                 </li>
                 <li>
                   <strong>Județe cu XP pe hartă:</strong>{" "}

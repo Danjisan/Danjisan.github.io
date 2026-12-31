@@ -9,6 +9,8 @@ export interface UserProfile {
   school_id: string | null;
   /** Baza din Lumea Online: codul județului, ex. „CJ” */
   county_code: string | null;
+  /** Școala aleasă la bază: codul din registrul ministerului, ca pe hartă */
+  school_code: string | null;
   xp: number;
   created_at: string;
 }
