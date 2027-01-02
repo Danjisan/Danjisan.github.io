@@ -14,6 +14,8 @@ export interface Selection {
   grade?: CurriculumGrade;
   chapter?: CurriculumChapter;
   lesson?: CurriculumLesson;
+  /** Exercițiul cu previzualizarea deschisă, după `slug` */
+  exercise?: string;
 }
 
 const MODES = { study: "studiez", map: "harta", front: "harta-lateral", sandbox: "experimentez" } as const;
@@ -47,10 +49,11 @@ export function readSelection(params: URLSearchParams): Selection {
   const chapter = grade?.chapters.find((c) => c.id === params.get("cap"));
   const lesson = chapter?.lessons.find((l) => slugOf(l.title) === params.get("l"));
   const mode = (["map", "front"] as const).find((m) => params.get("mod") === MODES[m]) ?? "study";
-  return { mode, subject, grade, chapter, lesson };
+  const exercise = lesson?.exercises?.find((e) => e.slug === params.get("e"))?.slug;
+  return { mode, subject, grade, chapter, lesson, exercise };
 }
 
-export function selectionUrl({ mode, subject, grade, chapter, lesson }: Selection): string {
+export function selectionUrl({ mode, subject, grade, chapter, lesson, exercise }: Selection): string {
   const params = new URLSearchParams();
   // Mereu cu un parametru: „/lectii” simplu înseamnă „du-mă unde am rămas”
   params.set("mod", MODES[mode]);
@@ -58,6 +61,7 @@ export function selectionUrl({ mode, subject, grade, chapter, lesson }: Selectio
   if (grade) params.set("c", String(grade.grade));
   if (chapter) params.set("cap", chapter.id);
   if (lesson) params.set("l", slugOf(lesson.title));
+  if (lesson && exercise) params.set("e", exercise);
   return `/lectii?${params}`;
 }
 
@@ -76,7 +80,7 @@ export function lessonOf(slug: string): Selection | undefined {
     for (const grade of subject.grades)
       for (const chapter of grade.chapters)
         for (const lesson of chapter.lessons)
-          if (lesson.exercises?.some((e) => e.slug === slug)) return { mode: "study", subject, grade, chapter, lesson };
+          if (lesson.exercises?.some((e) => e.slug === slug)) return { mode: "study", subject, grade, chapter, lesson, exercise: slug };
 }
 
 type IsOpen = (slug: string) => boolean;

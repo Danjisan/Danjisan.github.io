@@ -1,10 +1,10 @@
 import { Maximize, Minus, Plus, X } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { BRIDGES } from "../../../../content/bridges";
 import { GRADE_LABELS, type Grade } from "../../../../content/curriculum";
 import { findExercise } from "../../../../content/exercises";
-import { chapterKey, exerciseCount, lessonKey, openExercises, selectionUrl, type Selection } from "../../../../content/lessonSelection";
+import { chapterKey, lessonKey, openExercises, selectionUrl, type Selection } from "../../../../content/lessonSelection";
 import "../../../../styles/lesson-map.css";
 import type { ExerciseInfo } from "../useExercises";
 import ViewSwitch from "../ViewSwitch";
@@ -298,7 +298,7 @@ function MapStage({ selection, info, size, onHere }: LessonMapProps & { size: Si
         </div>
       </div>
 
-      {current && <Card ref={card} key={current.key} node={current} tree={view.tree} info={info} done={statuses.get(current.key) === "done"} onClose={closeCard} onCross={cross} />}
+      {current && <Card ref={card} key={current.key} node={current} tree={view.tree} info={info} onClose={closeCard} onCross={cross} />}
 
       <div className="map-years">
         <input
@@ -344,39 +344,42 @@ function Lead({ view, node, statuses, card: [left, top, right, bottom] }: { view
   );
 }
 
-function Card({ ref, node, tree, info, done, onClose, onCross }: {
+function Card({ ref, node, tree, info, onClose, onCross }: {
   ref: React.Ref<HTMLElement>;
   node: LessonNode;
   tree: Tree;
   info: ExerciseInfo;
-  done: boolean;
   onClose: () => void;
   onCross: (key: string) => void;
 }) {
   const { lesson, chapter: { subject, grade, chapter } } = node;
-  const exercises = openExercises(lesson, info.isOpen).flatMap((e) => findExercise(e.slug) ?? []);
+  const exercises = openExercises(lesson, info.isOpen).flatMap(({ slug, parts }) => {
+    const exercise = findExercise(slug);
+    return exercise ? [{ ...exercise, done: info.isDone(slug, parts) }] : [];
+  });
+  /** La mai multe exerciții, cel ales din card */
+  const [at, setAt] = useState(0);
+  const exercise = exercises[at];
   const bridges = BRIDGES.flatMap(({ lessons: [a, b], idea }) => (a === node.key ? [{ to: b, idea }] : b === node.key ? [{ to: a, idea }] : []));
-  let text: ReactNode = lesson.wip ? "În lucru." : "Urmează.";
-  if (exercises.length > 0) {
-    text = (
-      <>
-        {done ? "✓ Făcut: " : `${exerciseCount(exercises.length)}: `}
-        {exercises.map((e) => e.title).join(", ")}
-      </>
-    );
-  }
   return (
     <section className="map-card-lesson" ref={ref} aria-live="polite">
-      {exercises[0] && <img src={exercises[0].preview} alt="" width={960} height={480} />}
+      {exercise && <img src={exercise.preview} alt="" width={960} height={480} />}
       <button type="button" className="map-card-close" aria-label="Închide" onClick={onClose}><X size={20} aria-hidden /></button>
       <div>
         <p className="map-card-path">{subject.title} › {GRADE_LABELS[grade.grade]} › {chapter.title}</p>
         {/* La vedere, numele e pe ramură */}
         <h2 className="world-hidden">{lesson.title}</h2>
-        <p>{text}</p>
-        {exercises.length > 0 && (
-          <Link className="exercise-card-go" to={selectionUrl({ mode: "study", subject, grade, chapter, lesson })}>Deschide lecția</Link>
+        {exercises.length > 1 && (
+          <div className="map-card-picks" role="group" aria-label="Exercițiile lecției">
+            {exercises.map((e, i) => <button key={e.slug} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{e.title}</button>)}
+          </div>
         )}
+        {exercise ? (
+          <>
+            <p>{exercises.length === 1 && <><strong>{exercise.title}</strong><br /></>}{exercise.tagline}.</p>
+            <Link className="exercise-card-go" to={`/lectii/${exercise.slug}`}>{exercise.done ? "Fă-l din nou" : "Fă exercițiul"}</Link>
+          </>
+        ) : <p>{lesson.wip ? "În lucru." : "Urmează."}</p>}
         {bridges.map((b) => {
           const other = tree.lessons.get(b.to)!;
           return (

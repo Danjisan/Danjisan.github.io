@@ -57,6 +57,14 @@ describe("alegerea din adresă", () => {
     expect(selectionUrl(read("/lectii?mod=experimentez&m=chimie"))).toBe("/lectii?mod=experimentez&m=chimie");
   });
 
+  it("ține minte exercițiul deschis, dar numai dacă e al lecției", () => {
+    const url = "/lectii?mod=studiez&m=fizica&c=6&cap=inertia&l=densitatea";
+    expect(read(`${url}&e=densitatea`).exercise).toBe("densitatea");
+    expect(selectionUrl(read(`${url}&e=densitatea`))).toBe(`${url}&e=densitatea`);
+    expect(selectionUrl(read(`${url}&e=frecarea`))).toBe(url);
+    expect(selectionUrl(lessonOf("densitatea")!)).toBe(`${url}&e=densitatea`);
+  });
+
   it("ignoră ce nu există", () => {
     expect(selectionUrl(read("/lectii?m=chimie&c=5&cap=inertia"))).toBe("/lectii?mod=studiez&m=chimie");
     expect(selectionUrl(read("/lectii?m=muzica&c=6"))).toBe("/lectii?mod=studiez");

@@ -40,6 +40,8 @@
 
 ### Pagina lecției
 
+> Scoasă pe 2027-01-02, la cererea lui Dan: lecția se deschide pe loc în capitol, cu exercițiile ei; un exercițiu apăsat își arată previzualizarea și „Fă exercițiul”. Pe hartă, butonul e direct pe fișa lecției.
+
 ```
  Lumea Lecțiilor › Fizică › a VI-a › Interacțiunea și forțele
 
@@ -87,7 +89,7 @@ Schița interactivă, cu toate cele 195 de lecții: vezi linkul din fișa ColabM
 - **Numele nu acoperă puncte** (Dan, 2027-01-02): de aproape, fiecare nume încearcă pe rând părțile punctului (întâi cea firească, apoi celelalte) și ocolește alte puncte, cercul auriu, linia spre fișă și alte nume. Dacă nu are loc, nu apare până nu te apropii. Lățimea textului se măsoară, nu se estimează.
 - **Meniu de filtre: nu acum.** Îl facem doar dacă e util și în altă parte și ocupă puțin loc cât e închis (Dan, 2027-01-02).
 - **Slider-ul „până în clasa”** crește copacul: în a V-a are doar biologie, fizica apare în a VI-a, chimia în a VII-a.
-- **Zoom:** departe, doar cele trei materii; apoi capitolele; apoi lecțiile; la maxim, fișa lecției cu butonul „Deschide lecția”. Apăsarea pe un nume te duce acolo.
+- **Zoom:** departe, doar cele trei materii; apoi capitolele; apoi lecțiile; la maxim, fișa lecției cu butonul „Fă exercițiul”. Apăsarea pe un nume te duce acolo.
 - **Punțile** aurii leagă lecții din materii diferite, cu ideea comună: „Brațul tău e o pârghie”, „Ionii duc curentul”, „Oxigenul, la foc și în celule”. În schiță sunt 11; pârghia și sunetul sunt cerute chiar de programă. Restul, de văzut cu profesorii.
 - **Parcursul tău:** ce ai făcut e plin și luminos, iar lumina coboară pe ramură. Ce poți face are contur, ce urmează e estompat.
 - **Nimic nu e încuiat cu adevărat.** „Încuiat” înseamnă doar că lecția nu e gata. Un elev de a VIII-a nu trebuie să treacă întâi prin a V-a.
@@ -248,7 +250,7 @@ Sursa: programa oficială de gimnaziu, [OMEN 3393/2017][prog] (fizică p. 46–5
 **Mișcare și repaus**
 - Reper, traiectorie, distanță, durată
 - Viteza medie
-- Mișcarea uniformă pe grafic
+- Mișcarea uniformă pe grafic · ✅ Când ajunge?
 - Pornirea și oprirea. Accelerația
 
 **Inerția**

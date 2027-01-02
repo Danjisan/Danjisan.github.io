@@ -59,9 +59,7 @@ export default function ViewSwitch({ selection }: { selection: Selection }) {
   const next = VIEWS[(at + 1) % VIEWS.length];
   const go = (mode: View) => {
     setOpen(false);
-    // Din hartă, lista se deschide la capitolul lecției, nu direct în ea
-    const lesson = mode === "study" ? undefined : selection.lesson;
-    if (mode !== selection.mode) navigate(selectionUrl({ ...selection, mode, lesson }), { replace: selection.mode !== "study" });
+    if (mode !== selection.mode) navigate(selectionUrl({ ...selection, mode }), { replace: selection.mode !== "study" });
   };
 
   useEffect(() => () => clearTimeout(timer.current), []);

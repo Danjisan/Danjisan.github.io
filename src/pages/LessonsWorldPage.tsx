@@ -9,7 +9,6 @@ import ChapterList from "./lessons/world/ChapterList";
 import ChoiceRow from "./lessons/world/ChoiceRow";
 import ExperienceLinks from "./lessons/world/ExperienceLinks";
 import { readLastPlace, saveLastPlace } from "./lessons/world/lastPlace";
-import LessonView from "./lessons/world/LessonView";
 import ViewSwitch from "./lessons/world/ViewSwitch";
 import WorldNote from "./lessons/world/WorldNote";
 import { useExercises, type ExerciseInfo } from "./lessons/world/useExercises";
@@ -31,7 +30,7 @@ export default function LessonsWorldPage() {
 function LessonsWorld({ selection }: { selection: Selection }) {
   const { user } = useAuth();
   const info = useExercises(user?.id);
-  const { mode, subject, grade, chapter, lesson } = selection;
+  const { mode } = selection;
   const url = selectionUrl(selection);
 
   useEffect(() => {
@@ -45,9 +44,6 @@ function LessonsWorld({ selection }: { selection: Selection }) {
       </Suspense>
     );
   }
-  if (mode === "study" && subject && grade && chapter && lesson) {
-    return <LessonView selection={{ mode, subject, grade, chapter, lesson }} info={info} />;
-  }
   return <Selector selection={selection} info={info} />;
 }
 
@@ -56,7 +52,7 @@ function Selector({ selection, info }: { selection: Selection; info: ExerciseInf
   const url = selectionUrl(selection);
   /** Din „Experimentez”, înapoi la capitolul la care erai */
   const studied = readSelection(new URLSearchParams(readLastPlace()?.study?.split("?")[1]));
-  const studyUrl = mode === "study" ? url : selectionUrl({ ...studied, mode: "study", lesson: undefined });
+  const studyUrl = mode === "study" ? url : selectionUrl({ ...studied, mode: "study" });
   return (
     <section className="page lessons-page">
       <div className="world-head">

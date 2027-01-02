@@ -40,8 +40,10 @@ export const CARD_ZOOM = 2.4;
 export const chaptersFrom = (fit: number) => Math.max(0.2, fit * 1.12);
 export const NAMES_ZOOM = 1.1;
 
-/** Pe telefon, jos e fișa, deci lecția stă mai sus de mijloc */
-export const eyeLine = (size: Size) => size.height * (isPhone(size) ? 0.36 : 0.5);
+/** Aici stă lecția cu fișa deschisă. Pe telefon fișa ocupă jumătatea de jos, deci lecția e sus de tot */
+const eyeLine = (size: Size) => size.height * (isPhone(size) ? 0.18 : 0.5);
+/** Aici stau capitolele și materiile, care n-au fișă */
+const middleLine = (size: Size) => size.height * (isPhone(size) ? 0.36 : 0.5);
 
 function fitWhole(tree: Tree, size: Size): Camera {
   const { width, height } = size;
@@ -116,7 +118,7 @@ export function zoomAt(v: MapView, x: number, y: number, factor: number): Patch 
   return { x: x - ((x - v.x) * k) / v.k, y: y - ((y - v.y) * k) / v.k, k, whole: false, selected: null };
 }
 
-const centerOn = (size: Size, p: Point, k: number): Camera => ({ x: size.width / 2 - p.x * k, y: eyeLine(size) - p.y * k, k });
+const centerOn = (size: Size, p: Point, k: number, line = middleLine): Camera => ({ x: size.width / 2 - p.x * k, y: line(size) - p.y * k, k });
 
 /** Numele stă firesc în continuarea rămurelei; pe ramurile culcate, deasupra sau dedesubt */
 export type Side = "l" | "r" | "t" | "b";
@@ -132,7 +134,7 @@ export function sidesOf(tree: Tree, l: LessonNode): Side[] {
 export function lessonCamera(v: MapView, l: LessonNode): Camera {
   const side = sidesOf(v.tree, l)[0];
   const lean = !isPhone(v.size) ? 0 : side === "r" ? 14 : side === "l" ? -14 : 0;
-  return centerOn(v.size, { x: l.x + lean / LESSON_ZOOM, y: l.y }, LESSON_ZOOM);
+  return centerOn(v.size, { x: l.x + lean / LESSON_ZOOM, y: l.y }, LESSON_ZOOM, eyeLine);
 }
 
 export const chapterCamera = (v: MapView, c: ChapterNode): Camera =>
