@@ -1,6 +1,6 @@
 # Lumea Lecțiilor pe clase și exersatul din Lumea Online
 
-> Plan din 2027-01-02, după cererea lui Dan. Status: **pașii 1–5 construiți local**, nepublicați (2027-01-02); rămâne conținutul (pasul 6).
+> Plan din 2027-01-02, după cererea lui Dan. Status: **pașii 1–5 publicați** (2027-01-02); rămâne conținutul (pasul 6).
 > Înlocuiește prima pagină cu „Ce ai chef să faci?” și coloanele pe materii. Experimentele propuse pentru primul an, pe larg: [`lessons-roadmap.md`](lessons-roadmap.md).
 
 ## 1. Lumea Lecțiilor: alegi pe rânduri
@@ -443,7 +443,7 @@ Sursa: programa oficială de gimnaziu, [OMEN 3393/2017][prog] (fizică p. 46–5
 
 ## 5. Pașii
 
-Pașii 1–5 sunt gata local (2027-01-02) și se publică împreună, după OK-ul lui Dan: întâi serverul live, apoi site-ul.
+Pașii 1–5 sunt publicați (2027-01-02), împreună cu serverul live.
 
 1. **Selectorul, cu toată lista** și cu „Experimentez”. Până la pasul 2, o lecție își deschide exercițiile chiar în listă.
 2. **Pagina lecției**: drumul de sus, exercițiile cu detalii, întoarcerea la lecție.
