@@ -31,7 +31,7 @@ const nothing = () => {};
  * Cât se vede toată țara, harta stă pe loc și degetul derulează pagina.
  * Prima atingere alege județul, a doua îl deschide și arată școlile.
  */
-export default function RomaniaMap({ xp, open, home, selected, inside, schools, borders, met, school, onSelect, onEnter, onSchool }: {
+export default function RomaniaMap({ xp, open, home, selected, inside, schools, borders, met, school, onSelect, onEnter, onSchool, onQuizzes }: {
   xp: XpByCounty;
   /** Câte quizuri așteaptă jucători în fiecare județ */
   open: Record<string, number>;
@@ -49,6 +49,8 @@ export default function RomaniaMap({ xp, open, home, selected, inside, schools, 
   onSelect: (code: string | null) => void;
   onEnter: (code: string | null) => void;
   onSchool: (id: string | null) => void;
+  /** Atingerea etichetei cu quizuri; fără el, alege județul */
+  onQuizzes?: () => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const insets = useRef(MAP_INSETS);
@@ -173,7 +175,7 @@ export default function RomaniaMap({ xp, open, home, selected, inside, schools, 
                 <Html key={code} position={[x, y, SLAB]} center zIndexRange={[5, 0]} className="ro-map-pin">
                   {code === home && <House size={14} aria-hidden />}
                   {open[code] ? (
-                    <button type="button" className="ro-map-open" onClick={() => onSelect(code)}>
+                    <button type="button" className="ro-map-open" onClick={() => (onQuizzes ? onQuizzes() : onSelect(code))}>
                       <Play size={11} fill="currentColor" aria-hidden /> {quizzesText(open[code])}
                     </button>
                   ) : null}

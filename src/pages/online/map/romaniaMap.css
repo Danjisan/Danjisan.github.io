@@ -255,6 +255,10 @@
   margin: 0 0 12px;
 }
 
+.map-card > p:last-child {
+  margin-bottom: 0;
+}
+
 .map-card-actions {
   display: flex;
   flex-wrap: wrap;

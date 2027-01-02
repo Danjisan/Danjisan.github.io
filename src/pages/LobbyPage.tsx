@@ -107,7 +107,6 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
     useLobby(userId);
   const [createOpen, setCreateOpen] = useState(false);
   const firstMatch = useFirstMatch(userId);
-  const [county, setCounty] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const open = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -129,8 +128,7 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
 
   const mine = lobby?.sessions.find((s) => s.mine);
   const waiting = lobby?.sessions.find((s) => !s.mine);
-  const others = lobby?.sessions.filter((s) => !s.mine && (!county || s.host.county === county)) ?? [];
-  const countyName = countyByCode(county)?.name;
+  const others = lobby?.sessions.filter((s) => !s.mine) ?? [];
 
   return (
     <div className="lobby-layout">
@@ -198,27 +196,18 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
       )}
 
       <Suspense fallback={<div className="lobby-map-loading" />}>
-        <LobbyMap userId={userId} home={home} homeSchool={homeSchool} open={open} selected={county} onSelect={setCounty} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
+        <LobbyMap userId={userId} home={home} homeSchool={homeSchool} open={open} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
       </Suspense>
 
       {lobby && (
         <div className="lobby-sessions" ref={list}>
-          <div className="lobby-sessions-head">
-            <h2>{countyName ? `Quizuri deschise: ${countyName}` : "Quizuri deschise"}</h2>
-            {county && (
-              <button type="button" className="btn-secondary btn-sm" onClick={() => setCounty(null)}>
-                Toată țara
-              </button>
-            )}
-          </div>
+          <h2>Quizuri deschise</h2>
           {others.map((s) => (
             <SessionCard key={s.id} session={s} onJoin={() => joinSession(s.id)} />
           ))}
           {others.length === 0 && (
             <p className="lobby-empty">
-              {countyName
-                ? "Niciun quiz deschis din județul ales."
-                : mine
+              {mine
                 ? "Niciun alt quiz deschis acum."
                 : "Nu e nicio sesiune deschisă. Pornește tu una!"}
             </p>

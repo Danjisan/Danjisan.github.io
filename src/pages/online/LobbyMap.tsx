@@ -2,7 +2,7 @@ import { Component, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { countyByCode } from "../../content/romania/counties";
 import { cityOf, levelsText } from "../../content/romania/schools";
-import { levelOf, quizzesText } from "./map/influence";
+import { levelOf } from "./map/influence";
 import { CountySelect, MapLegend, MapSource, SchoolSelect } from "./map/MapControls";
 import RomaniaMap from "./map/RomaniaMap";
 import { useCountySchools } from "./map/useCountySchools";
@@ -10,35 +10,34 @@ import { useCountyXp } from "./useCountyXp";
 
 const NOT_MET = new Set<string>();
 
-/** Fără 3D pe dispozitiv, rămân lista județelor și quizurile. */
-class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+/** Fără 3D pe dispozitiv, rămân quizurile și, la alegerea bazei, lista județelor. */
+class MapBoundary extends Component<{ fallback: string; children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <p className="lobby-empty">Harta nu se poate afișa aici. Alege județul din listă.</p> : this.props.children;
+    return this.state.failed ? <p className="lobby-empty">{this.props.fallback}</p> : this.props.children;
   }
 }
 
 /** Harta din lobby: baza, influența strânsă în meciuri și quizurile deschise pe județe. */
-export default function LobbyMap({ userId, home, homeSchool, open, selected, onSelect, onQuizzes, onHome }: {
+export default function LobbyMap({ userId, home, homeSchool, open, onQuizzes, onHome }: {
   userId: string;
   home: string | null;
   /** Codul școlii alese la bază */
   homeSchool: string | null;
   /** Câte quizuri deschise sunt în fiecare județ */
   open: Record<string, number>;
-  selected: string | null;
-  onSelect: (code: string | null) => void;
-  /** Du-te la lista quizurilor din județul ales */
+  /** Du-te la lista quizurilor deschise */
   onQuizzes: () => void;
   /** Salvează prima bază (apoi se schimbă din Profil); false dacă nu s-a putut */
   onHome: (code: string, school: string | null) => Promise<boolean>;
 }) {
   const { xp, failed } = useCountyXp(userId);
+  const [selected, setSelected] = useState<string | null>(null);
   const [entered, setEntered] = useState<string | null>(null);
-  // Dacă lista de quizuri revine la toată țara, iese și harta din județ.
+  // Dacă se alege alt județ, harta iese din cel deschis.
   const inside = entered === selected ? entered : null;
   const [school, setSchool] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -57,7 +56,7 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
   function select(code: string | null) {
     setSaveFailed(false);
     if (code !== selected) setSchool(null);
-    onSelect(code);
+    setSelected(code);
   }
 
   async function settle(code: string) {
@@ -67,15 +66,6 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
   }
 
   const county = countyByCode(selected);
-  const countySelect = (
-    <CountySelect
-      value={selected}
-      onChange={(code) => {
-        select(code);
-        enter(null);
-      }}
-    />
-  );
   return (
     <>
       {/* Fără bază, asta e primul lucru de făcut: stă deasupra hărții și nu-și schimbă înălțimea când alegi. */}
@@ -84,7 +74,13 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
           <h2>Întâi, alege-ți baza</h2>
           <p>Baza e locul pentru care joci: județul tău și, dacă vrei, școala. XP-ul din meciuri luminează pe hartă județul adversarului.</p>
           <div className="map-card-actions map-card-actions--base">
-            {countySelect}
+            <CountySelect
+              value={selected}
+              onChange={(code) => {
+                select(code);
+                enter(null);
+              }}
+            />
             <SchoolSelect schools={schools} status={selected ? status : "waiting"} value={school} optional onChange={setSchool} />
             <button type="button" className="btn-primary" disabled={!selected || saving} onClick={() => selected && void settle(selected)}>
               {saving ? "Se salvează…" : "Aici e baza mea"}
@@ -94,8 +90,8 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
           <p className="map-card-note">Când deschizi un quiz, ceilalți văd județul, nu și numele sau școala ta.</p>
         </section>
       )}
-      <MapBoundary>
-        <RomaniaMap xp={xp ?? {}} open={open} home={home} selected={selected} inside={inside} schools={schools} borders={borders} met={NOT_MET} school={shown} onSelect={select} onEnter={enter} onSchool={setSchool} />
+      <MapBoundary fallback={home ? "Harta nu se poate afișa aici, dar poți juca." : "Harta nu se poate afișa aici. Alege județul din listă."}>
+        <RomaniaMap xp={xp ?? {}} open={open} home={home} selected={selected} inside={inside} schools={schools} borders={borders} met={NOT_MET} school={shown} onSelect={select} onEnter={enter} onSchool={setSchool} onQuizzes={onQuizzes} />
       </MapBoundary>
       <MapLegend influence="influența ta" />
       {home && <section className="map-card">
@@ -107,17 +103,15 @@ export default function LobbyMap({ userId, home, homeSchool, open, selected, onS
         )}
         {!homeSchool && (!county || county.code === home) && <p>Poți să-ți alegi și școala, din <Link to="/profil">Profil</Link>.</p>}
         {chosen && <p>{[chosen.name, cityOf(chosen)].filter(Boolean).join(", ")} · {levelsText(chosen.levels)}</p>}
-        <div className="map-card-actions">
-          {countySelect}
-          {inside ? (
-            <SchoolSelect schools={schools} status={status} value={shown} onChange={setSchool} />
-          ) : selected && (
-            <button type="button" className="btn-secondary" onClick={() => enter(selected)}>Vezi școlile</button>
-          )}
-          {selected && open[selected] > 0 && (
-            <button type="button" className="btn-primary" onClick={onQuizzes}>Vezi {quizzesText(open[selected])}</button>
-          )}
-        </div>
+        {selected && (
+          <div className="map-card-actions">
+            {inside ? (
+              <SchoolSelect schools={schools} status={status} value={shown} onChange={setSchool} />
+            ) : (
+              <button type="button" className="btn-secondary" onClick={() => enter(selected)}>Vezi școlile</button>
+            )}
+          </div>
+        )}
       </section>}
       <MapSource />
     </>
