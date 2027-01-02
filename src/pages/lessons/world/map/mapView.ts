@@ -34,31 +34,32 @@ export interface MapView extends Camera {
 export const isPhone = (size: Size) => size.width < 600;
 /** Apropierea maximă, cea la care se deschide o lecție și cea de la care apar fișa și textul mare */
 const MAX_ZOOM = 4.5;
-const LESSON_ZOOM = 2.6;
-export const CARD_ZOOM = 2.4;
+/** Pe telefon se deschide mai de departe, ca să se vadă și lecțiile vecine */
+const lessonZoom = (size: Size) => (isPhone(size) ? 1.8 : 2.6);
+export const cardZoom = (size: Size) => (isPhone(size) ? 1.65 : 2.4);
 /** Sub pragul ăsta se văd doar materiile; peste `NAMES_ZOOM` apar și numele lecțiilor */
 export const chaptersFrom = (fit: number) => Math.max(0.2, fit * 1.12);
 export const NAMES_ZOOM = 1.1;
 
-/** Aici stă lecția cu fișa deschisă. Pe telefon fișa ocupă jumătatea de jos, deci lecția e sus de tot */
-const eyeLine = (size: Size) => size.height * (isPhone(size) ? 0.18 : 0.5);
+/** Aici stă lecția cu fișa deschisă. Pe telefon, la mijloc între titlul de sus și fișa de jos */
+const eyeLine = (size: Size) => size.height * (isPhone(size) ? 0.34 : 0.5);
 /** Aici stau capitolele și materiile, care n-au fișă */
-const middleLine = (size: Size) => size.height * (isPhone(size) ? 0.36 : 0.5);
+const middleLine = (size: Size) => size.height * (isPhone(size) ? 0.42 : 0.5);
 
 function fitWhole(tree: Tree, size: Size): Camera {
   const { width, height } = size;
   const phone = isPhone(size);
   const reach = tree.edge + (tree.front ? 10 : 60);
-  const bottom = phone ? 150 : 84;
+  const bottom = phone ? 130 : 84;
   if (!tree.front) {
-    return { x: width / 2, y: (height - bottom + 50) / 2, k: Math.min(width, height - bottom - 20) / (2 * reach) };
+    return { x: width / 2, y: (height - bottom + 90) / 2, k: Math.min(width, height - bottom - 60) / (2 * reach) };
   }
   const wide = tree.width * (0.72 + 0.28 * ease((tree.edge - 250) / 750)) + 60;
-  const k = Math.min((width - (phone ? 84 : 210)) / wide, (height - bottom - 90) / (reach * tree.stretch + 30));
+  const k = Math.min((width - (phone ? 84 : 210)) / wide, (height - bottom - 120) / (reach * tree.stretch + 30));
   const tall = reach * tree.stretch * k;
   return {
     x: width / 2 + (phone ? 24 : 0),
-    y: 80 + (height - bottom - 90 + tall) / 2 + (phone ? 45 * (1 - (tree.years - 5) / 3) : 0),
+    y: 110 + (height - bottom - 120 + tall) / 2 + (phone ? 45 * (1 - (tree.years - 5) / 3) : 0),
     k,
   };
 }
@@ -69,7 +70,7 @@ const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Lecția din fișă: cea aleasă sau, de aproape, cea din mijlocul ecranului */
 function pickCurrent(v: MapView): string | null {
   if (v.selected) return v.selected;
-  if (v.k <= CARD_ZOOM) return null;
+  if (v.k <= cardZoom(v.size)) return null;
   const eye = toTree(v, v.size.width / 2, eyeLine(v.size));
   let best: LessonNode | null = null;
   let distance = Infinity;
@@ -99,7 +100,7 @@ export function changeView(v: MapView, patch: Patch): MapView {
   const { front: _front, years: _years, ...rest } = patch;
   const next: MapView = { ...v, ...rest, size, tree, fit: whole.k };
   if (next.whole) Object.assign(next, whole);
-  next.large = next.k > (v.large ? 2.1 : CARD_ZOOM);
+  next.large = next.k > (v.large ? 2.1 : 2.4);
   next.current = pickCurrent(next);
   return next;
 }
@@ -132,9 +133,10 @@ export function sidesOf(tree: Tree, l: LessonNode): Side[] {
 
 /** Camera pe o lecție; pe telefon stă puțin în partea opusă numelui, ca numele să încapă */
 export function lessonCamera(v: MapView, l: LessonNode): Camera {
+  const k = lessonZoom(v.size);
   const side = sidesOf(v.tree, l)[0];
   const lean = !isPhone(v.size) ? 0 : side === "r" ? 14 : side === "l" ? -14 : 0;
-  return centerOn(v.size, { x: l.x + lean / LESSON_ZOOM, y: l.y }, LESSON_ZOOM, eyeLine);
+  return centerOn(v.size, { x: l.x + lean / k, y: l.y }, k, eyeLine);
 }
 
 export const chapterCamera = (v: MapView, c: ChapterNode): Camera =>

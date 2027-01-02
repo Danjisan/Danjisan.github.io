@@ -52,7 +52,6 @@ describe("harta pe ecran", () => {
     const lesson = v.tree.lessons.get("fizica/6/densitatea")!;
     const there = changeView(v, { ...lessonCamera(v, lesson), whole: false });
     expect(there.current).toBe(lesson.key);
-    expect(there.large).toBe(true);
     expect(targetAt(there, lesson.x * there.k + there.x, lesson.y * there.k + there.y)).toEqual({ lesson });
   });
 

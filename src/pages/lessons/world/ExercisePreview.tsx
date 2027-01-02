@@ -16,8 +16,13 @@ export default function ExercisePreview({ exercise, parts, info }: { exercise: E
   });
   return (
     <div className="exercise-card">
-      {/* Decorativă: textul de lângă ea spune același lucru */}
-      <img src={preview} alt="" width={960} height={480} />
+      {/* Imaginea e decorativă: textul de sub ea spune același lucru */}
+      <div className="exercise-preview">
+        <img src={preview} alt="" width={960} height={480} />
+        <Link className="exercise-card-go" data-colby="go" to={`/lectii/${slug}`}>
+          {done ? "Fă-l din nou" : "Fă exercițiul"}
+        </Link>
+      </div>
       <div className="exercise-card-text">
         <p>{tagline}.</p>
         {difficulty && <p className="exercise-card-meta">Nivel: {difficulty}</p>}
@@ -37,9 +42,6 @@ export default function ExercisePreview({ exercise, parts, info }: { exercise: E
             ))}
           </p>
         )}
-        <Link className="exercise-card-go" to={`/lectii/${slug}`}>
-          {done ? "Fă-l din nou" : "Fă exercițiul"}
-        </Link>
       </div>
     </div>
   );

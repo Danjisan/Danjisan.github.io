@@ -1,0 +1,268 @@
+/* Colby: butonul de lângă titlu și turul în care arată ce poți face */
+
+.colby-button {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.colby-button:hover,
+.colby-button[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent-strong) 30%, var(--bg-soft));
+}
+
+.colby-button svg {
+  width: 36px;
+}
+
+.colby-news {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.colby-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  animation: colby-in 0.25s ease-out;
+}
+
+/* Ce arată Colby */
+.colby-ring {
+  position: absolute;
+  border: 3px solid var(--gold);
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgba(14, 10, 24, 0.6), 0 0 18px color-mix(in srgb, var(--gold) 55%, transparent);
+  animation: colby-ring 1.2s ease-in-out infinite alternate;
+}
+
+.colby-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.colby-wire path {
+  fill: none;
+  stroke: #0c1414;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.colby-wire .colby-wire-edge {
+  stroke: #f7f4ef;
+  stroke-width: 9;
+}
+
+.colby-wire .colby-tip {
+  fill: var(--gold);
+  stroke: #f7f4ef;
+  stroke-width: 2.5;
+}
+
+.colby-body {
+  position: absolute;
+  width: 60px;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.5));
+}
+
+.colby-body.flipped {
+  transform: scaleX(-1);
+}
+
+.colby-body svg {
+  display: block;
+  width: 100%;
+}
+
+.colby-bubble {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 230px;
+  padding: 4px 5px 4px 12px;
+  border: 2.5px solid #0c1414;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: #17121f;
+  pointer-events: auto;
+}
+
+/* Vârful bulei, spre Colby */
+.colby-tail {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #fffdf8;
+  transform: rotate(45deg);
+}
+
+.colby-tail.left {
+  left: -8px;
+}
+
+.colby-tail.right {
+  right: -8px;
+}
+
+.colby-tail.top {
+  top: -8px;
+}
+
+.colby-tail.bottom {
+  bottom: -8px;
+}
+
+.colby-tail.left,
+.colby-tail.bottom {
+  border-bottom: 2.5px solid #0c1414;
+}
+
+.colby-tail.left,
+.colby-tail.top {
+  border-left: 2.5px solid #0c1414;
+}
+
+.colby-tail.right,
+.colby-tail.top {
+  border-top: 2.5px solid #0c1414;
+}
+
+.colby-tail.right,
+.colby-tail.bottom {
+  border-right: 2.5px solid #0c1414;
+}
+
+.colby-bubble p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.colby-bubble a {
+  display: inline-block;
+  padding: 4px 0;
+  color: #5b21b6;
+  font-weight: 700;
+}
+
+.colby-next {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #5b21b6;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* Mic la vedere, dar cu loc de apăsat în jur */
+.colby-close {
+  position: absolute;
+  top: -12px;
+  left: -12px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #0c1414;
+  border-radius: 50%;
+  background: #fffdf8;
+  color: inherit;
+  cursor: pointer;
+}
+
+.colby-close::after {
+  content: "";
+  position: absolute;
+  inset: -12px 0 0 -12px;
+}
+
+.colby-bubble :is(a, button):focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.colby-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: colby-blink 4s infinite;
+}
+
+.colby-button .colby-eyes {
+  animation: none;
+}
+
+.colby-cables {
+  transform-origin: 280px 905px;
+  animation: colby-wave 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes colby-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes colby-ring {
+  to {
+    box-shadow: 0 0 0 2px rgba(14, 10, 24, 0.6), 0 0 30px 4px color-mix(in srgb, var(--gold) 75%, transparent);
+  }
+}
+
+@keyframes colby-blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+
+  97% {
+    transform: scaleY(0.15);
+  }
+}
+
+@keyframes colby-wave {
+  from {
+    transform: rotate(-3deg);
+  }
+
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .colby-tour,
+  .colby-ring,
+  .colby-eyes,
+  .colby-cables {
+    animation: none;
+  }
+}

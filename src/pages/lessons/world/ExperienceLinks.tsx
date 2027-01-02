@@ -5,9 +5,9 @@ import type { Exercise } from "../../../content/exercises";
 export default function ExperienceLinks({ exercises }: { exercises: (Exercise & { completed: boolean })[] }) {
   return (
     <ul className="experience-links">
-      {exercises.map((e) => (
+      {exercises.map((e, i) => (
         <li key={e.slug}>
-          <Link className="experience-link" to={`/lectii/${e.slug}`}>
+          <Link className="experience-link" data-colby={i === 0 ? "experience" : undefined} to={`/lectii/${e.slug}`}>
             {/* Decorativă: titlul și rândul de sub ea spun același lucru */}
             <img className="experience-link-preview" src={e.preview} alt="" width={960} height={480} />
             <span className="experience-link-text">

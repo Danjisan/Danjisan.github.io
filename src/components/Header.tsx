@@ -66,6 +66,7 @@ export default function Header() {
         <button
           type="button"
           className="menu-toggle"
+          data-colby="menu"
           aria-expanded={menuOpen}
           aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
           onClick={() => setMenuOpen((open) => !open)}
@@ -93,6 +94,7 @@ export default function Header() {
                 .join(" ")
             }
             title={item.title}
+            data-colby={item.to === "/lobby" ? "online" : undefined}
             onClick={() => setMenuOpen(false)}
           >
             {item.label}

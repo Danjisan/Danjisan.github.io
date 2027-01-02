@@ -77,7 +77,7 @@ export default function ViewSwitch({ selection }: { selection: Selection }) {
   }, [open]);
 
   return (
-    <div className="view-switch" ref={root}>
+    <div className="view-switch" ref={root} data-colby="views">
       <button
         type="button"
         className="view-switch-button"

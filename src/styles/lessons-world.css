@@ -11,7 +11,7 @@
 
 .lessons-page,
 .lesson-map {
-  --world-top: 24px;
+  --world-top: 12px;
 }
 
 .page.lessons-page {
@@ -21,14 +21,14 @@
 .world-head {
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.6rem;
   max-width: 720px;
-  margin-bottom: 1rem;
+  margin-bottom: 0.6rem;
 }
 
 .world-head h1 {
   margin: 0;
-  font-size: clamp(1.5rem, 6vw, 2rem);
+  font-size: clamp(1.3rem, 5.6vw, 2rem);
   line-height: 1.15;
 }
 
@@ -89,7 +89,7 @@
 
 .choices {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.4rem;
   margin-bottom: 1rem;
 }
 
@@ -108,7 +108,7 @@
 .choice-row.question {
   flex-direction: column;
   align-items: stretch;
-  gap: 0.35rem;
+  gap: 0.15rem;
 }
 
 .question .choice-label {
@@ -481,7 +481,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 5 / 2;
   object-fit: cover;
 }
 
@@ -490,7 +490,7 @@
   justify-items: start;
   align-content: start;
   gap: 0.35rem;
-  padding: 0.9rem 1rem 1rem;
+  padding: 0.6rem 0.85rem 0.75rem;
 }
 
 .exercise-card p {
@@ -504,11 +504,22 @@
   color: var(--text-dim);
 }
 
+/* Butonul stă pe imagine, ca să nu ocupe un rând */
+.exercise-preview {
+  position: relative;
+}
+
+.exercise-preview .exercise-card-go {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  box-shadow: 0 0 0 3px rgba(14, 10, 24, 0.55), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
 .exercise-card-go {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin-top: 0.4rem;
   padding: 0 1.25rem;
   border-radius: 22px;
   background: linear-gradient(100deg, var(--accent-strong), var(--accent));

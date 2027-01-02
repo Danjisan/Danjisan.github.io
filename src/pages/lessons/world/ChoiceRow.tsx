@@ -13,14 +13,14 @@ export interface Choice {
 }
 
 /** Un rând de alegeri. Rămâne pe ecran și după ce alegi, ca să te poți răzgândi. */
-export default function ChoiceRow({ label, question, choices }: { label: string; /** O întrebare întreagă: stă deasupra, nu lângă */ question?: boolean; choices: Choice[] }) {
+export default function ChoiceRow({ label, question, choices, colby }: { label: string; /** Numele după care îl găsește Colby, ca să-l arate */ colby?: string; /** O întrebare întreagă: stă deasupra, nu lângă */ question?: boolean; choices: Choice[] }) {
   const id = useId();
   return (
     <div className={`choice-row ${question ? "question" : ""}`} role="group" aria-labelledby={id}>
       <span className="choice-label" id={id}>
         {label}
       </span>
-      <div className="choice-options">
+      <div className="choice-options" data-colby={colby}>
         {choices.map((c) => (
           <Link
             key={c.key}

@@ -79,6 +79,16 @@ export default function CookiesPage() {
               <td>Funcțional</td>
             </tr>
             <tr>
+              <td>Ce ți-a explicat deja Colby</td>
+              <td>localStorage, sessionStorage</td>
+              <td>
+                Ce explicații ai văzut și de câte ori ai intrat, ca să nu le
+                repete
+              </td>
+              <td>Până ștergi datele site-ului</td>
+              <td>Funcțional</td>
+            </tr>
+            <tr>
               <td>Preferințe UI minore</td>
               <td>local / memorie</td>
               <td>Stări de interfață (ex. player video pornit)</td>

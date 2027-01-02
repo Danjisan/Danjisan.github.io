@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
+import ColbyGuide from "../components/colby/ColbyGuide";
 import { CURRICULUM, GRADE_LABELS, type Grade } from "../content/curriculum";
 import { EXERCISES } from "../content/exercises";
 import { chapterIsReady, oldChapterUrl, readSelection, selectionUrl, withSubject, type Selection } from "../content/lessonSelection";
@@ -58,6 +59,7 @@ function Selector({ selection, info }: { selection: Selection; info: ExerciseInf
       <div className="world-head">
         <h1>Lumea Lecțiilor</h1>
         <ViewSwitch selection={selection} />
+        <ColbyGuide selection={selection} info={info} />
       </div>
 
       <div className="choices">
@@ -85,6 +87,7 @@ function Selector({ selection, info }: { selection: Selection; info: ExerciseInf
         ) : (
           <ChoiceRow
             label="Materia"
+            colby="subject"
             choices={CURRICULUM.map((s) => ({
               key: s.id,
               label: s.title,
@@ -96,6 +99,7 @@ function Selector({ selection, info }: { selection: Selection; info: ExerciseInf
         {mode === "study" && subject && (
           <ChoiceRow
             label="Clasa"
+            colby="class"
             choices={subject.grades.map((g) => ({
               key: String(g.grade),
               label: ROMAN[g.grade],

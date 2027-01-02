@@ -9,15 +9,27 @@
   background: var(--bg);
 }
 
-/* Titlul și butonul stau exact ca în listă: apeși de mai multe ori în același loc */
+/* Titlul și butoanele stau peste hartă, exact ca în listă: apeși de mai multe ori în același loc */
 .lesson-map > .world-head {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 50%;
   z-index: 1;
   box-sizing: border-box;
   width: 100%;
   max-width: 760px;
-  margin: 0 auto;
-  padding: var(--world-top) 20px 10px;
+  margin: 0;
+  padding: var(--world-top) 20px 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.lesson-map > .world-head h1 {
+  text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg);
+}
+
+.lesson-map > .world-head > :not(h1) {
+  pointer-events: auto;
 }
 
 .map-stage {
@@ -80,7 +92,7 @@
 
 .map-zoom {
   position: absolute;
-  top: 8px;
+  top: calc(var(--world-top) + 54px);
   right: 12px;
   display: grid;
   gap: 8px;
@@ -104,7 +116,7 @@
   left: 50%;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   width: min(360px, calc(100% - 24px));
-  padding: 8px 14px 4px;
+  padding: 2px 14px 3px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
   background: var(--bg-soft);
@@ -134,7 +146,7 @@
 .map-card-lesson {
   position: absolute;
   left: 12px;
-  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   width: min(340px, calc(100% - 24px));
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -150,13 +162,15 @@
   object-fit: cover;
 }
 
-.map-card-lesson > div {
-  padding: 12px 14px 14px;
+.map-card-text {
+  padding: 8px 12px 10px;
 }
 
+
 .map-card-lesson p {
-  margin: 6px 0;
-  font-size: 0.95rem;
+  margin: 4px 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
 }
 
 .map-card-lesson .map-card-path {
@@ -187,7 +201,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 5px;
 }
 
 .map-card-picks button {
@@ -211,8 +225,8 @@
   display: block;
   width: 100%;
   min-height: 44px;
-  margin-top: 6px;
-  padding: 8px 12px;
+  margin-top: 4px;
+  padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg);
@@ -223,8 +237,15 @@
   cursor: pointer;
 }
 
+/* Cu degetele, harta se mărește ciupind */
+@media (max-width: 599px), (pointer: coarse) {
+  .map-zoom .map-zoom-step {
+    display: none;
+  }
+}
+
 @media (max-width: 599px) {
   .map-card-lesson img {
-    height: 84px;
+    height: 104px;
   }
 }

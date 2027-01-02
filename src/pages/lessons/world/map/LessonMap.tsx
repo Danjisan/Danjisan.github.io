@@ -1,6 +1,7 @@
 import { Maximize, Minus, Plus, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import ColbyGuide from "../../../../components/colby/ColbyGuide";
 import { BRIDGES } from "../../../../content/bridges";
 import { GRADE_LABELS, type Grade } from "../../../../content/curriculum";
 import { findExercise } from "../../../../content/exercises";
@@ -10,7 +11,7 @@ import type { ExerciseInfo } from "../useExercises";
 import ViewSwitch from "../ViewSwitch";
 import { dotRadius, placeLabels, type Box, type Obstacles } from "./labels";
 import {
-  between, CARD_ZOOM, changeView, chapterCamera, chaptersFrom, lessonCamera, NAMES_ZOOM, startView, subjectCamera, targetAt, zoomAt,
+  between, cardZoom, changeView, chapterCamera, chaptersFrom, lessonCamera, NAMES_ZOOM, startView, subjectCamera, targetAt, zoomAt,
   type Camera, type MapView, type Size, type Target,
 } from "./mapView";
 import { readStatuses, type Statuses } from "./statuses";
@@ -44,7 +45,7 @@ interface LessonMapProps {
   info: ExerciseInfo;
 }
 
-/** Toate lecțiile, ca un copac. Ocupă tot ce rămâne sub meniul site-ului, cu titlul și butonul la locul lor din listă. */
+/** Toate lecțiile, ca un copac. Ocupă tot ce rămâne sub meniul site-ului; titlul și butoanele stau peste ea, la locul lor din listă. */
 export default function LessonMap({ selection, info }: LessonMapProps) {
   const [top, setTop] = useState(0);
   const [size, setSize] = useState<Size | null>(null);
@@ -75,6 +76,7 @@ export default function LessonMap({ selection, info }: LessonMapProps) {
       <div className="world-head">
         <h1>Lumea Lecțiilor</h1>
         <ViewSwitch selection={here ? { ...here, mode: selection.mode } : selection} />
+        <ColbyGuide selection={selection} info={info} />
       </div>
       <div className="map-stage" ref={stage}>
         {size && <MapStage selection={selection} info={info} size={size} onHere={setHere} />}
@@ -253,9 +255,10 @@ function MapStage({ selection, info, size, onHere }: LessonMapProps & { size: Si
   const closeCard = () => {
     const v = latest.current;
     setView((now) => changeView(now, { selected: null }));
-    if (v.k > CARD_ZOOM) {
+    if (v.k > cardZoom(v.size)) {
       const mid = { x: v.size.width / 2, y: v.size.height / 2 };
-      fly({ x: mid.x - ((mid.x - v.x) / v.k) * 2, y: mid.y - ((mid.y - v.y) / v.k) * 2, k: 2 });
+      const k = cardZoom(v.size) * 0.85;
+      fly({ x: mid.x - ((mid.x - v.x) / v.k) * k, y: mid.y - ((mid.y - v.y) / v.k) * k, k });
     }
   };
 
@@ -282,7 +285,7 @@ function MapStage({ selection, info, size, onHere }: LessonMapProps & { size: Si
           />
         )}
         {labels.map((l) => (
-          <text key={l.key} x={l.x} y={l.y} fontSize={l.size} textAnchor={l.anchor} fontWeight={l.weight} opacity={l.opacity} style={{ fill: l.color }}>
+          <text key={l.key} data-colby={l.target ? "map-name" : undefined} x={l.x} y={l.y} fontSize={l.size} textAnchor={l.anchor} fontWeight={l.weight} opacity={l.opacity} style={{ fill: l.color }}>
             {l.lines.map((text, i) => (
               <tspan key={i} x={l.x} dy={i ? l.size * 1.15 : 0}>{text}</tspan>
             ))}
@@ -292,15 +295,15 @@ function MapStage({ selection, info, size, onHere }: LessonMapProps & { size: Si
 
       <div className="map-controls" ref={controls}>
         <div className="map-zoom">
-          <button type="button" aria-label="Apropie" onClick={() => zoom(1.5)}><Plus size={20} aria-hidden /></button>
-          <button type="button" aria-label="Depărtează" onClick={() => zoom(1 / 1.5)}><Minus size={20} aria-hidden /></button>
+          <button type="button" className="map-zoom-step" aria-label="Apropie" onClick={() => zoom(1.5)}><Plus size={20} aria-hidden /></button>
+          <button type="button" className="map-zoom-step" aria-label="Depărtează" onClick={() => zoom(1 / 1.5)}><Minus size={20} aria-hidden /></button>
           <button type="button" aria-label="Toată harta" onClick={showAll}><Maximize size={18} aria-hidden /></button>
         </div>
       </div>
 
-      {current && <Card ref={card} key={current.key} node={current} tree={view.tree} info={info} onClose={closeCard} onCross={cross} />}
+      {current && <Card ref={card} key={current.key} node={current} first={selection.exercise} tree={view.tree} info={info} onClose={closeCard} onCross={cross} />}
 
-      <div className="map-years">
+      <div className="map-years" data-colby="years">
         <input
           type="range" min={5} max={8} step={1} value={view.year}
           aria-label="Până în clasa" aria-valuetext={GRADE_LABELS[view.year]}
@@ -344,9 +347,11 @@ function Lead({ view, node, statuses, card: [left, top, right, bottom] }: { view
   );
 }
 
-function Card({ ref, node, tree, info, onClose, onCross }: {
+function Card({ ref, node, first, tree, info, onClose, onCross }: {
   ref: React.Ref<HTMLElement>;
   node: LessonNode;
+  /** Exercițiul la care erai în listă */
+  first?: string;
   tree: Tree;
   info: ExerciseInfo;
   onClose: () => void;
@@ -358,14 +363,19 @@ function Card({ ref, node, tree, info, onClose, onCross }: {
     return exercise ? [{ ...exercise, done: info.isDone(slug, parts) }] : [];
   });
   /** La mai multe exerciții, cel ales din card */
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(() => Math.max(0, exercises.findIndex((e) => e.slug === first)));
   const exercise = exercises[at];
   const bridges = BRIDGES.flatMap(({ lessons: [a, b], idea }) => (a === node.key ? [{ to: b, idea }] : b === node.key ? [{ to: a, idea }] : []));
   return (
     <section className="map-card-lesson" ref={ref} aria-live="polite">
-      {exercise && <img src={exercise.preview} alt="" width={960} height={480} />}
+      {exercise && (
+        <div className="exercise-preview">
+          <img src={exercise.preview} alt="" width={960} height={480} />
+          <Link className="exercise-card-go" to={`/lectii/${exercise.slug}`}>{exercise.done ? "Fă-l din nou" : "Fă exercițiul"}</Link>
+        </div>
+      )}
       <button type="button" className="map-card-close" aria-label="Închide" onClick={onClose}><X size={20} aria-hidden /></button>
-      <div>
+      <div className="map-card-text">
         <p className="map-card-path">{subject.title} › {GRADE_LABELS[grade.grade]} › {chapter.title}</p>
         {/* La vedere, numele e pe ramură */}
         <h2 className="world-hidden">{lesson.title}</h2>
@@ -375,10 +385,7 @@ function Card({ ref, node, tree, info, onClose, onCross }: {
           </div>
         )}
         {exercise ? (
-          <>
-            <p>{exercises.length === 1 && <><strong>{exercise.title}</strong><br /></>}{exercise.tagline}.</p>
-            <Link className="exercise-card-go" to={`/lectii/${exercise.slug}`}>{exercise.done ? "Fă-l din nou" : "Fă exercițiul"}</Link>
-          </>
+          <p>{exercises.length === 1 && <><strong>{exercise.title}</strong><br /></>}{exercise.tagline}.</p>
         ) : <p>{lesson.wip ? "În lucru." : "Urmează."}</p>}
         {bridges.map((b) => {
           const other = tree.lessons.get(b.to)!;

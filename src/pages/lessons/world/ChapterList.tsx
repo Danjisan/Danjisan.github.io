@@ -43,6 +43,7 @@ export default function ChapterList({ selection, info }: ChapterListProps) {
               to={selectionUrl({ mode: "study", subject, grade, chapter: isOpen ? undefined : chapter })}
               replace
               aria-expanded={isOpen}
+              data-colby={count > 0 && !(open && chapterIsReady(open, info.isOpen)) ? "chapter" : undefined}
             >
               <span className="chapter-title">{chapter.title}</span>
               {count > 0 && <span className="chapter-count">{exerciseCount(count)}</span>}
@@ -92,7 +93,7 @@ function LessonItem({ lesson, selection, info }: { lesson: CurriculumLesson; sel
   const only = exercises.length === 1 ? exercises[0].slug : undefined;
   return (
     <li className={isOpen ? "lesson-open" : undefined}>
-      <Link className="lesson-row ready" to={urlOf(isOpen ? {} : { lesson })} replace aria-expanded={isOpen}>
+      <Link className="lesson-row ready" to={urlOf(isOpen ? {} : { lesson })} replace aria-expanded={isOpen} data-colby={selection.lesson ? undefined : "lesson"}>
         {lesson.title}
         <span className={`lesson-row-state ${done ? "done" : ""}`}>{done ? "✓ făcut" : exerciseCount(exercises.length)}</span>
         <span className="chapter-arrow" aria-hidden="true" />
@@ -104,7 +105,7 @@ function LessonItem({ lesson, selection, info }: { lesson: CurriculumLesson; sel
             const shown = slug === only || slug === selection.exercise;
             return exercise && (
               <li key={slug} className={shown ? "exercise-open" : undefined}>
-                <Link className="exercise-row" to={urlOf(slug === only ? {} : { lesson, exercise: shown ? undefined : slug })} replace aria-expanded={shown}>
+                <Link className="exercise-row" to={urlOf(slug === only ? {} : { lesson, exercise: shown ? undefined : slug })} replace aria-expanded={shown} data-colby={only || selection.exercise ? undefined : "exercise"}>
                   {exercise.title}
                   {info.isDone(slug, parts) && <span className="lesson-row-state done" aria-label="făcut">✓</span>}
                   <span className="chapter-arrow" aria-hidden="true" />
