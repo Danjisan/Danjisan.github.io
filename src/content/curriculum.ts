@@ -259,7 +259,7 @@ export const CURRICULUM: CurriculumSubject[] = [
             lessons: [
               { title: "Reper, traiectorie, distanță, durată" },
               { title: "Viteza medie" },
-              { title: "Mișcarea uniformă pe grafic" },
+              { title: "Mișcarea uniformă pe grafic", exercises: [{ slug: "cand-ajunge" }] },
               { title: "Pornirea și oprirea. Accelerația" },
             ],
           },

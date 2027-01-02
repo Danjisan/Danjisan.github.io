@@ -5,6 +5,8 @@ import "./bench.css";
 
 const TRIALS: { subject: string; items: [path: string, name: string, tryThis: string][] }[] = [
   { subject: "Fizică, clasa a VI-a", items: [
+    ["ajunge", "Când ajunge?", "Înțelegi din prima ce ai de aflat? Merge ușor lupa și dreapta?"],
+    ["ajunge?nivel=1", "Când ajunge? Exerciții", "Te ajută indiciul când greșești? Faci mai multe la rând?"],
     ["resort", "Cât cântărește pachetul?", "Știi tot timpul ce ai de aflat și ce faci acum?"],
     ["densitate", "Din ce metal e fiecare corp?", "Știi tot timpul ce ai de aflat și ce faci acum?"],
     ["greutate", "Masă și greutate", "Știi tot timpul ce ai de aflat și ce faci acum?"],

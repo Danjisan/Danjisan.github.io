@@ -110,6 +110,15 @@ export const EXERCISES: Exercise[] = [
     subject: "fizica",
   },
   {
+    slug: "cand-ajunge",
+    title: "Când ajunge?",
+    tagline: "Vezi doar începutul drumului și prezici sosirea",
+    description:
+      "Notezi unde e o mașinuță la fiecare două secunde, tragi dreapta pe grafic și prezici când ajunge. Apoi faci exerciții.",
+    preview: "/experiences/cand-ajunge.webp",
+    subject: "fizica",
+  },
+  {
     slug: "circuitul-tau",
     title: "Circuitul tău",
     tagline: "Baterii, LED-uri și fire: leagă-le cum vrei",

@@ -16,6 +16,7 @@ const Density = lazy(() => import("../physics/DensityProba"));
 const Weight = lazy(() => import("../physics/WeightProba"));
 const Dynamo = lazy(() => import("../physics/DynamoProba"));
 const Friction = lazy(() => import("../physics/FrictionProba"));
+const Arrive = lazy(() => import("../motion/ArriveProba"));
 const Salt = lazy(() => import("../chemistry/salt/SaltProba"));
 const Conduct = lazy(() => import("../chemistry/conduct/ConductProba"));
 const Pond = lazy(() => import("../biology/PondProba"));
@@ -39,6 +40,7 @@ export default function ProbaRoutes() {
         <Route path="greutate" element={<Weight />} />
         <Route path="dinamometru" element={<Dynamo />} />
         <Route path="frecare" element={<Friction />} />
+        <Route path="ajunge" element={<Arrive />} />
         <Route path="sare" element={<Salt />} />
         <Route path="curent" element={<Conduct />} />
         <Route path="balta" element={<Pond />} />

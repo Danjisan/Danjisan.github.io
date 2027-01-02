@@ -1,0 +1,105 @@
+/* Pista și graficul mișcării; restul vine din baza comună. Mărimile sunt în unitățile scenei. */
+
+.bench-text.motion-watch {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bench-text.motion-number {
+  font-size: 11.5px;
+}
+
+.bench-text.motion-when {
+  fill: #b3321f;
+}
+
+.motion-step {
+  fill: none;
+  stroke: #51606c;
+  stroke-width: 1.5;
+}
+
+.motion-table {
+  position: absolute;
+  top: 176px;
+  left: 0;
+  width: 340px;
+  height: 54px;
+}
+
+.motion-table tr {
+  height: 50%;
+}
+
+.motion-graph {
+  position: absolute;
+  top: 236px;
+  left: 0;
+  width: 340px;
+  height: 258px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.scene-lesson .motion-ruler,
+.scene-lesson .motion-mover {
+  position: absolute;
+  padding: 0;
+  background: none;
+}
+
+.scene-lesson .motion-ruler {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.motion-goal {
+  stroke: #2c8a3a;
+  stroke-width: 2.4;
+}
+
+.measure-graph .motion-goal-name {
+  fill: #1f6b2b;
+  font-weight: 700;
+}
+
+.motion-arrived {
+  fill: #2c8a3a;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.motion-now {
+  fill: #d5432f;
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.motion-guess {
+  stroke: #8a6200;
+  stroke-width: 2.4;
+  stroke-dasharray: 5 4;
+}
+
+.motion-guess-pill {
+  fill: var(--reply);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.measure-graph .motion-guess-text {
+  fill: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.scene-lesson .motion-help {
+  position: absolute;
+  left: 0;
+}
+
+.motion-levels > span {
+  padding: 0 4px 0 10px;
+  font-size: 15px;
+}
