@@ -3,9 +3,10 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { countyByCode } from "../content/romania/counties";
 import { useAuth } from "../hooks/useAuth";
 import { LIVE_URL, type LiveStatus } from "../lib/live/client";
-import type { MatchPlayer, MatchView, QuizImage } from "../lib/live/protocol";
+import type { MatchPlayer, MatchView } from "../lib/live/protocol";
 import { useMatch, type TimedMatch } from "../lib/live/useMatch";
-import SceneDeck, { SceneSlot } from "./online/scenes/SceneDeck";
+import Picture from "./online/scenes/Picture";
+import SceneDeck from "./online/scenes/SceneDeck";
 import { parseScene } from "./online/scenes/sceneUrl";
 
 export default function GamePage() {
@@ -90,12 +91,6 @@ function usePreload(sources: string[] = []) {
   useEffect(() => {
     for (const src of key.split("\n").filter((src) => src && !parseScene(src))) new Image().src = src;
   }, [key]);
-}
-
-/** O scenă desenată pe loc sau o poză; amândouă au 8:5, deci locul lor e păstrat și până apar. */
-function Picture({ image }: { image: QuizImage }) {
-  if (parseScene(image.src)) return <SceneSlot {...image} />;
-  return <img className="game-picture" src={image.src} alt={image.alt} width={960} height={600} />;
 }
 
 function Notice({ text, withLobbyLink = false }: { text: string; withLobbyLink?: boolean }) {

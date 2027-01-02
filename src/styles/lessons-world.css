@@ -1,0 +1,514 @@
+/* Lumea Lecțiilor: rânduri de alegeri, capitolele care se deschid pe loc și pagina lecției */
+
+.world-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lessons-page,
+.lesson-map {
+  --world-top: 24px;
+}
+
+.page.lessons-page {
+  padding-top: var(--world-top);
+}
+
+.world-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 720px;
+  margin-bottom: 1rem;
+}
+
+.world-head h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.15;
+}
+
+/* Un singur buton pentru cele trei vederi; ținut apăsat, le arată pe toate */
+.view-switch {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.view-switch button {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.view-switch .view-switch-button {
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--bg-soft);
+}
+
+.view-switch button:hover,
+.view-switch-menu button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent-strong) 30%, var(--bg-soft));
+}
+
+.view-switch-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  width: max-content;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: var(--bg-soft);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+.view-switch-menu button {
+  padding: 0 0.9rem 0 0.6rem;
+}
+
+.choices {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.choice-label {
+  flex: 0 0 3.4rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.choice-row.question {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.question .choice-label {
+  flex: none;
+  font-size: 1rem;
+}
+
+.choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.35rem 0.8rem;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  line-height: 1.2;
+  text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.choice:hover {
+  border-color: var(--accent);
+}
+
+.choice[aria-current] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-strong) 38%, var(--bg-soft));
+}
+
+.choice:focus-visible,
+.chapter-head:focus-visible,
+.lesson-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Are deja exerciții */
+.choice-dot {
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.choices-legend {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.choices-legend .choice-dot {
+  margin-right: 0.3rem;
+  vertical-align: 0.1em;
+}
+
+/* Capitolele */
+.chapters {
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  list-style: none;
+}
+
+.chapter + .chapter {
+  border-top: 1px solid var(--border);
+}
+
+.chapter {
+  scroll-margin-block: 0.75rem;
+}
+
+.chapter-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 0 0.7rem;
+  min-height: 52px;
+  padding: 0.4rem 1rem 0.45rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.chapter-head:focus-visible {
+  outline-offset: -3px;
+}
+
+.chapter-head:hover,
+.chapter.open {
+  background: var(--bg-soft);
+}
+
+.chapter-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.chapter-count {
+  font-size: 0.82rem;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* Un singur rând, oricâte lecții ar fi */
+.chapter-preview {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-dim);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chapter-arrow {
+  grid-column: 3;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid var(--text-dim);
+  border-bottom: 2px solid var(--text-dim);
+  transform: translateY(-2px) rotate(45deg);
+}
+
+[aria-expanded="true"] > .chapter-arrow {
+  transform: translateY(2px) rotate(225deg);
+}
+
+/* O listă lungă se derulează în capitol, ca celelalte capitole să rămână aproape */
+/* Ai apăsat pe o lecție care urmează */
+.lesson-row-glow {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--gold);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: lesson-told-glow 2s ease-out;
+}
+
+.lesson-row-state.told {
+  transform-origin: right center;
+  animation: lesson-told 2s ease-out;
+}
+
+@keyframes lesson-told-glow {
+  0%,
+  70% {
+    opacity: 1;
+  }
+}
+
+@keyframes lesson-told {
+  0% {
+    color: var(--gold);
+    transform: scale(1);
+  }
+
+  10%,
+  75% {
+    color: var(--gold);
+    transform: scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-row-state.told {
+    animation-name: lesson-told-glow-text;
+  }
+
+  @keyframes lesson-told-glow-text {
+    0%,
+    75% {
+      color: var(--gold);
+    }
+  }
+}
+
+.chapter-body {
+  max-height: max(13rem, 42vh);
+  padding: 0.15rem 1rem 0.9rem;
+  overflow-y: auto;
+}
+
+.lesson-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Lecțiile stau sub capitol, fiecare ca un buton: nu se confundă cu titlurile lui */
+.lesson-list > li + li {
+  margin-top: 0.4rem;
+}
+
+.lesson-row {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 46px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.lesson-row.ready::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-top: 2px solid var(--text-dim);
+  border-right: 2px solid var(--text-dim);
+  transform: rotate(45deg);
+}
+
+.lesson-row.ready {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--text);
+}
+
+.lesson-row:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-strong) 25%, var(--bg-soft));
+}
+
+.lesson-row-state {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.lesson-row.ready .lesson-row-state {
+  color: var(--gold);
+}
+
+.lesson-row.ready .lesson-row-state.done,
+.exercise-card-done {
+  color: #4cff8a;
+}
+
+.nearest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 720px;
+  padding-top: 0.7rem;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+}
+
+.lesson-path a,
+.exercise-card p a {
+  color: var(--accent);
+}
+
+.lessons-note {
+  max-width: 720px;
+  margin: 1.25rem 0 0;
+  font-size: 0.95rem;
+  color: var(--text-dim);
+}
+
+.lessons-note button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  margin: -0.7rem 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lessons-note button span {
+  text-decoration: underline;
+}
+
+/* Pagina lecției */
+.lesson-path {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.lesson-path a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: none;
+}
+
+.lesson-path a:hover {
+  text-decoration: underline;
+}
+
+.lesson-path li:not(:last-child)::after {
+  content: "›";
+  margin: 0 0.45rem;
+  color: var(--text-dim);
+}
+
+.exercise-card {
+  display: grid;
+  max-width: 720px;
+  margin-top: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-soft);
+}
+
+.exercise-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+.exercise-card-text {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.exercise-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+
+.exercise-card p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.exercise-card .exercise-card-meta {
+  display: flex;
+  gap: 0.8rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.exercise-card-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.4rem;
+  padding: 0 1.25rem;
+  border-radius: 22px;
+  background: linear-gradient(100deg, var(--accent-strong), var(--accent));
+  color: #14081f;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (min-width: 640px) {
+  .exercise-card {
+    grid-template-columns: 2fr 3fr;
+  }
+
+  .exercise-card img {
+    aspect-ratio: auto;
+  }
+}

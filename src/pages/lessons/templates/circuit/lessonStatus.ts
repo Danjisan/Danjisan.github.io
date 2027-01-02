@@ -1,9 +1,8 @@
 export type LessonStatus = "done" | "next" | "open" | "locked";
 
 /**
- * Până merge login-ul, toate lecțiile sunt deschise: pe harta lumii, la circuite și în grădină.
- * `true` = se deblochează pe rând: pe hartă contează XP-ul și lecția de dinainte, iar într-un capitol
- * poți începe doar prima mini-lecție neterminată.
+ * Până merge login-ul, toate mini-lecțiile sunt deschise, la circuite și în grădină.
+ * `true` = se deblochează pe rând: într-un capitol poți începe doar prima mini-lecție neterminată.
  */
 export const LESSONS_IN_ORDER = false;
 

@@ -54,6 +54,21 @@ export interface QuizImage {
   alt: string;
 }
 
+/** O întrebare pentru cine exersează singur: fără cronometru, fără puncte. */
+export interface PracticeQuestion {
+  text: string;
+  options: string[];
+  image: QuizImage | null;
+}
+
+export interface PracticeResult {
+  correctAnswer: string;
+  explanation: string | null;
+  /** Ce s-a întâmplat: scena de după răspuns */
+  image: QuizImage | null;
+  lesson: { path: string; title: string } | null;
+}
+
 /** O întrebare jucată, pentru lista de la final. */
 export interface ReviewItem {
   text: string;
@@ -110,6 +125,10 @@ export type ClientMessage =
   | { t: "create_session"; config: QuizConfig }
   | { t: "cancel_session" }
   | { t: "join_session"; id: string }
+  /** Cere o întrebare ca să exersezi singur, în lobby; null = din toate categoriile. */
+  | { t: "practice"; category: QuizCategory | null }
+  /** Răspunsul la ultima întrebare primită așa. */
+  | { t: "practice_answer"; option: string }
   /** `index`: întrebarea la care răspunzi, ca un răspuns întârziat să nu ajungă la următoarea. */
   | { t: "answer"; index: number; option: string }
   | { t: "leave_match" };
@@ -122,6 +141,9 @@ export type ServerMessage =
   | ({ t: "match" } & MatchView)
   /** Sesiunea la care ai vrut să intri nu mai e deschisă. */
   | { t: "session_gone" }
+  /** null = nu s-a putut; clientul poate cere alta. */
+  | { t: "practice_question"; question: PracticeQuestion | null }
+  | { t: "practice_result"; result: PracticeResult | null }
   /** Urmat de închiderea conexiunii. */
   | { t: "error"; code: ErrorCode };
 

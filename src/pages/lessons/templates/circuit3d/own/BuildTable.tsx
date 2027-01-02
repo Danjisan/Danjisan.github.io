@@ -6,9 +6,10 @@ import { colorOf, type FreePart } from "../free/freeTable";
 import { examine, isLantern, looseEnd, type ChallengeId, type Circuit, type Verdict } from "../free/mission";
 import type { useFreeTable } from "../free/useFreeTable";
 
-/** Pasul 1 din „Lanterna ta”: misiunea de pe masa liberă, provocările și ajutorul. Scena e în `FreeStage`. */
+/** Pasul 1 din „Lanterna ta”: misiunea de pe masa liberă, provocările și ajutorul. La „Circuitul tău” (`free`), doar masa și provocările. Scena e în `FreeStage`. */
 
-const CHALLENGES: Record<ChallengeId, { name: string; goal: ReactNode; done: ReactNode }> = {
+type Challenge = { name: string; goal: ReactNode; done: ReactNode };
+const CHALLENGES: Record<ChallengeId, Challenge> = {
   both: {
     name: "2 butoane",
     goal: <>Pune două întrerupătoare, iar lumina să se aprindă <strong>doar când sunt apăsate amândouă.</strong></>,
@@ -29,6 +30,12 @@ const CHALLENGES: Record<ChallengeId, { name: string; goal: ReactNode; done: Rea
     goal: <>Leagă cele două suporturi <strong>unul după altul</strong>, fără să arzi nimic.</>,
     done: <>4,5 V și încă 4,5 V fac 9 V. De aceea curentul a avut nevoie de mai multă rezistență.</>,
   },
+};
+/** Fără lanternă, nu e nici lumina ei */
+const FREE_COLORS: Challenge = {
+  name: "2 culori",
+  goal: <>Aprinde <strong>două culori deodată.</strong></>,
+  done: <>Fiecare LED are drumul lui, cu destul curent pentru amândouă.</>,
 };
 const IDS = Object.keys(CHALLENGES) as ChallengeId[];
 
@@ -66,7 +73,7 @@ function hint(circuit: Circuit, verdict: Verdict, end: ReturnType<typeof looseEn
   return <>Pornește cu degetul de la + și mergi pe fire până la −. <strong>Toate piesele trebuie să fie una după alta.</strong></>;
 }
 
-export function useMission(board: ReturnType<typeof useFreeTable>) {
+export function useMission(board: ReturnType<typeof useFreeTable>, { free = false } = {}) {
   const { parts, edges, run, hot, full } = board;
   // Butoanele apăsate și învârtite nu schimbă ce știe circuitul să facă, deci nu cer alt calcul.
   const key = JSON.stringify([parts.map((p) => (p.at ? [p.id, p.burned] : 0)), edges]);
@@ -102,10 +109,10 @@ export function useMission(board: ReturnType<typeof useFreeTable>) {
     const bad = onTable.find((p) => p.burned && wired(p.id));
     if (bad) return broken(bad, parts.some((p) => !p.burned && (colorOf(bad.kind) ? colorOf(p.kind) !== null : p.kind === bad.kind)));
     if (asked?.at === key) {
-      const { goal, done: after } = CHALLENGES[asked.id];
+      const { goal, done: after } = free && asked.id === "colors" ? FREE_COLORS : CHALLENGES[asked.id];
       return done.has(asked.id) ? <><strong>Ai reușit!</strong> {after}</> : goal;
     }
-    if (ready) return <>Merge! Se aprinde și se stinge din buton. <strong>Strânge lanterna sau încearcă o provocare.</strong></>;
+    if (ready) return <>Merge! Se aprinde și se stinge din buton. <strong>{free ? "Mai încearcă ceva sau alege o provocare." : "Strânge lanterna sau încearcă o provocare."}</strong></>;
     if (works) {
       return onTable.filter((p) => p.kind === "switch" && wired(p.id)).length > 1
         ? <>Acum e stinsă. <strong>Apasă întrerupătoarele și vezi când se aprinde.</strong></>
@@ -113,6 +120,7 @@ export function useMission(board: ReturnType<typeof useFreeTable>) {
     }
     if (lit && verdict.burns) return <>Luminează, dar nu e sigură: din butoane, curentul poate să crească prea mult. <strong>Mai pune un rezistor pe drum.</strong></>;
     if (lit) return <>Luminează! Dar cum o stingi? <strong>Pune și un întrerupător pe drum.</strong></>;
+    if (free && onTable.length < 2) return <>Masa e a ta. <strong>Trage piese din cutie și leagă-le cum vrei.</strong></>;
     if (onTable.length < 2) return <>Fă-ți lanterna ta! Trebuie să se aprindă și să se stingă din buton. <strong>Trage din cutie ce ai nevoie.</strong></>;
     if (edges.length === 0) return <>Pune ce mai ai nevoie. Apoi, ca să le legi, <strong>trage un fir de la un capăt auriu la altul.</strong></>;
     return <>Leagă piesele, ca lumina să se aprindă din buton. <strong>Atinge o piesă ca s-o rotești.</strong></>;
@@ -151,7 +159,7 @@ export function BuildTop({ mission }: { mission: Mission }) {
   );
 }
 
-export function BuildBottom({ board, mission, onPack, onHome }: { board: ReturnType<typeof useFreeTable>; mission: Mission; onPack: () => void; /** Vederea de la început, când masa se golește */ onHome: () => void }) {
+export function BuildBottom({ board, mission, onPack, onHome }: { board: ReturnType<typeof useFreeTable>; mission: Mission; /** Lipsește la „Circuitul tău”: nu e nimic de strâns */ onPack?: () => void; /** Vederea de la început, când masa se golește */ onHome: () => void }) {
   const { chosen, parts, undo } = board;
   const thenHome = (act: () => void) => () => {
     act();
@@ -169,7 +177,7 @@ export function BuildBottom({ board, mission, onPack, onHome }: { board: ReturnT
     // Un singur rând, mereu la fel de înalt: masa nu se mișcă sub deget când se schimbă butoanele.
     <div className="scene-row c3d-build">
       {left ? <button type="button" className="scene-quiet" onClick={left.act}>{left.label}</button> : <span />}
-      {mission.ready ? <SceneNext label="Strânge lanterna" onClick={onPack} /> : <button type="button" className="scene-quiet" onClick={mission.help}>Ajută-mă</button>}
+      {mission.ready && onPack ? <SceneNext label="Strânge lanterna" onClick={onPack} /> : mission.ready ? <span /> : <button type="button" className="scene-quiet" onClick={mission.help}>Ajută-mă</button>}
     </div>
   );
 }

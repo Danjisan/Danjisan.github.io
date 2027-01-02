@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { LESSONS_WORLD_URL } from "../../../content/lessonTree";
 import { NotesLessonContext } from "../notes/useLessonNotes";
+import { exerciseExitUrl } from "../world/lastPlace";
 import type { TemplateProps } from "./types";
 
 const SodiumExperiment = lazy(() => import("./chemistry/SodiumExperiment"));
@@ -19,7 +19,7 @@ export default function ChemistrySimTemplate({ lesson, userId, completed, onTogg
   return (
     <NotesLessonContext value={{ id: lesson.slug, title: lesson.title }}>
       <Suspense fallback={<p>Se pregătește laboratorul…</p>}>
-        <SodiumExperiment onExit={() => navigate(LESSONS_WORLD_URL)} onDone={onDone} />
+        <SodiumExperiment onExit={() => navigate(exerciseExitUrl(lesson.slug))} onDone={onDone} />
       </Suspense>
     </NotesLessonContext>
   );

@@ -6,7 +6,7 @@ import { PRIVATE_PAGES, PUBLIC_PAGES, SITE_PAGES, documentTitle } from "../siteP
 
 describe("paginile cu fișier propriu", () => {
   it("fiecare rută din App.tsx e trecută la publice sau la private", () => {
-    const handledElsewhere = ["/", "*", "/proiecte", "/proba/*", "/proba/gradina", "/proba/harta", "/proba/scene", "/lectii/capitol/*", "/lectii/:slug"];
+    const handledElsewhere = ["/", "*", "/proiecte", "/proba/*", "/proba/gradina", "/proba/harta", "/proba/scene", "/lectii/capitol/*", "/lectii/circuitul-tau", "/lectii/:slug"];
     const routes = [...appSource.matchAll(/\bpath="([^"]+)"/g)]
       .map((m) => m[1])
       .filter((p) => !handledElsewhere.includes(p));
@@ -14,10 +14,9 @@ describe("paginile cu fișier propriu", () => {
     expect([...PUBLIC_PAGES.map((p) => p.path), ...PRIVATE_PAGES].sort()).toEqual(routes.sort());
   });
 
-  it("conține lecțiile și capitolele, fără dubluri sau adrese cu parametri", () => {
+  it("conține exercițiile, fără dubluri sau adrese cu parametri", () => {
     const paths = SITE_PAGES.map((p) => p.path);
     expect(paths).toContain("/lectii/planta-tamagotchi");
-    expect(paths).toContain("/lectii/capitol/biologie/plante");
     expect(new Set(paths).size).toBe(paths.length);
     for (const p of paths) expect(p).toMatch(/^(\/[a-z0-9-]+)+$/);
   });

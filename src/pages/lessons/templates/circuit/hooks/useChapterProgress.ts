@@ -38,6 +38,11 @@ function writeLocal(key: string, done: Set<string>): void {
   }
 }
 
+/** Mini-lecțiile făcute fără cont, pe dispozitivul ăsta */
+export function guestItems(lessonId: string): Set<string> {
+  return readLocal(storageKey(lessonId, "guest"));
+}
+
 async function completeOnServer(lessonId: string, itemId: string): Promise<CompleteResult | null> {
   const { data, error } = await supabase.rpc("complete_lesson_item", {
     p_lesson_id: lessonId,

@@ -74,7 +74,7 @@ export default function NotesDialog({ place, onClose }: {
           <>
             <p role="status">Am primit ce ai scris. Ne ajută să facem lecțiile mai bune.</p>
             <div className="notes-dialog-actions">
-              <button type="button" className="auth-submit" onClick={close}>{place ? "Înapoi la lecție" : "Închide"}</button>
+              <button type="button" className="auth-submit" onClick={close}>{place ? "Înapoi" : "Închide"}</button>
             </div>
           </>
         ) : (
@@ -138,7 +138,7 @@ export default function NotesDialog({ place, onClose }: {
             </div>
 
             <p className="notes-dialog-privacy">
-              Trimitem ce ai scris, locul din lecție de lângă fiecare notiță și dacă ești pe telefon sau pe calculator. Nu
+              Trimitem ce ai scris, locul scris lângă fiecare notiță și dacă ești pe telefon sau pe calculator. Nu
               trimitem numele sau contul tău. Te rugăm să nu scrii date personale. Notițele netrimise se șterg când închizi
               pagina. <Link to="/privacy" target="_blank">Mai multe</Link>
             </p>

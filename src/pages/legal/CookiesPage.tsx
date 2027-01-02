@@ -72,6 +72,13 @@ export default function CookiesPage() {
               <td>Funcțional (doar dacă scrii o notiță)</td>
             </tr>
             <tr>
+              <td>Unde ai rămas în Lumea Lecțiilor</td>
+              <td>localStorage</td>
+              <td>Materia, clasa și capitolul alese, ca să revii la ele</td>
+              <td>Până ștergi datele site-ului</td>
+              <td>Funcțional</td>
+            </tr>
+            <tr>
               <td>Preferințe UI minore</td>
               <td>local / memorie</td>
               <td>Stări de interfață (ex. player video pornit)</td>

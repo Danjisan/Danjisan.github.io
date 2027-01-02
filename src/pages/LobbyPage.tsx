@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { countyByCode } from "../content/romania/counties";
 import { useAuth } from "../hooks/useAuth";
@@ -16,6 +16,7 @@ import FirstMatch from "./online/FirstMatch";
 import { useFirstMatch } from "./online/useFirstMatch";
 
 const TryQuestion = lazy(() => import("./online/TryQuestion"));
+const Practice = lazy(() => import("./online/Practice"));
 const LobbyMap = lazy(() => import("./online/LobbyMap"));
 
 const HOST_LABELS: Record<UserRole, string> = {
@@ -103,8 +104,9 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
   homeSchool: string | null;
   onProfile: () => Promise<void>;
 }) {
-  const { status, lobby, matchId, sessionGone, createSession, cancelSession, joinSession, renew } =
-    useLobby(userId);
+  const {
+    status, lobby, matchId, sessionGone, practice, createSession, cancelSession, joinSession, renew, askPractice, answerPractice, stopPractice,
+  } = useLobby(userId);
   const [createOpen, setCreateOpen] = useState(false);
   const firstMatch = useFirstMatch(userId);
   const list = useRef<HTMLDivElement>(null);
@@ -124,11 +126,16 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
     return true;
   }
 
-  if (matchId) return <Navigate to={`/joc/${matchId}`} />;
+  if (matchId) return practice ? <MatchFound id={matchId} /> : <Navigate to={`/joc/${matchId}`} />;
 
   const mine = lobby?.sessions.find((s) => s.mine);
   const waiting = lobby?.sessions.find((s) => !s.mine);
   const others = lobby?.sessions.filter((s) => !s.mine) ?? [];
+  const firstChoice = Boolean(home && firstMatch && lobby && !mine && !createOpen && !practice);
+  const join = (id: string) => {
+    stopPractice();
+    joinSession(id);
+  };
 
   return (
     <div className="lobby-layout">
@@ -138,11 +145,18 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
           {status === "online" ? "conectat" : status === "connecting" ? "se conectează…" : "deconectat"}
         </span>
         {lobby && <span className="lobby-online-count">{lobby.online} online</span>}
-        {lobby && !mine && !createOpen && (
-          // Cât îi arătăm primii pași, butonul lor e cel principal
-          <button className={home && !firstMatch ? "btn-primary" : "btn-secondary"} onClick={() => setCreateOpen(true)}>
-            + Creează sesiune
-          </button>
+        {lobby && (
+          <div className="lobby-actions">
+            {!mine && !createOpen && (
+              // Cât îi arătăm primii pași, butonul lor e cel principal
+              <button className={home && !firstMatch ? "btn-primary" : "btn-secondary"} onClick={() => setCreateOpen(true)}>
+                + Creează sesiune
+              </button>
+            )}
+            {!practice && !mine && !firstChoice && (
+              <button className="btn-secondary" onClick={() => askPractice(null)}>Exersează</button>
+            )}
+          </div>
         )}
       </div>
 
@@ -172,10 +186,11 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
         />
       )}
 
-      {home && firstMatch && lobby && !mine && !createOpen && (
+      {firstChoice && (
         <FirstMatch
           waiting={waiting && <SessionConfig config={waiting.config} />}
-          onPlay={() => (waiting ? joinSession(waiting.id) : createSession({ questionCount: 5, category: null }))}
+          onPlay={() => (waiting ? join(waiting.id) : createSession({ questionCount: 5, category: null }))}
+          onPractice={() => askPractice(null)}
         />
       )}
 
@@ -188,6 +203,11 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
           <button className="btn-secondary btn-sm" onClick={cancelSession}>
             Renunță
           </button>
+          {!practice && (
+            <button className="btn-primary btn-sm" onClick={() => askPractice(mine.config.category)}>
+              Exersează până vine
+            </button>
+          )}
           <p className="lobby-config lobby-wait-hint">
             Ține pagina deschisă, altfel quizul se închide. Nu vine nimeni? Cheamă un prieten pe colabme.eu sau{" "}
             <Link to="/lectii">încearcă o lecție</Link> și revino.
@@ -196,14 +216,18 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
       )}
 
       <Suspense fallback={<div className="lobby-map-loading" />}>
+        {practice ? (
+          <Practice practice={practice} online={status === "online"} waiting={Boolean(mine)} onAsk={askPractice} onAnswer={answerPractice} onStop={stopPractice} />
+        ) : (
         <LobbyMap userId={userId} home={home} homeSchool={homeSchool} open={open} onQuizzes={() => list.current?.scrollIntoView({ block: "center" })} onHome={saveHome} />
+        )}
       </Suspense>
 
       {lobby && (
         <div className="lobby-sessions" ref={list}>
           <h2>Quizuri deschise</h2>
           {others.map((s) => (
-            <SessionCard key={s.id} session={s} onJoin={() => joinSession(s.id)} />
+            <SessionCard key={s.id} session={s} onJoin={() => join(s.id)} />
           ))}
           {others.length === 0 && (
             <p className="lobby-empty">
@@ -214,6 +238,21 @@ function Lobby({ userId, home, homeSchool, onProfile }: {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Exersai și a venit adversarul: îți spune, apoi intri în meci. */
+function MatchFound({ id }: { id: string }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 1500);
+    return () => clearTimeout(timer);
+  }, []);
+  if (ready) return <Navigate to={`/joc/${id}`} />;
+  return (
+    <div className="game-center">
+      <p className="game-countdown-label" role="alert">A intrat un adversar!</p>
     </div>
   );
 }

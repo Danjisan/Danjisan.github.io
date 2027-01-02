@@ -17,6 +17,7 @@ import TermsPage from "./pages/legal/TermsPage";
 import QuestionsPage from "./pages/admin/QuestionsPage";
 import TeachersPage from "./pages/admin/TeachersPage";
 import LessonsWorldPage from "./pages/LessonsWorldPage";
+import FreeCircuitPage from "./pages/lessons/FreeCircuitPage";
 import LessonPage from "./pages/lessons/LessonPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import { documentTitle } from "./content/sitePages";
@@ -132,6 +133,7 @@ export default function App() {
           <Route path="/joc/:sessionId" element={<Suspense fallback={null}><GamePage /></Suspense>} />
           <Route path="/lectii" element={<LessonsWorldPage />} />
           <Route path="/lectii/capitol/*" element={<LessonsWorldPage />} />
+          <Route path="/lectii/circuitul-tau" element={<FreeCircuitPage />} />
           <Route path="/lectii/:slug" element={<LessonPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

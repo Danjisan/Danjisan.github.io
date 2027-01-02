@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../hooks/useAuth";
-import { LESSONS_WORLD_URL, withTreeTexts } from "../../content/lessonTree";
+import { LESSONS_WORLD_URL, findExercise } from "../../content/exercises";
 import "../../styles/lesson-notes.css";
 import NotesButton from "./notes/NotesButton";
 import { NotesLessonContext } from "./notes/useLessonNotes";
+import { exerciseExitUrl } from "./world/lastPlace";
 import BacteriaViewerTemplate from "./templates/BacteriaViewerTemplate";
 import CircuitElectricTemplate from "./templates/CircuitElectricTemplate";
 import PlantTamagotchiTemplate from "./templates/PlantTamagotchiTemplate";
@@ -54,7 +55,7 @@ export default function LessonPage() {
       .eq("is_published", true)
       .single();
     // Doar titlul: descrierea din Supabase apare în „Grădina mea”, care are și alte plante
-    setLesson(data ? { ...data, title: withTreeTexts(data).title } : null);
+    setLesson(data ? { ...data, title: findExercise(data.slug)?.title ?? data.title } : null);
     setLoading(false);
   }
 
@@ -113,8 +114,8 @@ export default function LessonPage() {
   return (
     <section className="page lesson-page">
       <div className="lesson-page-nav">
-        <button className="btn-back" onClick={() => navigate(LESSONS_WORLD_URL)}>
-          ← Lumea Lectiilor
+        <button className="btn-back" onClick={() => navigate(exerciseExitUrl(lesson.slug))}>
+          ← Înapoi
         </button>
         <div className="lesson-page-completion">
           {user && autoCompleted && completed && (

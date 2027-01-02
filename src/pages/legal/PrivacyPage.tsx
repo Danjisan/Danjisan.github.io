@@ -44,8 +44,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Notițe din lecții:</strong> dacă alegi să ne trimiți o notiță
-          din butonul aflat în lecții, primim textul scris, locul din lecție
-          (lecția, pasul și momentul din pas), data trimiterii și dacă ești pe
+          din lecții sau din Lumea Lecțiilor, primim textul scris, locul în
+          care erai (pagina, lecția, pasul și momentul din pas), data trimiterii și dacă ești pe
           un dispozitiv cu ecran tactil sau pe calculator. Nu o legăm de contul
           tău și nu salvăm numele, emailul sau adresa IP lângă ea. Te rugăm să
           nu scrii date personale în text.

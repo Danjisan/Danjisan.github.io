@@ -1,15 +1,11 @@
 import { Link } from "react-router-dom";
-import type { Experience } from "../../../content/lessonTree";
+import type { Exercise } from "../../../content/exercises";
 
-interface ExperienceLinksProps {
-  experiences: (Experience & { completed: boolean })[];
-}
-
-/** Butoane mari, un singur click până în experiență. */
-export default function ExperienceLinks({ experiences }: ExperienceLinksProps) {
+/** Carduri mari, un singur click până în experiment. */
+export default function ExperienceLinks({ exercises }: { exercises: (Exercise & { completed: boolean })[] }) {
   return (
-    <ul className="experience-links" aria-label="Intră direct">
-      {experiences.map((e) => (
+    <ul className="experience-links">
+      {exercises.map((e) => (
         <li key={e.slug}>
           <Link className="experience-link" to={`/lectii/${e.slug}`}>
             {/* Decorativă: titlul și rândul de sub ea spun același lucru */}

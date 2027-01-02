@@ -1,4 +1,4 @@
-import { SUBJECTS, chapterUrl, type TreeNode } from "./lessonTree.ts";
+import { EXERCISES } from "./exercises.ts";
 
 export interface SitePage {
   path: string;
@@ -75,17 +75,14 @@ export const PUBLIC_PAGES: SitePage[] = [
   },
 ];
 
-/** Lecțiile fără titlu sau descriere în arbore (acolo le-ar înlocui pe cele din Supabase, afișate în site). */
-const LESSON_TEXTS: Record<string, { title: string; description: string }> = {
-  "bacterii-morfologie": {
+/** Publicată, dar neterminată: rămâne la adresa ei, fără să apară printre exerciții. */
+const UNFINISHED_PAGES: SitePage[] = [
+  {
+    path: "/lectii/bacterii-morfologie",
     title: "Morfologia bacteriilor",
     description: "Formele principale ale bacteriilor: sferică, cilindrică, spiralată, șirag și ciorchine. Lecție cu modele 3D în pregătire.",
   },
-  "primul-circuit": {
-    title: "Primul circuit",
-    description: "Afli ce face bateria, de ce curentul are nevoie de un drum complet și cum aprinzi un LED fără să-l arzi.",
-  },
-};
+];
 
 /** Paginile de cont, de administrare și de joc: rămân pe 404.html, nu au ce căuta în Google. */
 export const PRIVATE_PAGES = [
@@ -97,28 +94,12 @@ export const PRIVATE_PAGES = [
   "/joc/:sessionId",
 ];
 
-function treePages(subject: { id: string; title: string }, nodes: TreeNode[], parents: string[] = []): SitePage[] {
-  return nodes.flatMap((n) => {
-    if (n.kind === "lesson") {
-      const texts = LESSON_TEXTS[n.slug];
-      return [
-        {
-          path: `/lectii/${n.slug}`,
-          title: n.title ?? texts?.title ?? "",
-          description: n.description ?? texts?.description ?? "",
-        },
-      ];
-    }
-    const ids = [...parents, n.id];
-    return [
-      { path: chapterUrl(subject.id, ids), title: `${n.title} · ${subject.title}`, description: n.description },
-      ...treePages(subject, n.children, ids),
-    ];
-  });
-}
-
-/** Toate paginile care primesc fișier la build: cele fixe, capitolele și lecțiile din arbore. */
-export const SITE_PAGES: SitePage[] = [...PUBLIC_PAGES, ...SUBJECTS.flatMap((s) => treePages(s, s.children))];
+/** Toate paginile care primesc fișier la build: cele fixe și exercițiile. */
+export const SITE_PAGES: SitePage[] = [
+  ...PUBLIC_PAGES,
+  ...EXERCISES.map(({ slug, title, description }) => ({ path: `/lectii/${slug}`, title, description })),
+  ...UNFINISHED_PAGES,
+];
 
 export function documentTitle(pathname: string): string {
   const path = pathname.replace(/\/+$/, "");
