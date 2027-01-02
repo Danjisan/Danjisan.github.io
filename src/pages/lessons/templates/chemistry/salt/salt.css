@@ -1,0 +1,29 @@
+.salt-ring {
+  fill: rgba(255, 255, 255, 0.05);
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1.6;
+}
+
+.salt-ring.is-target {
+  stroke: #ffcb3d;
+  stroke-width: 5;
+}
+
+.salt-cell {
+  fill: rgba(255, 255, 255, 0.07);
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-dasharray: 4 4;
+}
+
+.salt-cell.is-target {
+  fill: rgba(255, 203, 61, 0.35);
+  stroke: #ffcb3d;
+}
+
+.salt-na { fill: #b9b3d6; }
+.salt-cl { fill: #8bd17c; }
+
+.bench-text.is-ion {
+  fill: #1b2b22;
+  font-weight: 800;
+}

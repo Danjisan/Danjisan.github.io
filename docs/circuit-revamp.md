@@ -158,6 +158,31 @@ Electricitatea e la fizică în clasa a VIII-a; ținta e gimnaziu, curbă lină.
 4. **Control**: potențiometrul ca dimmer (variatorul de lumină) · motorul DC (ventilatorul) · viteza motorului · motor + LED indicator
 5. **Atelier**: deschis din primul capitol, cu tot mai multe piese
 
+### Surse de studiu
+
+Materiale care explică bine, de recitit când scriem capitole. Nu sunt un plan de implementare.
+
+**[Every Electronic Circuit Explained in 15 Minutes](https://www.youtube.com/watch?v=XNd9CbxFl4w)** (Ben Hargrove's Lab, 15:31, engleză; propus de Dan, 2026-12-29). Pornește de la baterie și bec și ajunge la memoria unui calculator. Notele sunt făcute din subtitrarea automată, fără imagini.
+
+Ce merită învățat din felul în care explică:
+
+- **Fiecare circuit rezolvă problema lăsată de cel dinainte.** LED-ul se arde → rezistor; rezistorul ia o parte din tensiune → divizor; divizorul scade când îi legi ceva → sursă adevărată. Bun ca fir între mini-lecții.
+- **Piese puține, refolosite.** La final desface un încărcător și un telefon în circuitele deja văzute.
+- **O întrebare pusă la început, cu răspuns la sfârșit:** de ce trei inversoare în buclă clipesc, iar două țin minte.
+
+| Minut | Ce explică | Unde ne-ar ajuta |
+|---|---|---|
+| 0:35 | Bucla simplă, legea lui Ohm, comparația cu apa | Capitolele 1–2 |
+| 1:21 | LED-ul ars la 9 V și calculul rezistorului: (9 − 2) V / 20 mA = 350 Ω | Capitolele 1–2 |
+| 2:05 | Divizorul de tensiune; senzorul de lumină | Capitolul 4 (potențiometrul), apoi senzori |
+| 3:11 | Dioda ca supapă, puntea redresoare, condensatorul ca găleată | Mai târziu |
+| 4:39 | Tranzistorul ca întrerupător, PWM, puntea H pentru sensul motorului | Roboței |
+| 7:11 | Rezistor + condensator = timp; 555, LED-ul care clipește | Atelier, mai târziu |
+| 10:19 | Comparatorul: „care intrare e mai mare?” (termostatul) | Roboței cu senzori |
+| 10:51 | Inversor → NAND → sumator → un bit de memorie | Peste gimnaziu; bun ca provocare |
+
+De ținut minte: simulatorul nostru calculează doar curent continuu, fără timp, deci condensatorul, 555 și PWM ar cere simulare în timp. Valorile și analogiile se verifică înainte să intre într-o lecție: de exemplu, câștigul de 10 cu 10 kΩ și 100 kΩ (10:01) e valabil la montajul inversor; la cel neinversor e 11.
+
 ## Pași de implementare
 
 | # | Pas | Ce se vede |

@@ -1,0 +1,294 @@
+/* Electronii pe straturi: cadrul vine din bench.css, culorile atomului din chemistry.css. Mărimile sunt în unitățile scenei. */
+
+.shells {
+  --atom: #b9b3d6;
+  --on-atom: #241f3a;
+  --night: #1f3b4d;
+
+  position: absolute;
+  inset: 0;
+}
+
+.scene-lesson p.shells-goal {
+  flex: 1;
+  margin: 0 8px 0 10px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.shells-goal strong {
+  display: block;
+  font-size: 16px;
+}
+
+.shells-space {
+  position: absolute;
+  inset: 0 0 191px;
+}
+
+.shells-name {
+  fill: #fff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shells-name.is-right {
+  text-anchor: end;
+}
+
+.shells-name.is-middle {
+  text-anchor: middle;
+}
+
+.shells-model {
+  fill: #b7dcec;
+  font-size: 12px;
+}
+
+/* ── Atomul ── */
+
+.shells .chem-shell {
+  stroke-width: 2;
+}
+
+.shells .chem-shell.is-empty {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-dasharray: 5 6;
+}
+
+.shells .chem-shell.is-target {
+  stroke: #ffcb3d;
+  stroke-width: 6;
+}
+
+.shells .chem-shell.is-refused {
+  stroke: #ff9d7a;
+  stroke-width: 4;
+}
+
+.shells-number {
+  fill: #fff;
+  stroke: var(--night);
+  stroke-width: 7;
+  paint-order: stroke;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.shells-electron {
+  animation: shells-pop 0.35s ease-out;
+}
+
+.shells .chem-electron.is-marked {
+  fill: #ffcb3d;
+}
+
+.shells-minus {
+  stroke: #12384f;
+  stroke-linecap: round;
+}
+
+.shells-halo {
+  fill: none;
+  stroke: #ffcb3d;
+  stroke-width: 2.5;
+}
+
+@keyframes shells-pop {
+  from {
+    transform: scale(0);
+  }
+
+  60% {
+    transform: scale(1.35);
+  }
+}
+
+.scene-lesson .shells-pick {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* ── Tabelul periodic ── */
+
+.periodic {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  grid-template: 30px repeat(4, 37px) / 12px repeat(8, 38px);
+  gap: 3px;
+  width: 340px;
+}
+
+.periodic > span {
+  align-self: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.periodic > .periodic-group {
+  grid-row: 1;
+}
+
+.periodic-group small {
+  display: block;
+  color: #b7dcec;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.scene-lesson p.periodic-legend {
+  grid-area: 2 / 3 / 3 / 9;
+  align-self: center;
+  margin: 0;
+  color: #b7dcec;
+  font-size: 13px;
+  text-align: center;
+}
+
+.scene-lesson .periodic > button {
+  padding: 0;
+  border: 1.5px solid #7f9dad;
+  border-radius: 6px;
+  background: #2b4c60;
+  font-weight: 800;
+}
+
+.scene-lesson .periodic > button:disabled {
+  cursor: default;
+}
+
+.scene-lesson .periodic > button.is-shown {
+  border-color: #fff;
+  background: #fff;
+}
+
+.scene-lesson .periodic > button:is(.is-fresh, .is-target) {
+  border-color: var(--reply);
+  background: var(--reply);
+}
+
+.periodic > button.is-fresh {
+  animation: shells-pop 0.45s ease-out;
+}
+
+.periodic-action {
+  grid-area: 5 / 4 / 6 / 10;
+}
+
+.scene-lesson :is(.periodic-action, .shells-choices) button,
+.scene-lesson .shells-check {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border-radius: 19px;
+  background: var(--reply);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.scene-lesson .periodic-action button:disabled {
+  opacity: 0.4;
+}
+
+/* Se vede scund, dar se apasă ușor */
+.periodic-action button::after {
+  content: "";
+  position: absolute;
+  inset: -3px 0 -8px;
+}
+
+.shells-choices {
+  position: absolute;
+  top: 160px;
+  left: 20px;
+  display: grid;
+  grid-template-rows: repeat(3, 40px);
+  gap: 6px;
+  width: 300px;
+}
+
+.scene-lesson .shells-choices button {
+  background: #fff;
+}
+
+.scene-lesson .shells-choices button[aria-pressed="true"] {
+  background: #ffd9cc;
+}
+
+/* ── Electronii aleși cu − și + ── */
+
+.shells-steppers {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template: repeat(2, 66px) 44px / 1fr 1fr;
+  gap: 6px;
+  width: 340px;
+}
+
+.shells-steppers > div {
+  display: grid;
+  grid-template: 20px 42px / 48px 1fr 48px;
+  align-items: center;
+  border-radius: 12px;
+  background: #2b4c60;
+  color: #fff;
+  text-align: center;
+}
+
+.shells-steppers span {
+  grid-column: 1 / -1;
+  font-size: 14px;
+}
+
+.shells-steppers output {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.scene-lesson .shells-steppers > div button {
+  height: 40px;
+  margin: 0 3px;
+  padding: 0;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scene-lesson .shells-steppers > div button:disabled {
+  opacity: 0.4;
+}
+
+.scene-lesson .shells-check {
+  grid-column: 1 / -1;
+  border-radius: 22px;
+}
+
+/* Fișa comună vorbește aici de aparate, iar lecția asta nu are */
+.scene-lesson:has(.shells) .measure-good {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shells-electron,
+  .periodic > button.is-fresh {
+    animation: none;
+  }
+}
